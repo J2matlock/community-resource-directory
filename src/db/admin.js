@@ -60,8 +60,12 @@ async function managedLists(db) {
 }
 
 export async function listAllListings(db) {
-  const { results } = await db.prepare('SELECT * FROM listings ORDER BY name COLLATE NOCASE').all();
-  return results.map(parseRow);
+  const [all, qRows] = await db.batch([
+    db.prepare('SELECT * FROM listings ORDER BY name COLLATE NOCASE'),
+    db.prepare("SELECT listing_id, COUNT(*) AS n FROM review_items WHERE status = 'open' AND kind != 'info' AND listing_id != '' GROUP BY listing_id"),
+  ]);
+  const openQuestions = new Map(qRows.results.map((r) => [r.listing_id, r.n]));
+  return all.results.map((r) => ({ ...parseRow(r), open_questions: openQuestions.get(r.id) || 0 }));
 }
 
 export async function getListing(db, id) {

@@ -75,4 +75,19 @@ describe('To review', () => {
     const updated = await (await call(`/api/admin/review/${ids.k1}`, { method: 'POST', as: t, body: { status: 'no', note: 'Changed my mind' } })).json();
     expect(updated.item.applied_at).toBe('');
   });
+
+  it('includes open_questions counts on admin listings only, and clears them when answered', async () => {
+    const ids = await seed();
+    const t = await token();
+    const before = await (await call('/api/admin/listings', { as: t })).json();
+    expect(before.listings.find((l) => l.id === 'sample-food-pantry').open_questions).toBe(1);
+    expect(before.listings.find((l) => l.id === 'sample-internal-contacts').open_questions).toBe(0);
+
+    const pub = await (await call('/api/listings', { sitePublic: true })).json();
+    expect(pub.listings.every((l) => !('open_questions' in l))).toBe(true);
+
+    await call(`/api/admin/review/${ids.k2}`, { method: 'POST', as: t, body: { status: 'done', note: 'Called and verified.' } });
+    const after = await (await call('/api/admin/listings', { as: t })).json();
+    expect(after.listings.find((l) => l.id === 'sample-food-pantry').open_questions).toBe(0);
+  });
 });

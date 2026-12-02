@@ -197,10 +197,24 @@ async function loadLists() {
 
 // ---------- Listings view ----------
 let listingCache = [];
-const listFilters = { q: '', retired: false, visibility: '', category: '' };
+const listFilters = { q: '', retired: false, questions: false, visibility: '', category: '' };
 // Where the owner was in the list, so coming back from a listing lands on it
 // again (with 400+ listings, starting over at the top on every edit is slow).
 const listPlace = { y: 0, id: '' };
+// When the owner clicks an "open questions" highlight badge, jump straight to
+// the open-questions box at the top of the Edit page.
+let focusAttentionNext = false;
+
+function questionsBadge(listingId, count, listingName) {
+  if (!count) return null;
+  return el('a', {
+    class: 'badge questions-link',
+    href: `#/edit/${encodeURIComponent(listingId)}`,
+    onclick: () => { focusAttentionNext = true; listPlace.y = window.scrollY; listPlace.id = listingId; },
+  },
+  `${count} open question${count === 1 ? '' : 's'} · check & verify`,
+  listingName ? el('span', { class: 'visually-hidden' }, `: ${listingName}`) : null);
+}
 
 async function viewListings() {
   setNav('listings');
@@ -210,23 +224,27 @@ async function viewListings() {
 
   const results = el('ul', { class: 'items', 'aria-label': 'Listings' });
   const count = el('p', { class: 'count-line', role: 'status' });
+  const questionsLabel = el('span');
 
   function render() {
     const q = listFilters.q.trim().toLowerCase();
+    const withQuestions = listingCache.filter((l) => (listFilters.retired || !l.retired) && l.open_questions > 0).length;
+    questionsLabel.textContent = `Has open questions (${withQuestions})`;
     const shown = listingCache.filter((l) => {
       if (!listFilters.retired && l.retired) return false;
+      if (listFilters.questions && !(l.open_questions > 0)) return false;
       if (listFilters.visibility && l.visibility !== listFilters.visibility) return false;
       if (listFilters.category && l.category !== listFilters.category) return false;
       if (!q) return true;
       return [l.name, l.organization, l.category, l.town, l.tags.join(' '), l.phone, l.private_notes].join(' ').toLowerCase().includes(q);
     });
     count.textContent = `${shown.length} of ${listingCache.length} listings`;
-    results.replaceChildren(...shown.map((l) => el('li', { class: `item${l.retired ? ' is-retired' : ''}${l.visibility === 'Internal' ? ' is-internal' : ''}` },
+    results.replaceChildren(...shown.map((l) => el('li', { class: `item${l.retired ? ' is-retired' : ''}${l.visibility === 'Internal' ? ' is-internal' : ''}${l.open_questions > 0 ? ' has-questions' : ''}` },
       el('div', { class: 'item-main' },
         el('a', { class: 'item-name', href: `#/edit/${l.id}`, 'data-id': l.id, onclick: () => { listPlace.y = window.scrollY; listPlace.id = l.id; } }, l.name),
         el('p', { class: 'item-meta' }, [l.category, l.town].filter(Boolean).join(' · '))),
       el('div', { class: 'item-side' },
-        el('span', { class: 'item-badges' }, badges(l)),
+        el('span', { class: 'item-badges' }, questionsBadge(l.id, l.open_questions, l.name), badges(l)),
         verifiedState(l)),
     )));
     if (!shown.length) {
@@ -249,6 +267,7 @@ async function viewListings() {
         el('span', { class: 'hint', id: 'list-search-hint' }, 'Name, town, category, search words, phone or private notes.'), search),
       el('div', { class: 'field' }, el('label', { for: 'list-vis' }, 'Visibility'), vis),
       el('div', { class: 'field' }, el('label', { for: 'list-cat' }, 'Category'), cat),
+      el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: listFilters.questions, onchange: (e) => { listFilters.questions = e.target.checked; render(); } }), questionsLabel),
       el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: listFilters.retired, onchange: (e) => { listFilters.retired = e.target.checked; render(); } }), 'Show retired'),
     ),
     count,
@@ -448,6 +467,8 @@ function historyList(history) {
 // `again` is set when the page is rebuilt after Save, Verified today, Retire or
 // Restore: the scroll position is kept and focus goes to that button.
 async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = false, again = null } = {}) {
+  const jumpToQuestions = focusAttentionNext;
+  focusAttentionNext = false;
   setNav('listings');
   let listing = null;
   let history = [];
@@ -710,7 +731,6 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
               const nextFocus = li.nextElementSibling?.querySelector('input, button')
                 || li.previousElementSibling?.querySelector('input, button');
               li.remove();
-              refreshReviewCount();
               toast(`Saved: ${REVIEW_ANSWERS[status] || status}.`);
               if (!attentionBox.querySelector('.attention-item') && !(reports && reports.total)) {
                 attentionBox.remove();
@@ -746,7 +766,13 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
   dirty = false;
   const draftBox = draftOffer(draftKey, form, listing, onInput);
   if (again) showKeepingPlace({ focus: again }, ...head, draftBox, attentionBox, siblingsBox, form, retireZone, ...historySection);
-  else show(...head, draftBox, attentionBox, siblingsBox, form, retireZone, ...historySection);
+  else {
+    show(...head, draftBox, attentionBox, siblingsBox, form, retireZone, ...historySection);
+    if (jumpToQuestions) {
+      const attn = main.querySelector('#attn-h');
+      if (attn) { attn.scrollIntoView({ block: 'start' }); attn.focus({ preventScroll: true }); }
+    }
+  }
 }
 
 function restoredMessage(l) {
@@ -824,14 +850,13 @@ async function viewRecheck({ again = null, openUnconfirmed = false, openSoon = f
   const item = (l, i, all) => {
     const next = all[i + 1] ?? all[i - 1];
     const qCount = (callsByListing.get(l.id) || []).length;
-    const li = el('li', { class: `item${l.visibility === 'Internal' ? ' is-internal' : ''}`, 'data-id': l.id },
+    const li = el('li', { class: `item${l.visibility === 'Internal' ? ' is-internal' : ''}${qCount ? ' has-questions' : ''}`, 'data-id': l.id },
       el('div', { class: 'item-main' },
         el('a', { class: 'item-name', href: `#/edit/${l.id}` }, l.name),
         el('p', { class: 'item-meta' }, el('span', { class: `state ${(l.review_by && l.review_by <= today) || l.last_verified ? 'state-due' : 'state-never'}` }, reason(l)),
-          qCount ? ` · ${qCount} open question${qCount === 1 ? '' : 's'}` : '',
           telHref(l.phone) ? [' · ', phoneLink(l.phone)] : l.phone ? ` · ${l.phone}` : '')),
       el('div', { class: 'item-side' },
-        el('span', { class: 'item-badges' }, badges(l)),
+        el('span', { class: 'item-badges' }, questionsBadge(l.id, qCount, l.name), badges(l)),
         el('button', { type: 'button', class: 'secondary', onclick: (e) => { const btn = e.currentTarget; runAction(btn, async () => {
           await api(`/listings/${encodeURIComponent(l.id)}/verify`, { method: 'POST' });
           toast(`${l.name}: confirmed today.`);
@@ -853,14 +878,18 @@ async function viewRecheck({ again = null, openUnconfirmed = false, openSoon = f
     reported.length ? el('section', { class: 'reported', 'aria-labelledby': 'reported-h' },
       el('h2', { id: 'reported-h' }, `Reported by visitors (last 90 days): ${reported.length}`),
       el('p', { class: 'note' }, 'Anonymous one-tap reports from the public site. They never change a listing, and the counts are not verified (anyone can tap). Check these first, especially any with 2 or more reports.'),
-      el('ul', { class: 'items' }, reported.map((r) => el('li', { class: 'item' },
-        el('div', { class: 'item-main' },
-          el('a', { class: 'item-name', href: `#/edit/${encodeURIComponent(r.id)}` }, r.name),
-          el('p', { class: 'item-meta' },
-            el('span', { class: `state ${r.total >= 2 ? 'state-due' : 'state-never'}` }, `${r.total} report${r.total === 1 ? '' : 's'}`),
-            ` · ${[r.phone ? `number didn't work: ${r.phone}` : '', r.closed ? `closed or moved: ${r.closed}` : '', r.full ? `not taking new people: ${r.full}` : ''].filter(Boolean).join(', ')} · latest ${formatDate(r.latest)}`,
-            // `phone` is a count; the listing's own number is `listing_phone`.
-            telHref(r.listing_phone) ? [' · ', phoneLink(r.listing_phone)] : null))))))
+      el('ul', { class: 'items' }, reported.map((r) => {
+        const rq = (callsByListing.get(r.id) || []).length;
+        return el('li', { class: `item${rq ? ' has-questions' : ''}` },
+          el('div', { class: 'item-main' },
+            el('a', { class: 'item-name', href: `#/edit/${encodeURIComponent(r.id)}` }, r.name),
+            el('p', { class: 'item-meta' },
+              el('span', { class: `state ${r.total >= 2 ? 'state-due' : 'state-never'}` }, `${r.total} report${r.total === 1 ? '' : 's'}`),
+              ` · ${[r.phone ? `number didn't work: ${r.phone}` : '', r.closed ? `closed or moved: ${r.closed}` : '', r.full ? `not taking new people: ${r.full}` : ''].filter(Boolean).join(', ')} · latest ${formatDate(r.latest)}`,
+              // `phone` is a count; the listing's own number is `listing_phone`.
+              telHref(r.listing_phone) ? [' · ', phoneLink(r.listing_phone)] : null)),
+          rq ? el('div', { class: 'item-side' }, el('span', { class: 'item-badges' }, questionsBadge(r.id, rq, r.name))) : null);
+      })))
       : null,
     el('p', { class: 'lede' }, `Due now: ${listings.length}. Coming due in the next 30 days: ${dueSoon.length}. Food, shelter, rent help, crisis and domestic violence listings are re-checked every 3 months; everything else every 12 months, counted from the last check (by phone, or online by research). Call or email them, then press "Verified today" or edit the listing.`),
     callSheetPanel({ due: listings, dueSoon, unconfirmed, callsByListing, reportedByListing }, reason),
@@ -949,11 +978,12 @@ async function viewRetired({ again = null } = {}) {
   const retired = listings.filter((l) => l.retired);
   const list = el('ul', { class: 'items' }, retired.map((l, i) => {
     const next = retired[i + 1] ?? retired[i - 1];
-    const li = el('li', { class: 'item is-retired', 'data-id': l.id },
+    const li = el('li', { class: `item is-retired${l.open_questions > 0 ? ' has-questions' : ''}`, 'data-id': l.id },
       el('div', { class: 'item-main' },
         el('a', { class: 'item-name', href: `#/edit/${l.id}` }, l.name),
         el('p', { class: 'item-meta' }, [l.category, l.town].filter(Boolean).join(' · '))),
       el('div', { class: 'item-side' },
+        el('span', { class: 'item-badges' }, questionsBadge(l.id, l.open_questions, l.name)),
         el('button', { type: 'button', class: 'secondary', onclick: (e) => runAction(e.currentTarget, async () => {
           await api(`/listings/${encodeURIComponent(l.id)}/restore`, { method: 'POST' });
           toast(`${l.name}: ${restoredMessage(l)}`);
@@ -1115,27 +1145,7 @@ function updatePauseBanner(paused) {
   document.querySelector('.admin-header')?.after(b);
 }
 
-// The "Don't see the help you need?" form has been removed from the public
-// site; this view only keeps the messages it collected. The menu item is hidden
-// at startup when there are none (the page still opens from #/suggestions).
-async function viewSuggestions() {
-  setNav('suggestions');
-  // The page is open, so its menu item shows even if it started hidden.
-  document.querySelector('[data-nav="suggestions"]')?.closest('li')?.removeAttribute('hidden');
-  document.title = 'Old help suggestions: Directory admin';
-  const { suggestions } = await api('/suggestions');
-  show(
-    pageHead('Old help suggestions'),
-    el('p', { class: 'lede' }, `${suggestions.length} old anonymous messages from the "Don't see the help you need?" form, which has been removed from the public site; only you see these.`),
-    suggestions.length
-      ? el('ul', { class: 'note-list' }, suggestions.map((r) => el('li', { class: 'note-card' },
-        el('p', { class: 'note-meta' }, `${formatDateTime(r.created_at)}${r.county ? ` · ${r.county}` : ''}`),
-        el('p', { class: 'note-text' }, r.looking_for))))
-      : emptyState('No messages', 'The form that collected these has been removed, so nothing new will arrive.'),
-  );
-}
-
-// ---------- To review: decisions, checks and ideas waiting on you ----------
+// ---------- Open question kinds & labels (shown on each listing's Edit page) ----------
 const REVIEW_KINDS = {
   decision: { label: 'Decision', buttons: [['yes', 'Yes, do it'], ['later', 'Not now'], ['no', 'No']] },
   idea: { label: 'Idea', buttons: [['yes', 'Yes, do it'], ['later', 'Not now'], ['no', 'No']] },
@@ -1146,93 +1156,6 @@ const REVIEW_KINDS = {
   info: { label: 'Report', buttons: [] },
 };
 const REVIEW_ANSWERS = { yes: 'Yes, do it', later: 'Not now', no: 'No', ok: 'OK', change: 'Change this', done: 'Done', dismissed: 'Not needed' };
-let reviewFilter = 'open';
-
-async function viewReview() {
-  setNav('review');
-  document.title = 'To review: Directory admin';
-  const { items } = await api('/review');
-  const waitingOf = (list) => list.filter((i) => i.status === 'open' && i.kind !== 'info');
-
-  function itemCard(item) {
-    const kind = REVIEW_KINDS[item.kind] || REVIEW_KINDS.check;
-    const noteId = `rn-${item.id}`;
-    const note = el('textarea', { id: noteId, rows: 2, maxlength: 2000 });
-    note.value = item.owner_note || '';
-    const card = el('li', { class: `note-card review-item${item.status === 'open' ? '' : ' answered'}` });
-    const answer = (status, button) => runAction(button, async () => {
-      const r = await api(`/review/${item.id}`, { method: 'POST', body: { status, note: note.value } });
-      Object.assign(item, r.item);
-      card.replaceWith(itemCard(item));
-      updateCounts();
-      toast(status === 'open' ? 'Moved back to waiting.' : `Saved: ${REVIEW_ANSWERS[status]}.`);
-    });
-    card.append(...[
-      el('p', { class: 'note-meta' }, el('span', { class: `kind kind-${item.kind}` }, kind.label), item.source ? ` · ${item.source}` : ''),
-      el('h3', { class: 'review-title' }, item.title),
-      item.detail ? el('p', { class: 'review-detail' }, item.detail) : null,
-      item.listing_id ? el('p', {}, el('a', { href: `#/edit/${encodeURIComponent(item.listing_id)}` }, 'Open the listing')) : null,
-      item.kind !== 'info' && item.status !== 'open'
-        ? el('p', { class: 'review-answer' }, el('strong', {}, `Your answer: ${REVIEW_ANSWERS[item.status] || item.status}`),
-          item.owner_note ? ` · ${item.owner_note}` : '', ` (${formatDate(item.updated_at)})`,
-          item.applied_at ? ` · Applied ${formatDate(item.applied_at)}` : '')
-        : null,
-      item.kind === 'info' ? null : el('details', { class: 'review-note', open: Boolean(item.owner_note) && item.status === 'open' },
-        el('summary', {}, item.owner_note ? 'Your note' : 'Add a note (optional)'),
-        el('label', { for: noteId, class: 'visually-hidden' }, `Note for: ${item.title}`), note),
-      item.kind === 'info' ? null : el('div', { class: 'review-buttons' },
-        item.status === 'open'
-          ? kind.buttons.map(([status, text], i) => el('button', { type: 'button', class: i ? 'secondary' : '',
-            onclick: (e) => answer(status, e.currentTarget) }, text, el('span', { class: 'visually-hidden' }, `: ${item.title}`)))
-          : [el('button', { type: 'button', class: 'secondary', onclick: (e) => answer(item.status, e.currentTarget) }, 'Save note', el('span', { class: 'visually-hidden' }, `: ${item.title}`)),
-            el('button', { type: 'button', class: 'secondary', onclick: (e) => answer('open', e.currentTarget) }, 'Undo', el('span', { class: 'visually-hidden' }, `: ${item.title}`))]),
-    ].filter(Boolean));
-    return card;
-  }
-
-  const countLine = el('p', { class: 'lede', role: 'status' });
-  function updateCounts() {
-    const waiting = waitingOf(items).length;
-    const answered = items.filter((i) => i.kind !== 'info' && i.status !== 'open').length;
-    countLine.textContent = `${waiting} waiting for you, ${answered} answered. Your answers save as you click, from any device. Claude reads them the next time you ask it to.`;
-    setNavCount('review', waiting);
-  }
-
-  const groups = [];
-  for (const i of items) {
-    let g = groups.find((x) => x.name === i.grp);
-    if (!g) { g = { name: i.grp || 'Other', items: [] }; groups.push(g); }
-    g.items.push(i);
-  }
-  const listArea = el('div');
-  function render() {
-    const keep = (i) => (reviewFilter === 'report' ? i.kind === 'info'
-      : reviewFilter === 'all' ? i.kind !== 'info'
-        : i.kind !== 'info' && (reviewFilter === 'open' ? i.status === 'open' : i.status !== 'open'));
-    const shown = groups.map((g) => ({ ...g, items: g.items.filter(keep) }))
-      .filter((g) => g.items.length);
-    listArea.replaceChildren(...(shown.length
-      ? shown.map((g, n) => el('details', { class: 'review-group', open: n === 0 && reviewFilter !== 'report' },
-        el('summary', {}, el('span', { class: 'review-group-name' }, g.name), el('span', { class: 'tally-count' }, String(g.items.length))),
-        el('ul', { class: 'note-list' }, g.items.map(itemCard))))
-      : [emptyState(reviewFilter === 'open' ? 'Nothing waiting' : 'Nothing here yet', reviewFilter === 'open' ? 'You have answered everything. New items appear here when Claude adds them.' : 'Items you answer show here.')]));
-  }
-  const filterButtons = [['open', 'Waiting'], ['answered', 'Answered'], ['all', 'All'], ['report', 'Review report']].map(([f, text]) =>
-    el('button', { type: 'button', class: reviewFilter === f ? '' : 'secondary', 'aria-pressed': String(reviewFilter === f), onclick: (e) => {
-      reviewFilter = f;
-      for (const b of e.currentTarget.parentNode.children) { const on = b === e.currentTarget; b.className = on ? '' : 'secondary'; b.setAttribute('aria-pressed', String(on)); }
-      render();
-    } }, text));
-  updateCounts();
-  render();
-  show(
-    pageHead('To review'),
-    countLine,
-    el('p', { class: 'lede' }, 'Decisions, checks and ideas that need you. "Claude decided" items are choices Claude already made; press OK, or "Change this" and add a note. Phone calls and checks: press Done after you call or update the listing. "Review report" shows everything the October 2026 accuracy review changed, for reference.'),
-    el('div', { class: 'review-filters', role: 'group', 'aria-label': 'Show' }, filterButtons),
-    listArea,
-  );
-}
 
 // ---------- Categories & plans ----------
 async function viewLists() {
@@ -1353,11 +1276,6 @@ function setNavCount(nav, n) {
 // New (not yet handled) provider requests, for the menu count.
 function refreshRequestCount() {
   api('/requests').then(({ requests }) => setNavCount('requests', requests.filter((r) => r.status === 'New').length))
-    .catch(() => { /* the count is a convenience */ });
-}
-
-function refreshReviewCount() {
-  api('/review').then(({ items }) => setNavCount('review', items.filter((i) => i.status === 'open' && i.kind !== 'info').length))
     .catch(() => { /* the count is a convenience */ });
 }
 
@@ -1491,8 +1409,8 @@ async function route() {
     else if (hash === '#/requests') await viewRequests();
     else if (hash === '#/retired') await viewRetired();
     else if (hash === '#/barriers') await viewBarriers();
-    else if (hash === '#/suggestions') await viewSuggestions();
-    else if (hash === '#/review') await viewReview();
+    else if (hash === '#/suggestions') { location.replace('#/listings'); return; }
+    else if (hash === '#/review') { listFilters.questions = true; location.replace('#/listings'); return; }
     else if (hash === '#/notice') await viewNotice();
     else await viewListings();
   } catch (err) {
@@ -1538,18 +1456,9 @@ window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault()
     const [{ email }] = await Promise.all([api('/whoami'), loadLists()]);
     document.getElementById('who').textContent = `Logged in as ${email}`;
     api('/pause').then((p) => updatePauseBanner(p.paused)).catch(() => { /* banner is a convenience */ });
-    // Waiting counts next to "To review", "Due for re-check" and "Requests".
-    refreshReviewCount();
+    // Waiting counts next to "Due for re-check" and "Requests".
     refreshRecheckCount();
     refreshRequestCount();
-    // The old "Help suggestions" menu item starts hidden (so the menu doesn't
-    // jump) and only appears while there are still messages, or when the page
-    // itself was opened by its address.
-    const suggestionsItem = document.querySelector('[data-nav="suggestions"]')?.closest('li');
-    if (suggestionsItem && location.hash.startsWith('#/suggestions')) suggestionsItem.hidden = false;
-    api('/suggestions').then(({ suggestions }) => {
-      if (suggestionsItem && suggestions.length > 0) suggestionsItem.hidden = false;
-    }).catch(() => { /* leave the menu item hidden */ });
     await route();
   } catch (err) {
     showError(err);
