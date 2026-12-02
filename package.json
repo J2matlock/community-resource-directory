@@ -11,6 +11,7 @@
     "seed:sample": "node scripts/seed-local.mjs",
     "seed:real": "node scripts/seed-local.mjs --real",
     "seed:draft": "node scripts/seed-local.mjs --draft",
+    "sync:local": "node scripts/sync-local.mjs",
     "backup": "node scripts/backup.mjs",
     "live-check": "node scripts/live-check.mjs",
     "medicaid:report": "node scripts/medicaid-providers.mjs",

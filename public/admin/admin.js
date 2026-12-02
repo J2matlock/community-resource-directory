@@ -451,10 +451,16 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
   setNav('listings');
   let listing = null;
   let history = [];
+  let reviewItems = [];
+  let reports = null;
+  let siblings = [];
   if (id) {
     const data = await api(`/listings/${encodeURIComponent(id)}`);
     listing = data.listing;
     history = data.history;
+    reviewItems = data.review_items || [];
+    reports = data.reports || null;
+    siblings = data.siblings || [];
   }
   const l = listing ?? {
     // No category until the owner picks one: a pre-filled one could put a
@@ -517,7 +523,11 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
         textField('review_by', 'Re-check by', 'date', 'Optional date to check this listing again.', l.review_by)),
       el('div', { class: 'grid2' },
         textField('last_verified', 'Last confirmed with the program', 'date', listing ? 'By phone or email. Or press "Verified today" in the bar at the bottom.' : 'The date you last confirmed the details with them.', l.last_verified),
-        textField('last_checked_online', 'Last checked online', 'date', 'Checked against their website or an official source (research sets this).', l.last_checked_online))),
+        textField('last_checked_online', 'Last checked online', 'date', 'Checked against their website or an official source (research sets this).', l.last_checked_online)),
+      listing ? el('div', { class: 'field private' },
+        el('label', { for: 'f-verify-note' }, 'Confirmation note for "Verified today" (optional, private)'),
+        el('span', { class: 'hint', id: 'f-verify-note-hint' }, 'Saved to private notes when you press "Verified today" — e.g. "Called front desk: takes Fidelis & CDPHP Medicaid, taking new patients." Never shown publicly.'),
+        el('input', { id: 'f-verify-note', type: 'text', maxlength: 500, autocomplete: 'off', 'data-ignore-dirty': 'true', 'aria-describedby': 'f-verify-note-hint' })) : null),
   );
 
   // Unsaved means different from what was loaded, so typing a value back
@@ -554,7 +564,8 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
     try { sessionStorage.removeItem(draftKey); } catch { /* nothing kept */ }
   };
   const myGen = ++viewGen;
-  const onInput = () => {
+  const onInput = (e) => {
+    if (e?.target?.dataset?.ignoreDirty === 'true') return;
     if (!form.isConnected || myGen !== viewGen) return; // a late "change" while leaving the page
     dirty = JSON.stringify(readForm(form)) !== loaded;
     clearTimeout(draftTimer);
@@ -593,6 +604,7 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
       dirty = false;
       dropDraft();
       if (fromRequest) { sessionStorage.removeItem('prefill'); refreshRequestCount(); }
+      refreshRecheckCount();
       toast(fromRequest ? 'Saved. The request is marked handled.' : 'Saved.');
       location.hash = `#/edit/${res.listing.id}`;
       // Saved: if only the refresh fails, say so, without "Not saved".
@@ -626,8 +638,10 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
       listing ? el('button', { type: 'button', class: 'secondary', onclick: (e) => {
         if (dirty) { toast('Save your changes first.'); return; }
         runAction(e.currentTarget, async () => {
-          await api(`/listings/${encodeURIComponent(listing.id)}/verify`, { method: 'POST' });
-          toast('Marked as verified today.');
+          const note = form.querySelector('#f-verify-note')?.value?.trim() || '';
+          await api(`/listings/${encodeURIComponent(listing.id)}/verify`, { method: 'POST', body: note ? { note } : {} });
+          refreshRecheckCount();
+          toast(note ? 'Marked as verified today with your note.' : 'Marked as verified today.');
           await viewEdit(listing.id, { again: '.actions-bar .secondary' }).catch(() => toast('Verified. The page couldn\'t refresh: reload it to see the date.', { long: true }));
         });
       } }, 'Verified today') : null,
@@ -644,6 +658,7 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
       if (dirty) { toast('Save your changes first.'); return; }
       runAction(e.currentTarget, async () => {
         await api(`/listings/${encodeURIComponent(listing.id)}/${listing.retired ? 'restore' : 'retire'}`, { method: 'POST' });
+        refreshRecheckCount();
         toast(listing.retired ? restoredMessage(listing) : 'Retired. It no longer shows on the public site.');
         await viewEdit(listing.id, { again: '.retire-zone button' }).catch(() => toast('Done. The page couldn\'t refresh: reload it to see the change.', { long: true }));
       });
@@ -664,6 +679,65 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
         : 'The provider did NOT say it is OK to publish. Keep it Internal unless they agree.')) : null,
   ];
 
+  const reportSummaryText = (r) => [
+    r.phone ? `number didn't work: ${r.phone}` : '',
+    r.closed ? `closed or moved: ${r.closed}` : '',
+    r.full ? `not taking new people: ${r.full}` : '',
+  ].filter(Boolean).join(', ');
+
+  // Open To-review questions and recent visitor reports for this listing, so
+  // one phone call can settle everything without switching tabs.
+  const attentionNodes = [];
+  if (reports && reports.total) {
+    attentionNodes.push(el('p', { class: 'attention-report' },
+      el('strong', {}, `Reported by visitors (${reports.total} in the last 90 days): `),
+      `${reportSummaryText(reports)} · latest ${formatDate(reports.latest)}. Pressing "Verified today" clears past reports.`));
+  }
+  if (reviewItems.length) {
+    attentionNodes.push(el('ul', { class: 'attention-list' }, reviewItems.map((ri) => {
+      const kind = REVIEW_KINDS[ri.kind] || REVIEW_KINDS.check;
+      const noteInput = el('input', { type: 'text', id: `er-note-${ri.id}`, placeholder: 'Optional note (e.g. phone, date, answer)' });
+      noteInput.value = ri.owner_note || '';
+      const li = el('li', { class: 'attention-item' },
+        el('p', { class: 'attention-title' }, el('span', { class: `kind kind-${ri.kind}` }, kind.label), `: ${ri.title}`),
+        ri.detail ? el('p', { class: 'review-detail' }, ri.detail) : null,
+        el('div', { class: 'attention-controls' },
+          el('label', { for: `er-note-${ri.id}`, class: 'visually-hidden' }, `Note for: ${ri.title}`),
+          noteInput,
+          el('div', { class: 'review-buttons' }, kind.buttons.map(([status, text], idx) =>
+            el('button', { type: 'button', class: idx ? 'secondary' : '', onclick: (e) => runAction(e.currentTarget, async () => {
+              await api(`/review/${ri.id}`, { method: 'POST', body: { status, note: noteInput.value } });
+              const nextFocus = li.nextElementSibling?.querySelector('input, button')
+                || li.previousElementSibling?.querySelector('input, button');
+              li.remove();
+              refreshReviewCount();
+              toast(`Saved: ${REVIEW_ANSWERS[status] || status}.`);
+              if (!attentionBox.querySelector('.attention-item') && !(reports && reports.total)) {
+                attentionBox.remove();
+                (main.querySelector('#f-name') || main.querySelector('h1') || main).focus();
+              } else {
+                (nextFocus || attentionBox.querySelector('#attn-h') || main).focus();
+              }
+            }) }, text, el('span', { class: 'visually-hidden' }, `: ${ri.title}`))))));
+      return li;
+    })));
+  }
+  const attentionBox = attentionNodes.length ? el('section', { class: 'attention-box', 'aria-labelledby': 'attn-h' },
+    el('h2', { id: 'attn-h', tabindex: '-1' }, 'Open questions & reports for this listing'),
+    ...attentionNodes) : null;
+
+  const siblingsBox = siblings.length ? el('section', { class: 'siblings-box', 'aria-labelledby': 'sib-h' },
+    el('h2', { id: 'sib-h' }, `Other active listings for ${listing.organization}`),
+    el('p', { class: 'section-intro' }, 'Check whether changes to phone, address or hours here also apply to these sibling listings.'),
+    el('ul', { class: 'siblings-list' }, siblings.map((s) => {
+      const sameAddr = listing.address && s.address && listing.address.trim().toLowerCase() === s.address.trim().toLowerCase();
+      return el('li', {},
+        el('a', { href: `#/edit/${encodeURIComponent(s.id)}` }, s.name),
+        ` (${s.category}${sameAddr ? ' · same address' : ''})`,
+        s.phone ? ` · ${s.phone}` : '',
+        s.hours ? ` · ${s.hours}` : '');
+    }))) : null;
+
   const historySection = listing ? [
     el('h2', { class: 'history-heading' }, 'Change history'),
     history.length ? historyList(history) : emptyState('No changes yet', 'Each save will show here with what changed.'),
@@ -671,8 +745,8 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
 
   dirty = false;
   const draftBox = draftOffer(draftKey, form, listing, onInput);
-  if (again) showKeepingPlace({ focus: again }, ...head, draftBox, form, retireZone, ...historySection);
-  else show(...head, draftBox, form, retireZone, ...historySection);
+  if (again) showKeepingPlace({ focus: again }, ...head, draftBox, attentionBox, siblingsBox, form, retireZone, ...historySection);
+  else show(...head, draftBox, attentionBox, siblingsBox, form, retireZone, ...historySection);
 }
 
 function restoredMessage(l) {
@@ -725,38 +799,55 @@ function draftOffer(key, form, listing, onInput) {
 }
 
 // ---------- Due for re-check ----------
-async function viewRecheck({ again = null, openUnconfirmed = false } = {}) {
+async function viewRecheck({ again = null, openUnconfirmed = false, openSoon = false } = {}) {
   setNav('recheck');
   document.title = 'Due for re-check: Directory admin';
-  const { listings, unconfirmed, reported = [] } = await api('/recheck');
+  const { listings, due_soon: dueSoon = [], unconfirmed, reported = [], open_calls: openCalls = [] } = await api('/recheck');
+  setNavCount('recheck', new Set([...listings.map((l) => l.id), ...reported.map((r) => r.id)]).size);
   const today = todayLocal();
+  const callsByListing = new Map();
+  for (const c of openCalls) {
+    if (!callsByListing.has(c.listing_id)) callsByListing.set(c.listing_id, []);
+    callsByListing.get(c.listing_id).push(c);
+  }
+  const reportedByListing = new Map(reported.map((r) => [r.id, r]));
   const reason = (l) => {
     if (l.review_by && l.review_by <= today) return `Re-check date ${formatDate(l.review_by)} has passed`;
     if (!l.last_verified && !l.last_checked_online) return 'Never checked';
+    const nextSoon = [l.review_by, l.recheck_due].filter((d) => d && d > today).sort()[0];
+    if (dueSoon.some((s) => s.id === l.id) && nextSoon) return `Due ${formatDate(nextSoon)} · ${checkedWords(l)}`;
     return checkedWords(l).replace(/^./, (c) => c.toUpperCase());
   };
-  // After "Verified today" the page is drawn again (counts, both lists and the
+  // After "Verified today" the page is drawn again (counts, lists and the
   // visitor reports change), keeping the place: focus goes to the next
   // listing's button, or the page heading when the list is done.
   const item = (l, i, all) => {
     const next = all[i + 1] ?? all[i - 1];
+    const qCount = (callsByListing.get(l.id) || []).length;
     const li = el('li', { class: `item${l.visibility === 'Internal' ? ' is-internal' : ''}`, 'data-id': l.id },
       el('div', { class: 'item-main' },
         el('a', { class: 'item-name', href: `#/edit/${l.id}` }, l.name),
         el('p', { class: 'item-meta' }, el('span', { class: `state ${(l.review_by && l.review_by <= today) || l.last_verified ? 'state-due' : 'state-never'}` }, reason(l)),
+          qCount ? ` · ${qCount} open question${qCount === 1 ? '' : 's'}` : '',
           telHref(l.phone) ? [' · ', phoneLink(l.phone)] : l.phone ? ` · ${l.phone}` : '')),
       el('div', { class: 'item-side' },
         el('span', { class: 'item-badges' }, badges(l)),
         el('button', { type: 'button', class: 'secondary', onclick: (e) => { const btn = e.currentTarget; runAction(btn, async () => {
           await api(`/listings/${encodeURIComponent(l.id)}/verify`, { method: 'POST' });
           toast(`${l.name}: confirmed today.`);
-          const scope = btn.closest('details.unconfirmed') ? 'details.unconfirmed ' : '.due-list ';
-          await viewRecheck({ again: next ? `${scope}li[data-id="${CSS.escape(next.id)}"] button` : 'h1', openUnconfirmed: Boolean(document.querySelector('details.unconfirmed')?.open) })
+          const scope = btn.closest('details.unconfirmed') ? 'details.unconfirmed ' : btn.closest('details.due-soon') ? 'details.due-soon ' : '.due-list ';
+          await viewRecheck({
+            again: next ? `${scope}li[data-id="${CSS.escape(next.id)}"] button` : 'h1',
+            openUnconfirmed: Boolean(document.querySelector('details.unconfirmed')?.open),
+            openSoon: Boolean(document.querySelector('details.due-soon')?.open),
+          })
             .catch(() => { btn.closest('li')?.remove(); toast('Done. The list couldn\'t refresh: reload the page to see the new counts.', { long: true }); });
         }); } }, 'Verified today', el('span', { class: 'visually-hidden' }, `: ${l.name}`))));
     return li;
   };
   const weekly = Math.max(1, Math.ceil(unconfirmed.length / 52));
+  const soonWithSite = dueSoon.filter((l) => Boolean(l.website)).length;
+  const soonNoSite = dueSoon.length - soonWithSite;
   (again ? (...n) => showKeepingPlace({ focus: again }, ...n) : show)(
     pageHead('Due for re-check'),
     reported.length ? el('section', { class: 'reported', 'aria-labelledby': 'reported-h' },
@@ -771,9 +862,13 @@ async function viewRecheck({ again = null, openUnconfirmed = false } = {}) {
             // `phone` is a count; the listing's own number is `listing_phone`.
             telHref(r.listing_phone) ? [' · ', phoneLink(r.listing_phone)] : null))))))
       : null,
-    el('p', { class: 'lede' }, `Due now: ${listings.length}. Food, shelter, rent help, crisis and domestic violence listings are re-checked every 3 months; everything else every 12 months, counted from the last check (by phone, or online by research). Call or email them, then press "Verified today" or edit the listing.`),
-    callSheetPanel(listings.length ? listings : unconfirmed, reason),
+    el('p', { class: 'lede' }, `Due now: ${listings.length}. Coming due in the next 30 days: ${dueSoon.length}. Food, shelter, rent help, crisis and domestic violence listings are re-checked every 3 months; everything else every 12 months, counted from the last check (by phone, or online by research). Call or email them, then press "Verified today" or edit the listing.`),
+    callSheetPanel({ due: listings, dueSoon, unconfirmed, callsByListing, reportedByListing }, reason),
     listings.length ? el('ul', { class: 'items due-list' }, listings.map(item)) : emptyState('All caught up', 'Nothing is due for a re-check right now.'),
+    dueSoon.length ? el('details', { class: 'due-soon', open: openSoon },
+      el('summary', {}, `Coming due in the next 30 days (${dueSoon.length})`),
+      el('p', { class: 'section-intro' }, `${soonWithSite} have a website (can be checked online first with /refresh-info); ${soonNoSite} have no website (need a phone call or email). Checking a batch early spreads re-checks out smoothly.`),
+      el('ul', { class: 'items' }, dueSoon.map(item))) : null,
     unconfirmed.length ? el('details', { class: 'unconfirmed', open: openUnconfirmed },
       el('summary', {}, `Not yet confirmed with the program by phone or email (${unconfirmed.length})`),
       el('p', { class: 'section-intro' }, `These were checked online but nobody has called them yet. About ${weekly} a week gets through all of them in a year. Oldest checks are first.`),
@@ -783,41 +878,64 @@ async function viewRecheck({ again = null, openUnconfirmed = false } = {}) {
 
 // ---------- Printable call sheet ----------
 // A paper list for a batch of verification calls: who to call, what the site
-// says now, and boxes to tick. Work through it, then press "Verified today" or
-// edit each listing. Private notes are left off unless you ask for them.
-function callSheetPanel(listings, reason) {
-  const cats = [...new Set(listings.map((l) => l.category).filter(Boolean))].sort();
-  const cat = el('select', { id: 'cs-cat' }, el('option', { value: '' }, 'All categories'), ...cats.map((c) => el('option', { value: c }, c)));
+// says now, open To-review questions and visitor reports, and boxes to tick.
+// Work through it, then press "Verified today" or edit each listing. Private
+// notes are left off unless you ask for them.
+function callSheetPanel({ due, dueSoon, unconfirmed, callsByListing, reportedByListing }, reason) {
+  const combinedSoon = [...due, ...dueSoon];
+  const noWebsiteSoon = combinedSoon.filter((l) => !l.website);
+  const pools = {
+    due: due.length ? due : unconfirmed,
+    soon: combinedSoon.length ? combinedSoon : unconfirmed,
+    nosite: noWebsiteSoon,
+    unconfirmed,
+  };
+  const allCats = [...new Set([...due, ...dueSoon, ...unconfirmed].map((l) => l.category).filter(Boolean))].sort();
+  const which = el('select', { id: 'cs-which' },
+    el('option', { value: 'due' }, due.length ? `Due now (${due.length})` : `Not yet confirmed (${unconfirmed.length})`),
+    dueSoon.length ? el('option', { value: 'soon' }, `Due now + next 30 days (${combinedSoon.length})`) : null,
+    noWebsiteSoon.length ? el('option', { value: 'nosite' }, `Due / soon, no website (${noWebsiteSoon.length})`) : null,
+    el('option', { value: 'unconfirmed' }, `Not yet confirmed by phone (${unconfirmed.length})`));
+  const cat = el('select', { id: 'cs-cat' }, el('option', { value: '' }, 'All categories'), ...allCats.map((c) => el('option', { value: c }, c)));
   const count = el('select', { id: 'cs-count' }, ...[10, 20, 40].map((n) => el('option', { value: String(n) }, `${n} listings`)), el('option', { value: '0' }, 'All'));
   const priv = el('input', { type: 'checkbox', id: 'cs-private' });
   return el('section', { class: 'call-sheet-panel', 'aria-labelledby': 'cs-h' },
     el('h2', { id: 'cs-h' }, 'Print a call sheet'),
-    el('p', { class: 'section-intro' }, 'Pick a batch to call this week, for example 10 at a time. The sheet lists each number and what the site says now, with boxes to tick.'),
+    el('p', { class: 'section-intro' }, 'Pick a batch to call this week, for example 10 at a time. The sheet lists each number, what the site says now, any visitor reports or open To-review questions, and boxes to tick.'),
     el('div', { class: 'toolbar' },
+      el('div', { class: 'field' }, el('label', { for: 'cs-which' }, 'Which list'), which),
       el('div', { class: 'field' }, el('label', { for: 'cs-cat' }, 'Category'), cat),
       el('div', { class: 'field' }, el('label', { for: 'cs-count' }, 'How many'), count),
       el('div', { class: 'checks' }, el('label', {}, priv, 'Include my private notes'))),
     el('p', {}, el('button', { type: 'button', onclick: () => {
-      let chosen = listings.filter((l) => !cat.value || l.category === cat.value);
+      let chosen = (pools[which.value] || []).filter((l) => !cat.value || l.category === cat.value);
       if (count.value !== '0') chosen = chosen.slice(0, Number(count.value));
-      printCallSheet(chosen, reason, priv.checked);
+      printCallSheet(chosen, reason, priv.checked, { callsByListing, reportedByListing });
     } }, 'Print call sheet')));
 }
 
-function printCallSheet(chosen, reason, withPrivate) {
+function printCallSheet(chosen, reason, withPrivate, { callsByListing = new Map(), reportedByListing = new Map() } = {}) {
   const sheet = document.getElementById('call-sheet') || document.body.appendChild(el('section', { id: 'call-sheet', class: 'call-sheet', 'aria-hidden': 'true' }));
   const row = (label, value) => (value ? el('p', {}, el('strong', {}, `${label}: `), value) : null);
   sheet.replaceChildren(
     el('h1', {}, 'Verification calls'),
     el('p', { class: 'cs-sub' }, `Printed ${formatDate(todayLocal())} · ${chosen.length} listings. Ask: are the phone, hours, address, who can get help, cost and insurance still right?`),
-    el('ol', {}, chosen.map((l) => el('li', {},
-      el('div', { class: 'cs-head' }, el('h2', {}, l.name), el('span', { class: 'cs-phone' }, l.phone || 'No phone listed')),
-      el('p', { class: 'cs-meta' }, [l.category, l.town, reason(l)].filter(Boolean).join(' · ')),
-      row('Hours', l.hours), row('Address', l.address), row('Who can get help', l.eligibility),
-      row('Insurance', [l.medicaid_plans.join(', '), l.medicaid_notes].filter(Boolean).join('. ')),
-      row('Website', l.website), withPrivate ? row('Private notes', l.private_notes) : null,
-      el('p', { class: 'cs-boxes' }, '☐ Still right   ☐ Changed (note below)   ☐ No answer / left message   ☐ Closed'),
-      el('p', { class: 'cs-notes' }, 'Notes: ')))));
+    el('ol', {}, chosen.map((l) => {
+      const rep = reportedByListing.get(l.id);
+      const repText = rep ? `${rep.total} report${rep.total === 1 ? '' : 's'} (${[rep.phone ? `phone: ${rep.phone}` : '', rep.closed ? `closed/moved: ${rep.closed}` : '', rep.full ? `full: ${rep.full}` : ''].filter(Boolean).join(', ')})` : '';
+      const qs = (callsByListing.get(l.id) || []).map((q) => (q.detail ? `${q.title} — ${q.detail.split('\n')[0]}` : q.title));
+      return el('li', {},
+        el('div', { class: 'cs-head' }, el('h2', {}, l.name), el('span', { class: 'cs-phone' }, l.phone || 'No phone listed')),
+        el('p', { class: 'cs-meta' }, [l.category, l.town, reason(l)].filter(Boolean).join(' · ')),
+        row('Hours', l.hours), row('Address', l.address), row('Who can get help', l.eligibility),
+        row('Insurance', [l.medicaid_plans.join(', '), l.medicaid_notes].filter(Boolean).join('. ')),
+        row('Website', l.website),
+        repText ? row('Visitor reports', repText) : null,
+        qs.length ? el('div', { class: 'cs-questions' }, el('strong', {}, 'Open questions to ask:'), el('ul', {}, qs.map((q) => el('li', {}, q)))) : null,
+        withPrivate ? row('Private notes', l.private_notes) : null,
+        el('p', { class: 'cs-boxes' }, '☐ Still right   ☐ Changed (note below)   ☐ No answer / left message   ☐ Closed'),
+        el('p', { class: 'cs-notes' }, 'Notes: '));
+    })));
   document.body.classList.add('print-call-sheet');
   window.print();
 }
@@ -1056,7 +1174,8 @@ async function viewReview() {
       item.listing_id ? el('p', {}, el('a', { href: `#/edit/${encodeURIComponent(item.listing_id)}` }, 'Open the listing')) : null,
       item.kind !== 'info' && item.status !== 'open'
         ? el('p', { class: 'review-answer' }, el('strong', {}, `Your answer: ${REVIEW_ANSWERS[item.status] || item.status}`),
-          item.owner_note ? ` · ${item.owner_note}` : '', ` (${formatDate(item.updated_at)})`)
+          item.owner_note ? ` · ${item.owner_note}` : '', ` (${formatDate(item.updated_at)})`,
+          item.applied_at ? ` · Applied ${formatDate(item.applied_at)}` : '')
         : null,
       item.kind === 'info' ? null : el('details', { class: 'review-note', open: Boolean(item.owner_note) && item.status === 'open' },
         el('summary', {}, item.owner_note ? 'Your note' : 'Add a note (optional)'),
@@ -1225,7 +1344,10 @@ export function listingFromRequest(r) {
 // The small number next to a menu item ("To review 131", "Requests 1").
 function setNavCount(nav, n) {
   const badge = document.querySelector(`[data-nav="${nav}"] .count`);
-  if (badge) badge.textContent = n ? String(n) : '';
+  if (!badge) return;
+  if (!n) { badge.replaceChildren(); return; }
+  const label = badge.dataset.label;
+  badge.replaceChildren(String(n), label ? el('span', { class: 'visually-hidden' }, ` ${label}`) : '');
 }
 
 // New (not yet handled) provider requests, for the menu count.
@@ -1234,16 +1356,38 @@ function refreshRequestCount() {
     .catch(() => { /* the count is a convenience */ });
 }
 
+function refreshReviewCount() {
+  api('/review').then(({ items }) => setNavCount('review', items.filter((i) => i.status === 'open' && i.kind !== 'info').length))
+    .catch(() => { /* the count is a convenience */ });
+}
+
+function refreshRecheckCount() {
+  api('/recheck').then(({ listings = [], reported = [] }) => {
+    setNavCount('recheck', new Set([...listings.map((l) => l.id), ...reported.map((r) => r.id)]).size);
+  }).catch(() => { /* the count is a convenience */ });
+}
+
 async function viewRequests({ again = null } = {}) {
   setNav('requests');
   document.title = 'Requests: Directory admin';
   let data;
+  let allListings = [];
   try {
-    data = await api('/requests');
+    const [reqData, listData] = await Promise.all([api('/requests'), api('/listings').catch(() => ({ listings: [] }))]);
+    data = reqData;
+    allListings = listData.listings || [];
   } catch (err) {
     if (err.status === 404) { show(pageHead('Requests'), emptyState('Not set up yet', 'The provider request form is not set up yet (Phase 5).')); return; }
     throw err;
   }
+  const byId = new Map(allListings.map((l) => [l.id, l]));
+  const byName = new Map(allListings.map((l) => [l.name.trim().toLowerCase(), l]));
+  const matchListing = (org) => {
+    const lid = correctionListingId(org);
+    if (lid && byId.has(lid)) return byId.get(lid);
+    const clean = correctionListingName(org).toLowerCase();
+    return clean && byName.has(clean) ? byName.get(clean) : null;
+  };
   const { requests } = data;
   const open = requests.filter((r) => r.status === 'New');
   setNavCount('requests', open.length);
@@ -1253,6 +1397,16 @@ async function viewRequests({ again = null } = {}) {
     const note = el('input', { type: 'text', id: `note-${r.id}`, placeholder: 'e.g. Declined: outside our area' });
     const isCorrection = r.fields.request_type === 'correction';
     const isNew = r.status === 'New';
+    const current = isCorrection ? matchListing(r.fields.organization) : null;
+    const currentBox = current ? el('div', { class: 'current-listing-box' },
+      el('p', { class: 'current-listing-title' }, 'What our listing shows right now'),
+      el('dl', {}, [
+        current.phone ? [el('dt', {}, 'Saved phone'), el('dd', {}, phoneLink(current.phone) || current.phone)] : null,
+        current.hours ? [el('dt', {}, 'Hours'), el('dd', {}, current.hours)] : null,
+        current.address ? [el('dt', {}, 'Address'), el('dd', {}, current.address)] : null,
+        current.website ? [el('dt', {}, 'Website'), el('dd', {}, current.website)] : null,
+      ].flat().filter(Boolean)),
+      el('p', { class: 'hint' }, 'Always confirm changes by calling our saved number above or checking the organization\'s official website — don\'t rely on a new number or link typed into a public form.')) : null;
     // The request below this one (or above, for the last) gets focus after
     // Mark handled, so the owner can carry on down the list.
     const i = open.indexOf(r);
@@ -1267,6 +1421,7 @@ async function viewRequests({ again = null } = {}) {
         r.status !== 'New' ? ` · Handled ${formatDateTime(r.handled_at)}${r.handled_note ? `: ${r.handled_note}` : ''}` : '',
         r.listing_id ? [' · ', el('a', { href: `#/edit/${encodeURIComponent(r.listing_id)}` }, 'Open the listing')] : null),
       r.email_sent ? null : el('p', { class: 'inline-warn' }, 'Email was not sent; this copy is the only record.'),
+      currentBox,
       el('dl', {}, REQUEST_LABELS.flatMap(([k, label]) => {
         const v = requestValue(r.fields, k);
         return v ? [el('dt', {}, label), el('dd', {}, v)] : [];
@@ -1383,11 +1538,9 @@ window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault()
     const [{ email }] = await Promise.all([api('/whoami'), loadLists()]);
     document.getElementById('who').textContent = `Logged in as ${email}`;
     api('/pause').then((p) => updatePauseBanner(p.paused)).catch(() => { /* banner is a convenience */ });
-    // Waiting count next to "To review" in the menu.
-    api('/review').then(({ items }) => {
-      setNavCount('review', items.filter((i) => i.status === 'open' && i.kind !== 'info').length);
-    }).catch(() => { /* the count is a convenience */ });
-    // New provider requests count next to "Requests".
+    // Waiting counts next to "To review", "Due for re-check" and "Requests".
+    refreshReviewCount();
+    refreshRecheckCount();
     refreshRequestCount();
     // The old "Help suggestions" menu item starts hidden (so the menu doesn't
     // jump) and only appears while there are still messages, or when the page

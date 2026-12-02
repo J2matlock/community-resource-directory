@@ -1,5 +1,5 @@
 {
- "updated": "2026-10-12",
+ "updated": "2026-12-01",
  "orgs": [
   {
    "name": "Comfort Food Community",
@@ -173,8 +173,8 @@
    "name": "Saratoga Regional YMCA",
    "listing_id": "ymca-financial-assistance-saratoga-regional-ymca-including-g",
    "what_it_funds": "Annual Campaign gifts pay for financial help so families and children can use the Y no matter what they can afford.",
-   "donate_url": "https://srymca.org/main/donate",
-   "volunteer_url": "https://srymca.org/programsandservices/volunteer/",
+   "donate_url": "https://srymca.org/donate",
+   "volunteer_url": "https://srymca.org/volunteer",
    "wishlist_url": ""
   },
   {
@@ -376,7 +376,7 @@
   {
    "name": "Saratoga Bridges / The Arc Columbia-Saratoga",
    "what_it_funds": "Gifts support people with intellectual and developmental disabilities and their families in Saratoga County.",
-   "donate_url": "https://give.saratogabridges.org/",
+   "donate_url": "https://give.arccs.org/",
    "listing_id": "saratoga-bridges-the-arc-saratoga-county"
   },
   {

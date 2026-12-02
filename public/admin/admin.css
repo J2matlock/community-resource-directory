@@ -468,3 +468,37 @@ details.handled > summary:hover { background: var(--sage); }
 .draft-offer { border: 2px solid var(--accent, #2b5a3a); border-radius: 8px; padding: 0.75rem 1rem; margin: 0 0 1rem; background: var(--surface, #fffdf8); }
 .draft-offer h2 { margin: 0 0 0.25rem; font-size: 1.15rem; }
 .draft-offer .row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* Open questions, visitor reports and sibling listings on the Edit page */
+.attention-box { border: 2px solid var(--warn); border-left-width: 6px; border-radius: var(--radius-lg); background: var(--warn-bg); padding: 0.75rem 1rem; margin: 0 0 1rem; }
+.attention-box h2 { margin: 0 0 0.4rem; font-size: 1.15rem; color: var(--warn); }
+.attention-report { margin: 0 0 0.5rem; }
+.attention-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.attention-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem 0.85rem; }
+.attention-title { margin: 0 0 0.25rem; font-weight: 700; }
+.attention-controls { display: grid; gap: 0.4rem; margin-top: 0.4rem; }
+
+.siblings-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 0.7rem 1rem; margin: 0 0 1rem; }
+.siblings-box h2 { margin: 0 0 0.2rem; font-size: 1.1rem; }
+.siblings-list { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.25rem; }
+
+/* Coming due in 30 days & Not yet confirmed details on Due for re-check */
+details.due-soon, details.unconfirmed { margin-top: 1.25rem; }
+details.due-soon > summary, details.unconfirmed > summary {
+  cursor: pointer; display: flex; align-items: center; min-height: 48px; padding: 0.4rem 1rem; font-weight: 700; color: var(--accent-dark);
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); margin-bottom: 0.75rem;
+}
+details.due-soon > summary:hover, details.unconfirmed > summary:hover { background: var(--sage); }
+
+/* Current saved listing details on a correction request card */
+.current-listing-box { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--radius); padding: 0.55rem 0.85rem; margin: 0.65rem 0 0.25rem; }
+.current-listing-title { margin: 0 0 0.25rem; font-weight: 700; color: var(--accent-dark); }
+.current-listing-box dl { margin: 0.25rem 0 0.35rem; padding-top: 0.35rem; border-top: 1px solid var(--line); }
+.current-listing-box .hint { margin-bottom: 0; }
+
+/* Open questions printed on the call sheet */
+@media print {
+  .call-sheet .cs-questions { margin: 3pt 0; }
+  .call-sheet .cs-questions ul { margin: 2pt 0 0; padding-left: 14pt; }
+  .call-sheet .cs-questions li { border-top: 0; padding: 0; }
+}

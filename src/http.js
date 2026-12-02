@@ -98,6 +98,18 @@ export async function readJson(request) {
   }
 }
 
+export async function readOptionalJson(request) {
+  if (!request.body) return { body: {} };
+  const type = (request.headers.get('Content-Type') || '').toLowerCase();
+  if (!type) {
+    const text = await readLimited(request, MAX_JSON_BYTES);
+    if (text === null) return { error: json({ error: 'Too large.' }, 413) };
+    if (text === '') return { body: {} };
+    return { error: json({ error: 'Send JSON.' }, 415) };
+  }
+  return readJson(request);
+}
+
 // Reads the body as text, stopping as soon as it passes `maxBytes`, so a huge
 // body (even without a Content-Length header) is never held in memory.
 export async function readLimited(request, maxBytes) {

@@ -4,11 +4,14 @@
 //   node scripts/link-check.mjs [--base https://southernadkhelp.org]
 //                               [--out data/link-check-YYYY-MM-DD.md]
 //                               [--only listings|content] [--no-browser] [--with-me]
+//                               [--from-report data/link-check-YYYY-MM-DD.md]
 //
 // Where links come from:
-//   listings  every `website` in <base>/api/listings (the public listings feed)
+//   listings  every `website` and every `sources[].url` in <base>/api/listings
 //   content   every source `url` and every donate/volunteer/wishlist link in
 //             <base>/content/learn.json, needs.json and help.json
+//   internal  (full run) checks that help.json listing_ids and learn.json
+//             related_categories still match active public listings/categories
 //
 // How each link is checked (politely: 4 at a time, at most 2 per website, an
 // honest identity naming this link checker, 15 seconds each): HEAD first, then GET if HEAD is
@@ -42,7 +45,7 @@
 // to each link, and the browser's page loads. Nothing is sent anywhere else.
 
 import { promises as dns } from 'node:dns';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findChromium, openReader } from './page-text.mjs';
@@ -65,18 +68,19 @@ function arg(name) {
   const i = process.argv.indexOf(name);
   return i > -1 ? process.argv[i + 1] : undefined;
 }
-const today = new Date();
-const ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+const ymd = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 const base = (arg('--base') || 'https://southernadkhelp.org').replace(/\/+$/, '');
 const outPath = resolve(ROOT, arg('--out') || `data/link-check-${ymd}.md`);
 const only = arg('--only');
+const fromReport = arg('--from-report');
 if (!/^https?:\/\//.test(base) || (only && !['listings', 'content'].includes(only))) {
-  console.error('Usage: node scripts/link-check.mjs [--base https://address] [--out data/file.md] [--only listings|content]');
+  console.error('Usage: node scripts/link-check.mjs [--base https://address] [--out data/file.md] [--only listings|content] [--no-browser] [--with-me] [--from-report data/link-check-YYYY-MM-DD.md]');
   process.exit(1);
 }
 
 // ---- 1. Collect links and where each one is used ----
 const uses = new Map(); // url -> [{ text, href }]
+const staleRefs = []; // [{ kind, where, ref }]
 function addUse(rawUrl, text, href = '') {
   const url = String(rawUrl || '').trim();
   if (!url || /^(mailto|tel|sms):/i.test(url)) return;
@@ -93,10 +97,18 @@ async function getJson(path) {
 }
 
 try {
+  let publicIds = null;
+  let publicCats = null;
   if (only !== 'content') {
     const data = await getJson('/api/listings');
+    publicIds = new Set((data.listings || []).map((l) => l.id));
+    publicCats = new Set(data.categories || []);
     for (const l of data.listings || []) {
-      if (l.website) addUse(l.website, `Listing: ${l.name}`, `${base}/admin/#/edit/${encodeURIComponent(l.id)}`);
+      const editHref = `${base}/admin/#/edit/${encodeURIComponent(l.id)}`;
+      if (l.website) addUse(l.website, `Listing: ${l.name}`, editHref);
+      for (const src of l.sources || []) {
+        if (src && src.url) addUse(src.url, `Listing source: ${l.name}`, editHref);
+      }
     }
   }
   if (only !== 'listings') {
@@ -104,6 +116,11 @@ try {
     for (const s of learn.sections || []) {
       for (const e of s.entries || []) {
         for (const src of e.sources || []) addUse(src.url, `Learn: ${e.q}`);
+        if (publicCats) {
+          for (const cat of e.related_categories || []) {
+            if (!publicCats.has(cat)) staleRefs.push({ kind: 'Learn category', where: `Learn: ${e.q}`, ref: cat });
+          }
+        }
       }
     }
     const needs = await getJson('/content/needs.json');
@@ -113,6 +130,9 @@ try {
     }
     const help = await getJson('/content/help.json');
     for (const o of [...(help.orgs || []), ...(help.no_online_page || [])]) {
+      if (publicIds && o.listing_id && !publicIds.has(o.listing_id)) {
+        staleRefs.push({ kind: 'Ways to help listing', where: `Ways to help: ${o.name}`, ref: o.listing_id });
+      }
       for (const [k, v] of Object.entries(o)) {
         if (/(^|_)url$/.test(k) && typeof v === 'string') {
           const kind = k.replace(/_?url$/, '') || 'link';
@@ -120,6 +140,22 @@ try {
         }
       }
     }
+  }
+  if (fromReport) {
+    const rPath = resolve(ROOT, fromReport);
+    if (!existsSync(rPath)) { console.error(`Report not found: ${rPath}`); process.exit(1); }
+    const reportUrls = new Set();
+    let inSection = false;
+    for (const line of readFileSync(rPath, 'utf8').split('\n')) {
+      if (/^## (Broken|Moved|Check by hand)/.test(line)) { inSection = true; continue; }
+      if (/^## /.test(line)) { inSection = false; continue; }
+      if (!inSection || !line.startsWith('| http')) continue;
+      const firstCell = line.split('|')[1]?.trim();
+      if (firstCell && /^https?:\/\//.test(firstCell)) reportUrls.add(firstCell.split('#')[0]);
+    }
+    for (const k of [...uses.keys()]) if (!reportUrls.has(k)) uses.delete(k);
+    for (const u of reportUrls) if (!uses.has(u)) addUse(u, `From ${fromReport}`);
+    console.log(`Filtered to ${uses.size} link(s) from ${fromReport}.`);
   }
 } catch (err) {
   console.error(`Could not read the public data: ${err.message}`);
@@ -302,7 +338,11 @@ if (process.stdout.isTTY) process.stdout.write('\n');
 
 // ---- 2b. Second look in a real browser ----
 const BROWSER_PAUSE_MS = 2_000;
+const withMe = process.argv.includes('--with-me');
 const secondLook = [...results].filter(([, r]) => ['blocked', 'timeout', 'hand'].includes(r.group) || (r.group === 'broken' && /^Server error/.test(r.reason)));
+// In --with-me mode, group by website domain so passing one human check on a
+// state agency site reuses that browser session for the rest of its pages.
+if (withMe) secondLook.sort(([a], [b]) => hostOf(a).localeCompare(hostOf(b)) || a.localeCompare(b));
 let browserOpened = 0;
 let browserNote = '';
 if (process.argv.includes('--no-browser')) browserNote = 'Real-browser second look skipped (--no-browser).';
@@ -310,7 +350,7 @@ else if (!secondLook.length) browserNote = '';
 else if (!findChromium()) browserNote = 'Real-browser second look skipped: Chromium is not installed (see scripts/page-text.mjs).';
 else {
   console.log(`Opening ${secondLook.length} blocked or slow links in a real browser, one at a time...`);
-  const reader = await openReader({ withMe: process.argv.includes('--with-me') });
+  const reader = await openReader({ withMe });
   const challengedHosts = new Set();
   try {
     for (const [i, [url, prev]] of secondLook.entries()) {
@@ -377,6 +417,11 @@ if (hand.length) {
   md.push('| Link | Kind | Why | Used on |', '| --- | --- | --- | --- |');
   for (const r of hand) md.push(`| ${cell(r.url)} | ${r.kind} | ${cell(r.reason)} | ${usedOn(r.used)} |`);
 } else md.push('None.');
+if (staleRefs.length) {
+  md.push('', `## Stale internal references (${staleRefs.length})`, '');
+  md.push('| Kind | Where | Missing id or category |', '| --- | --- | --- |');
+  for (const s of staleRefs) md.push(`| ${cell(s.kind)} | ${cell(s.where)} | ${cell(s.ref)} |`);
+}
 md.push('');
 
 mkdirSync(dirname(outPath), { recursive: true });
@@ -386,7 +431,8 @@ writeFileSync(outPath, md.join('\n'));
 console.log('');
 for (const l of summary) console.log(l);
 if (browserNote) console.log(browserNote);
-console.log(`\nBroken ${by.broken.length} | Moved ${by.moved.length} | Blocked ${by.blocked.length} | Timeout ${by.timeout.length} | Other ${by.hand.length} | OK ${by.ok.length}`);
+if (staleRefs.length) console.log(`Stale internal references: ${staleRefs.length} (check the report).`);
+console.log(`\nBroken ${by.broken.length} | Moved ${by.moved.length} | Blocked ${by.blocked.length} | Timeout ${by.timeout.length} | Other ${by.hand.length} | OK ${by.ok.length}${staleRefs.length ? ` | Stale refs ${staleRefs.length}` : ''}`);
 console.log(`Run time: ${Math.floor(seconds / 60)} min ${seconds % 60} s`);
 console.log(`Report: ${outPath}`);
 process.exit(0);

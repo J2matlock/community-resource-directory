@@ -64,4 +64,15 @@ describe('To review', () => {
       expect(await res.text()).not.toContain('PRIVATE-REVIEW-MARKER');
     }
   });
+
+  it('tracks applied_at and clears it if the owner changes their answer', async () => {
+    const ids = await seed();
+    const t = await token();
+    await call(`/api/admin/review/${ids.k1}`, { method: 'POST', as: t, body: { status: 'yes', note: 'First answer' } });
+    await env.DB.prepare("UPDATE review_items SET applied_at = '2026-12-01T12:00:00.000Z' WHERE id = ?").bind(ids.k1).run();
+    const before = await (await call('/api/admin/review', { as: t })).json();
+    expect(before.items.find((i) => i.id === ids.k1).applied_at).toBe('2026-12-01T12:00:00.000Z');
+    const updated = await (await call(`/api/admin/review/${ids.k1}`, { method: 'POST', as: t, body: { status: 'no', note: 'Changed my mind' } })).json();
+    expect(updated.item.applied_at).toBe('');
+  });
 });

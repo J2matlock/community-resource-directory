@@ -1,7 +1,7 @@
 // Admin queries. Only called from routes that have passed the admin check.
 // Every change to a listing writes one history row per changed field.
 
-import { validateListing, makeListingId, validateListName, isDvListing } from '../validate.js';
+import { validateListing, makeListingId, validateListName, isDvListing, cleanText, unsafeStoredText } from '../validate.js';
 import { sourcesText } from '../lib/listing-rules.js';
 import { parseList } from './public.js';
 
@@ -164,10 +164,28 @@ export async function updateListing(db, id, input, who) {
   return applyChanges(db, existing, changes, who, input.expected_updated_at);
 }
 
-export async function markVerified(db, id, who) {
+export async function markVerified(db, id, who, rawNote = '') {
   const existing = await getListing(db, id);
   if (!existing) throw new UserError(404, 'Listing not found.');
-  return applyChanges(db, existing, { last_verified: todayLocal() }, who);
+  let note = '';
+  if (rawNote !== undefined && rawNote !== null && String(rawNote).trim() !== '') {
+    const cleaned = cleanText(rawNote, 500);
+    if (cleaned === null) throw new UserError(422, 'Keep the confirmation note under 500 characters.');
+    const unsafe = unsafeStoredText(cleaned, { dv: isDvListing(existing), anyShelter: true });
+    if (unsafe) throw new UserError(422, unsafe);
+    note = cleaned;
+  }
+  const today = todayLocal();
+  const changes = { last_verified: today };
+  if (note) {
+    const stamp = `[Confirmed ${today}: ${note}]`;
+    const nextNotes = existing.private_notes ? `${existing.private_notes}\n${stamp}` : stamp;
+    if (nextNotes.length > 10000) {
+      throw new UserError(422, 'Private notes are full (over 10,000 characters); shorten them before adding a confirmation note.');
+    }
+    changes.private_notes = nextNotes;
+  }
+  return applyChanges(db, existing, changes, who);
 }
 
 export async function setRetired(db, id, retired, who) {
@@ -204,6 +222,19 @@ export async function dueForRecheck(db, today = todayLocal()) {
   const due = all.filter((l) => pastReview(l) || !l.recheck_due || l.recheck_due <= today);
   due.sort((a, b) => (pastReview(b) - pastReview(a)) || (a.recheck_due || '').localeCompare(b.recheck_due || '') || a.name.localeCompare(b.name));
   return due;
+}
+
+// Active listings not yet due today whose re-check date or review_by falls in
+// the next `days` calendar days, earliest first. Helps spread big 3-month waves.
+export async function dueSoonForRecheck(db, today = todayLocal(), days = 30) {
+  const cutoff = new Date(new Date(`${today}T12:00:00Z`).getTime() + days * 86_400_000).toISOString().slice(0, 10);
+  const { results } = await db.prepare('SELECT * FROM listings WHERE retired = 0 ORDER BY name COLLATE NOCASE').all();
+  const all = results.map(parseRow);
+  const isDueNow = (l) => (l.review_by && l.review_by <= today) || !l.recheck_due || l.recheck_due <= today;
+  const nextDate = (l) => [l.review_by, l.recheck_due].filter((d) => d && d > today && d <= cutoff).sort()[0] || '';
+  const soon = all.filter((l) => !isDueNow(l) && Boolean(nextDate(l)));
+  soon.sort((a, b) => nextDate(a).localeCompare(nextDate(b)) || a.name.localeCompare(b.name));
+  return soon;
 }
 
 // Listings never confirmed with the program (by phone or email), oldest check first.
@@ -354,4 +385,33 @@ export async function visitorReports(db, days = 90) {
         WHERE h.listing_id = l.id AND h.field = 'last_verified'), '')
     GROUP BY r.listing_id ORDER BY total DESC, latest DESC LIMIT 200`).bind(since).all();
   return results;
+}
+
+export async function visitorReportsForListing(db, id, days = 90) {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const row = await db.prepare(`SELECT COUNT(*) AS total,
+      SUM(r.reason = 'phone') AS phone, SUM(r.reason = 'closed') AS closed, SUM(r.reason = 'full') AS full, MAX(r.created_at) AS latest
+    FROM listing_reports r JOIN listings l ON l.id = r.listing_id
+    WHERE r.listing_id = ? AND r.created_at > ? AND l.retired = 0
+      AND r.created_at > COALESCE((SELECT MAX(h.changed_at) FROM listing_history h
+        WHERE h.listing_id = l.id AND h.field = 'last_verified'), '')`).bind(id, since).first();
+  if (!row || !row.total) return null;
+  return { total: row.total, phone: row.phone || 0, closed: row.closed || 0, full: row.full || 0, latest: row.latest || '' };
+}
+
+// Active listings from the same organization (same address first), so the owner
+// can see sibling or twin listings when editing one. Admin-only.
+export async function siblingListings(db, existing) {
+  const org = String(existing?.organization ?? '').trim().toLowerCase();
+  if (!org) return [];
+  const addr = String(existing?.address ?? '').trim().toLowerCase();
+  const { results } = await db.prepare(
+    `SELECT id, name, category, phone, hours, address, visibility FROM listings
+     WHERE retired = 0 AND id != ? AND lower(trim(organization)) = ?
+     ORDER BY name COLLATE NOCASE`,
+  ).bind(existing.id, org).all();
+  const sameAddr = (r) => Boolean(addr) && String(r.address ?? '').trim().toLowerCase() === addr;
+  return results
+    .sort((a, b) => (sameAddr(b) - sameAddr(a)) || a.name.localeCompare(b.name))
+    .slice(0, 6);
 }

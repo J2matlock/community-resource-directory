@@ -4,7 +4,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { env } from 'cloudflare:test';
 import { call, token, resetDb, validListing, countRows, OWNER } from './helpers.js';
-import { todayLocal, dueForRecheck } from '../src/db/admin.js';
+import { todayLocal, dueForRecheck, dueSoonForRecheck } from '../src/db/admin.js';
 
 async function getListing(t, id) {
   return (await call(`/api/admin/listings/${id}`, { as: t })).json();
@@ -110,6 +110,72 @@ describe('Admin saves', () => {
     expect((await res.json()).listing.last_verified).toBe(todayLocal());
     const { history } = await getListing(t, 'sample-dental-clinic');
     expect(history[0]).toMatchObject({ field: 'last_verified', new_value: todayLocal() });
+  });
+
+  it('"Verified today" accepts an optional private note and enforces rules 1 and 2 on it', async () => {
+    const res = await call('/api/admin/listings/sample-dental-clinic/verify', {
+      method: 'POST', as: t, body: { note: 'Spoke with front desk: takes Fidelis Medicaid, taking new patients.' },
+    });
+    expect(res.status).toBe(200);
+    const { listing } = await res.json();
+    expect(listing.last_verified).toBe(todayLocal());
+    expect(listing.private_notes).toContain(`[Confirmed ${todayLocal()}: Spoke with front desk: takes Fidelis Medicaid, taking new patients.]`);
+    // Public directory never shows the confirmation note (rule 4).
+    const pubText = await (await call('/api/listings', { sitePublic: true })).text();
+    expect(pubText).not.toContain('Spoke with front desk');
+    // Rule 1: client info refused.
+    const bad1 = await call('/api/admin/listings/sample-dental-clinic/verify', {
+      method: 'POST', as: t, body: { note: 'Client SSN 123-45-6789' },
+    });
+    expect(bad1.status).toBe(422);
+    // Rule 2: shelter location refused.
+    const bad2 = await call('/api/admin/listings/sample-dental-clinic/verify', {
+      method: 'POST', as: t, body: { note: 'The shelter is located at 12 Elm Street.' },
+    });
+    expect(bad2.status).toBe(422);
+  });
+
+  it('"Due soon" finds listings coming due in the next 30 days, excluding already-due and retired ones', async () => {
+    // Food pantry confirmed 2026-01-15 -> due 2026-04-15.
+    // On 2026-03-20 (26 days before Apr 15), it should be in dueSoon, not dueForRecheck.
+    const due = (await dueForRecheck(env.DB, '2026-03-20')).map((l) => l.id);
+    const soon = (await dueSoonForRecheck(env.DB, '2026-03-20', 30)).map((l) => l.id);
+    expect(due).not.toContain('sample-food-pantry');
+    expect(soon).toContain('sample-food-pantry');
+    expect(soon).not.toContain('sample-dental-clinic'); // already due today (never checked)
+    expect(soon).not.toContain('sample-retired-shelter'); // retired
+  });
+
+  it('recheck and listing detail endpoints surface open review questions, visitor reports and siblings (admin only)', async () => {
+    // Create a sibling listing in the same organization.
+    const sibRes = await call('/api/admin/listings', {
+      method: 'POST', as: t,
+      body: validListing({ name: 'Sample Clothing Closet', organization: 'Sample Community Pantry', address: '10 Main St, Glens Falls, NY 12801' }),
+    });
+    expect(sibRes.status).toBe(201);
+    const { listing: sib } = await sibRes.json();
+    // Ensure sample-food-pantry has the same organization so siblings match.
+    const fp = await getListing(t, 'sample-food-pantry');
+    await call('/api/admin/listings/sample-food-pantry', {
+      method: 'PUT', as: t,
+      body: { ...fp.listing, organization: 'Sample Community Pantry', expected_updated_at: fp.listing.updated_at },
+    });
+    await env.DB.prepare("INSERT INTO review_items (key, kind, grp, title, detail, listing_id) VALUES ('k-pantry', 'call', 'Call list', 'Confirm winter hours', 'Ask about snow days', 'sample-food-pantry')").run();
+    await env.DB.prepare("INSERT INTO listing_reports (listing_id, reason) VALUES ('sample-food-pantry', 'phone')").run();
+
+    const detail = await getListing(t, 'sample-food-pantry');
+    expect(detail.review_items.map((r) => r.title)).toEqual(['Confirm winter hours']);
+    expect(detail.reports).toMatchObject({ total: 1, phone: 1 });
+    expect(detail.siblings.map((s) => s.id)).toEqual([sib.id]);
+
+    const recheck = await (await call('/api/admin/recheck', { as: t })).json();
+    expect(Array.isArray(recheck.due_soon)).toBe(true);
+    expect(recheck.open_calls.map((c) => c.listing_id)).toContain('sample-food-pantry');
+
+    // None of the review items or reports leak on public routes (rule 4).
+    const pubText = await (await call('/api/listings', { sitePublic: true })).text();
+    expect(pubText).not.toContain('Confirm winter hours');
+    expect(pubText).not.toContain('Ask about snow days');
   });
 
   it('retire and restore are recorded in history', async () => {

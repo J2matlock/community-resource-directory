@@ -2,16 +2,17 @@
 // handler also refuses to run without an admin (defense in depth).
 
 import { COUNTIES } from '../lib/listing-rules.js';
-import { json, notFound, readJson } from '../http.js';
+import { json, notFound, readJson, readOptionalJson } from '../http.js';
 import {
   UserError, listAllListings, getListing, getHistory, createListing, updateListing,
-  markVerified, setRetired, dueForRecheck, notYetConfirmed, visitorReports, getManagedList, addListItem, renameListItem, deleteListItem,
+  markVerified, setRetired, dueForRecheck, dueSoonForRecheck, notYetConfirmed, visitorReports,
+  visitorReportsForListing, siblingListings, getManagedList, addListItem, renameListItem, deleteListItem,
   exportSheets, todayLocal, listRequests, markRequestHandled,
 } from '../db/admin.js';
 import { buildXlsx } from '../xlsx.js';
 import { getNotice, saveNotice, isPaused, setPaused } from '../db/notice.js';
 import { validateNotice } from '../validate.js';
-import { listReviewItems, answerReviewItem } from '../db/review.js';
+import { listReviewItems, listOpenReviewByListing, listOpenReviewForListing, answerReviewItem } from '../db/review.js';
 import { lockedNames } from '../lib/site-names.js';
 
 const LIST_KINDS = ['categories', 'plans'];
@@ -45,7 +46,13 @@ export async function handleAdminApi(request, env, url, admin) {
         if (method === 'GET') {
           const listing = await getListing(db, id);
           if (!listing) return notFound(url.pathname);
-          return json({ listing, history: await getHistory(db, id) });
+          const [history, review_items, reports, siblings] = await Promise.all([
+            getHistory(db, id),
+            listOpenReviewForListing(db, id),
+            visitorReportsForListing(db, id),
+            siblingListings(db, listing),
+          ]);
+          return json({ listing, history, review_items, reports, siblings });
         }
         if (method === 'PUT') {
           const { body, error } = await readJson(request);
@@ -55,7 +62,11 @@ export async function handleAdminApi(request, env, url, admin) {
       }
       if (parts.length === 3 && method === 'POST') {
         const [, id, action] = parts;
-        if (action === 'verify') return json({ listing: await markVerified(db, id, who) });
+        if (action === 'verify') {
+          const { body, error } = await readOptionalJson(request);
+          if (error) return error;
+          return json({ listing: await markVerified(db, id, who, body?.note) });
+        }
         if (action === 'retire') return json({ listing: await setRetired(db, id, true, who) });
         if (action === 'restore') return json({ listing: await setRetired(db, id, false, who) });
       }
@@ -129,7 +140,14 @@ export async function handleAdminApi(request, env, url, admin) {
     }
 
     if (parts[0] === 'recheck' && parts.length === 1 && method === 'GET') {
-      return json({ listings: await dueForRecheck(db), unconfirmed: await notYetConfirmed(db), reported: await visitorReports(db) });
+      const [listings, due_soon, unconfirmed, reported, open_calls] = await Promise.all([
+        dueForRecheck(db),
+        dueSoonForRecheck(db),
+        notYetConfirmed(db),
+        visitorReports(db),
+        listOpenReviewByListing(db),
+      ]);
+      return json({ listings, due_soon, unconfirmed, reported, open_calls });
     }
 
     if (parts[0] === 'lists' && LIST_KINDS.includes(parts[1])) {

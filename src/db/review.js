@@ -6,10 +6,28 @@ import { UserError } from './admin.js';
 import { validateReviewAnswer, isDvListing } from '../validate.js';
 import { parseList } from './public.js';
 
-const COLUMNS = 'id, key, kind, grp, title, detail, listing_id, source, status, owner_note, sort, created_at, updated_at';
+const COLUMNS = 'id, key, kind, grp, title, detail, listing_id, source, status, owner_note, applied_at, sort, created_at, updated_at';
 
 export async function listReviewItems(db) {
   const { results } = await db.prepare(`SELECT ${COLUMNS} FROM review_items ORDER BY sort, id`).all();
+  return results;
+}
+
+export async function listOpenReviewByListing(db) {
+  const { results } = await db.prepare(
+    `SELECT id, kind, grp, title, detail, listing_id, source FROM review_items
+     WHERE status = 'open' AND kind != 'info' AND listing_id != ''
+     ORDER BY sort, id`,
+  ).all();
+  return results;
+}
+
+export async function listOpenReviewForListing(db, listingId) {
+  const { results } = await db.prepare(
+    `SELECT ${COLUMNS} FROM review_items
+     WHERE listing_id = ? AND status = 'open' AND kind != 'info'
+     ORDER BY sort, id`,
+  ).bind(listingId).all();
   return results;
 }
 
@@ -26,7 +44,7 @@ export async function answerReviewItem(db, rawId, body) {
   const { value, error } = validateReviewAnswer(item.kind, body, { dv });
   if (!value) throw new UserError(422, error);
   const t = new Date().toISOString();
-  await db.prepare('UPDATE review_items SET status = ?, owner_note = ?, updated_at = ? WHERE id = ?')
+  await db.prepare("UPDATE review_items SET status = ?, owner_note = ?, applied_at = '', updated_at = ? WHERE id = ?")
     .bind(value.status, value.note, t, item.id).run();
-  return { ...item, status: value.status, owner_note: value.note, updated_at: t };
+  return { ...item, status: value.status, owner_note: value.note, applied_at: '', updated_at: t };
 }

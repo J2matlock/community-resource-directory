@@ -1,5 +1,5 @@
 {
- "updated": "2026-10-28",
+ "updated": "2026-12-01",
  "sections": [
   {
    "title": "Getting started",
@@ -299,7 +299,8 @@
      ],
      "related_categories": [
       "Dental",
-      "Eye Care",
+      "Optometrists",
+      "Ophthalmology",
       "Medical"
      ]
     },
@@ -342,7 +343,8 @@
      "related_categories": [
       "Medical",
       "Dental",
-      "Eye Care"
+      "Optometrists",
+      "Ophthalmology"
      ]
     },
     {
@@ -1192,7 +1194,7 @@
      "q": "What are Medicare Parts A, B, C and D?",
      "a": [
       "Part A (hospital insurance) helps cover hospital stays, skilled nursing facility care, hospice, and some home health care.",
-      "Part B (medical insurance) helps cover doctors and other providers, outpatient care, medical equipment like wheelchairs and walkers, and many preventive services like screenings and shots. Part B has a monthly premium.",
+      "Part B (medical insurance) helps cover doctors and other providers, outpatient care, medical equipment like wheelchairs and walkers, and many preventive services like screenings and shots. Part B has a monthly premium ($202.90 standard in 2026, rising to $209.40 in 2027) and a yearly deductible ($283 in 2026, rising to $292 in 2027).",
       "Part C is Medicare Advantage: a private plan approved by Medicare that bundles Parts A and B, and usually D. You may need to use the plan's network and get approval before some care. Most plans add extras like some vision, hearing and dental care.",
       "Part D helps pay for prescription drugs. You get it from a private drug plan added to Original Medicare, or through a Medicare Advantage plan that includes drug coverage.",
       "Original Medicare is Parts A and B. Medigap (Medicare Supplement Insurance) is extra insurance you can buy to help pay what Original Medicare does not, like the 20% coinsurance."
@@ -1226,6 +1228,10 @@
       {
        "label": "Social Security: Disability benefits, You're approved (waiting period and Medicare)",
        "url": "https://www.ssa.gov/benefits/disability/approval.html"
+      },
+      {
+       "label": "CMS: 2027 Medicare Parts A & B Premiums and Deductibles (Nov. 2026)",
+       "url": "https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles"
       }
      ],
      "related_categories": [
@@ -1620,7 +1626,7 @@
      "a": [
       "SSI pays monthly benefits to adults and children who are blind, have a disability, or are 65 or older, and who have little or no income and resources.",
       "Resources are things you own, like money in the bank. The limit is $2,000 for one person or $3,000 for a couple. Your home, one car used for transportation, and household goods do not count.",
-      "For 2026, the most the federal government pays is $994 a month for one person and $1,491 for an eligible couple. Other income lowers the payment. New York adds a small State Supplement (SSP), which depends on your living situation. In New York, people who get SSI also get Medicaid. These amounts change each January; 2027 amounts are announced in October 2026.",
+      "For 2026, the most the federal government pays is $994 a month for one person and $1,491 for an eligible couple. Other income lowers the payment. New York adds a small State Supplement (SSP), which depends on your living situation. In New York, people who get SSI also get Medicaid. Starting January 2027, the federal maximum rises to $1,029 a month for one person and $1,544 for a couple. Amounts change each January.",
       "To apply, adults can start an SSI application online at ssa.gov/apply/ssi, or call Social Security at 1-800-772-1213 (TTY 1-800-325-0778) to set up a phone or in-person appointment. Once you get SSI, you must report your wages every month, and report changes in other income, what you own, and where or with whom you live."
      ],
      "keywords": "SSI, supplemental security income, SSI amount, SSI resource limit, $2000, state supplement, SSP, SSI apply",
@@ -1656,6 +1662,10 @@
       {
        "label": "NY Department of Health: Supplemental Security Income (Publication 0548)",
        "url": "https://www.health.ny.gov/publications/0548/supplemental_security_income.htm"
+      },
+      {
+       "label": "Social Security: 2027 Cost-of-Living Adjustment (COLA) Fact Sheet (Oct. 2026)",
+       "url": "https://www.ssa.gov/news/en/cola/factsheets/2027.html"
       }
      ],
      "related_categories": [
@@ -1668,7 +1678,7 @@
      "q": "How does SSDI work, and how long is the wait?",
      "a": [
       "SSDI pays monthly benefits to people with a disability or blindness that keeps them from working for a year or more, or is expected to result in death, and who have enough work history.",
-      "If you are working, your earnings must be below a limit called \"substantial gainful activity\" (SGA). In 2026, that is $1,690 a month ($2,830 if you are blind). The limit changes each January.",
+      "If you are working, your earnings must be below a limit called \"substantial gainful activity\" (SGA). In 2026, that is $1,690 a month ($2,830 if you are blind). Starting January 2027, it rises to $1,770 a month ($2,950 if you are blind). The limit changes each January.",
       "There is a 5-month waiting period. Benefits generally start in the sixth full month after the date Social Security decides your disability began. There is no waiting period for ALS.",
       "Medicare starts automatically after you have received SSDI for 2 years (sooner for ALS and kidney failure). Part A is free; Part B has a monthly premium.",
       "You may be able to go back to work, or keep working, without losing your SSDI benefits right away. Ask Social Security about the work rules before you start a job, and report any work."
@@ -1702,6 +1712,10 @@
       {
        "label": "Social Security Red Book: SSDI Employment Supports",
        "url": "https://www.ssa.gov/redbook/eng/ssdi-only-employment-supports.htm"
+      },
+      {
+       "label": "Social Security: 2027 Cost-of-Living Adjustment (COLA) Fact Sheet (Oct. 2026)",
+       "url": "https://www.ssa.gov/news/en/cola/factsheets/2027.html"
       }
      ],
      "related_categories": [
@@ -1837,8 +1851,8 @@
      "q": "Can I work while I get SSI or SSDI?",
      "a": [
       "Yes. Social Security has \"work incentives,\" rules that let you try working without losing all your benefits at once. Always report your work and your pay to Social Security.",
-      "SSI: Social Security does not count $20 of your income and the first $65 you earn each month, and it counts only half of your earnings above that. So your SSI check goes down about $1 for every $2 you earn. In 2026, students under 22 can have up to $2,410 a month of earnings not counted (up to $9,730 a year). Some costs you pay because of your disability so you can work can also be subtracted. If your check stops because of your pay, you can often keep Medicaid, and SSI can restart without a new application if your pay drops.",
-      "SSDI: you get a Trial Work Period of 9 months (within a rolling 5 years) when you keep your full check no matter how much you earn. In 2026, any month you earn over $1,210 counts as a trial month. After that comes a 36-month period when you get your check for any month you earn less than \"substantial gainful activity\" (SGA). In 2026, SGA is $1,690 a month, or $2,830 if you are blind. These amounts change each January.",
+      "SSI: Social Security does not count $20 of your income and the first $65 you earn each month, and it counts only half of your earnings above that. So your SSI check goes down about $1 for every $2 you earn. In 2026, students under 22 can have up to $2,410 a month of earnings not counted (up to $9,730 a year); starting January 2027, those limits rise to $2,500 a month ($10,080 a year). Some costs you pay because of your disability so you can work can also be subtracted. If your check stops because of your pay, you can often keep Medicaid, and SSI can restart without a new application if your pay drops.",
+      "SSDI: you get a Trial Work Period of 9 months (within a rolling 5 years) when you keep your full check no matter how much you earn. In 2026, any month you earn over $1,210 counts as a trial month (rising to $1,270 in January 2027). After that comes a 36-month period when you get your check for any month you earn less than \"substantial gainful activity\" (SGA). In 2026, SGA is $1,690 a month, or $2,830 if you are blind (rising to $1,770, or $2,950 if blind, in January 2027). These amounts change each January.",
       "If your benefits stop because of work and your condition later keeps you from working, you can ask for Expedited Reinstatement within 5 years. You can get up to 6 months of temporary payments while Social Security decides.",
       "Free help: Ticket to Work offers free job services to people 18 to 64 on SSI or SSDI. Free benefits counseling (WIPA) explains how a job will affect your benefits before you take it. Call the Ticket to Work Help Line at 1-866-968-7842 (TTY 1-866-833-2967). Also ask your county DSS about New York's Medicaid Buy-In for working people with disabilities."
      ],
@@ -1871,6 +1885,10 @@
       {
        "label": "NY Department of Health: Medicaid Buy-In Program for Working People with Disabilities",
        "url": "https://www.health.ny.gov/health_care/medicaid/program/buy_in/"
+      },
+      {
+       "label": "Social Security: 2027 Cost-of-Living Adjustment (COLA) Fact Sheet (Oct. 2026)",
+       "url": "https://www.ssa.gov/news/en/cola/factsheets/2027.html"
       }
      ]
     },
@@ -1980,7 +1998,7 @@
       },
       {
        "label": "IRS: Child Tax Credit",
-       "url": "https://www.irs.gov/credits-deductions/individuals/child-tax-credit"
+       "url": "https://www.irs.gov/credits-deductions/individuals/child-tax-credit-and-credit-for-other-dependents"
       },
       {
        "label": "NY Department of Taxation and Finance: Empire State child credit (updated March 2026)",
@@ -2047,11 +2065,11 @@
      "sources": [
       {
        "label": "NY Department of Labor: The Unemployment Claimant Benefit Process",
-       "url": "https://dol.ny.gov/unemployment-claimant-benefit-process-0"
+       "url": "https://dol.ny.gov/services/ui"
       },
       {
        "label": "NY Department of Labor: Certify for Weekly Unemployment Insurance Benefits",
-       "url": "https://dol.ny.gov/unemployment/certify-weekly-unemployment-insurance-benefits"
+       "url": "https://dol.ny.gov/services/ui/pfg/certify"
       },
       {
        "label": "NY Department of Labor: Unemployment Insurance Benefits – An Employer's Guide (IA 318.2, Dec. 2025)",
@@ -2063,7 +2081,7 @@
       },
       {
        "label": "NY Department of Labor: Unemployment Insurance (hearings, work search, calculators)",
-       "url": "https://dol.ny.gov/unemployment/unemployment-insurance-assistance"
+       "url": "https://dol.ny.gov/unemployment"
       }
      ]
     },
@@ -2251,7 +2269,7 @@
      "q": "What is HEAP (help with heating bills)?",
      "a": [
       "The Home Energy Assistance Program (HEAP) helps eligible New Yorkers heat and cool their homes. You may qualify if your household income is under the limit, or if you get SNAP, Temporary Assistance, or SSI as a person living alone (Code A).",
-      "Regular HEAP gives one benefit per season. For 2026-2027, it is scheduled to open November 2, 2026. The 2026-2027 base benefit is $990 (plus add-ons) for households that buy oil, kerosene or propane, and $400 (plus add-ons) for electric or gas heat. Amounts and dates change each season.",
+      "Regular HEAP gives one benefit per season. For 2026-2027, it opened November 2, 2026. The 2026-2027 base benefit is $990 (plus add-ons) for households that buy oil, kerosene or propane, and $400 (plus add-ons) for electric or gas heat. Amounts and dates change each season.",
       "Emergency HEAP (for 2026-2027, scheduled to open January 4, 2027) helps if your heat or electricity is shut off or about to be, or you are almost out of fuel. Call your county HEAP contact for an emergency.",
       "Homeowners may also get help to repair or replace a broken furnace or boiler (up to $4,000 to repair, $8,000 to replace), and some can get a yearly \"clean and tune\" (up to $500). Money for these is limited and the rules can change each year; last season, repair and replacement was only for homeowners 60 or older. Ask your county HEAP contact what is open now and who qualifies.",
       "Apply at myBenefits.ny.gov or your county DSS. OTDA Hotline: 1-800-342-3009. The 2026-2027 income limits are on the OTDA HEAP page."
@@ -2382,7 +2400,7 @@
       "Yes. New York's Child Care Assistance Program (CCAP), often called the child care subsidy, helps families on Temporary Assistance and other low-income families pay for child care so parents can work or become self-sufficient.",
       "It is run by your county Department of Social Services and overseen by the state Office of Children and Family Services (OCFS). Families with income up to 85% of the state median income may qualify. Many families pay a small part of the cost (a \"family share\"). Funding can be limited, so apply early.",
       "Families who qualify can use child care centers, registered providers, or family, friend or neighbor care, called legally-exempt care.",
-      "Outside New York City, you can apply online through the state's Child Care Assistance Application at hs.ocfs.ny.gov, or contact your county DSS. A short online quiz at hs.ocfs.ny.gov/CCAPeligibility shows whether you might qualify. In Warren and Washington counties, the Southern Adirondack Child Care Network (518-798-7972) can help you find care."
+      "Outside New York City, you can apply online through the state's Child Care Assistance Application at hs.ocfs.ny.gov, or contact your county DSS. You can check income guidelines at ocfs.ny.gov/programs/childcare/ccap or ask your county DSS. In Warren and Washington counties, the Southern Adirondack Child Care Network (518-798-7972) can help you find care."
      ],
      "keywords": "child care subsidy, CCAP, daycare help, child care assistance, OCFS, legally exempt, babysitter pay",
      "sources": [
@@ -2391,8 +2409,8 @@
        "url": "https://hs.ocfs.ny.gov/ccapsignup/invite"
       },
       {
-       "label": "NY OCFS: Child Care Assistance Program Eligibility Questionnaire",
-       "url": "https://hs.ocfs.ny.gov/CCAPeligibility"
+       "label": "NY OCFS: Child Care Assistance Program (CCAP) overview and income limits",
+       "url": "https://ocfs.ny.gov/programs/childcare/ccap/"
       },
       {
        "label": "NY State Senate: Social Services Law section 410-w (eligible families, family share)",
@@ -2824,7 +2842,7 @@
       },
       {
        "label": "NYS Division of Human Rights: File a complaint",
-       "url": "https://dhr.ny.gov/complaint"
+       "url": "https://dhr.ny.gov/report"
       },
       {
        "label": "NY Senate: Real Property Law 238-a (application fees and late fees)",
@@ -2866,7 +2884,7 @@
       },
       {
        "label": "NYS Division of Human Rights: File a complaint",
-       "url": "https://dhr.ny.gov/complaint"
+       "url": "https://dhr.ny.gov/report"
       },
       {
        "label": "eCFR: 24 CFR 982.303, Voucher term (extension as a reasonable accommodation)",
@@ -2940,7 +2958,7 @@
      "sources": [
       {
        "label": "NY Crime Victims Legal Help: Orders of Protection from Family Court and Hope Cards (updated Dec. 2024)",
-       "url": "https://crimevictimshelpny.org/rights/safety/item.9012-Orders_of_Protection_from_Family_Court"
+       "url": "https://crimevictimshelpny.org/rights/safety/orders-of-protection-from-family-court-and-hope-cards/"
       },
       {
        "label": "NYS Office for the Prevention of Domestic Violence: Orders of Protection",
@@ -2983,7 +3001,7 @@
      "sources": [
       {
        "label": "NY Crime Victims Legal Help: Safety Plans (updated May 2026)",
-       "url": "https://crimevictimshelpny.org/rights/safety/item.9009-Safety_Plans"
+       "url": "https://crimevictimshelpny.org/rights/safety/safety-plans/"
       },
       {
        "label": "NYS Office for the Prevention of Domestic Violence: Survivors and Victims (hotline)",
@@ -2991,7 +3009,7 @@
       },
       {
        "label": "NY Crime Victims Legal Help: NYS Address Confidentiality Program",
-       "url": "https://crimevictimshelpny.org/rights/safety/item.9016-NYS_Address_Confidentiality_Program"
+       "url": "https://crimevictimshelpny.org/rights/safety/nys-address-confidentiality-program/"
       },
       {
        "label": "NYS Department of State: Address Confidentiality Program",
@@ -3081,15 +3099,15 @@
       },
       {
        "label": "NY Crime Victims Legal Help: Who is eligible for crime victim compensation (updated Sept. 2026)",
-       "url": "https://crimevictimshelpny.org/compensation/prepare/item.10299-Who_is_eligible_for_crime_victim_compensation"
+       "url": "https://crimevictimshelpny.org/compensation/prepare/who-is-eligible-for-crime-victim-compensation/"
       },
       {
        "label": "NY Crime Victims Legal Help: Overview and important information (updated Sept. 2026)",
-       "url": "https://crimevictimshelpny.org/compensation/prepare/item.10300-Overview_and_important_information"
+       "url": "https://crimevictimshelpny.org/compensation/prepare/overview-and-important-information/"
       },
       {
        "label": "NY Crime Victims Legal Help: Criminal Justice Reports and Crime Verification Form (updated July 2026)",
-       "url": "https://crimevictimshelpny.org/compensation/prepare/item.11860-Criminal_Justice_Reports_Crime_Verification_Form_New_123125"
+       "url": "https://crimevictimshelpny.org/compensation/prepare/criminal-justice-reports-crime-verification-form/"
       },
       {
        "label": "Legal Aid Society of Northeastern New York: Special Projects (Crime Victims Attorney Project)",
@@ -3175,7 +3193,7 @@
       },
       {
        "label": "OPWDD: Family Advocacy (guardianship and supported decision-making)",
-       "url": "https://opwdd.ny.gov/family-advocacy"
+       "url": "https://opwdd.ny.gov/family-resources"
       },
       {
        "label": "NYS Senate: Mental Hygiene Law section 82.02 (supported decision-making definitions)",
@@ -3217,7 +3235,7 @@
       },
       {
        "label": "NYS DCJS: Request Your New York State Criminal History (fees effective Feb. 2026)",
-       "url": "https://criminaljustice.ny.gov/ojis/recordreview.htm"
+       "url": "https://criminaljustice.ny.gov/request-your-new-york-state-criminal-history"
       },
       {
        "label": "NYS Department of State: Persons with Criminal Convictions",
@@ -3924,7 +3942,7 @@
       },
       {
        "label": "OPWDD: Medicaid and OPWDD Services (archived June 2026)",
-       "url": "https://opwdd.ny.gov/getting-started/medicaid-and-opwdd-services"
+       "url": "https://opwdd.ny.gov/get-started/medicaid-and-opwdd-services"
       },
       {
        "label": "NY State Senate: Mental Hygiene Law Section 1.03 (definition of developmental disability)",
@@ -4119,7 +4137,7 @@
       },
       {
        "label": "OPWDD: Medicaid and OPWDD Services (archived June 2026)",
-       "url": "https://opwdd.ny.gov/getting-started/medicaid-and-opwdd-services"
+       "url": "https://opwdd.ny.gov/get-started/medicaid-and-opwdd-services"
       },
       {
        "label": "OPWDD: The Front Door (archived Sept 2026)",
@@ -4144,7 +4162,7 @@
      "q": "Who pays for rehab, home health care, a nursing home or assisted living?",
      "a": [
       "Medicare pays for short-term skilled care, not long-term help with daily living. Skilled care is care from nurses or therapists, like wound care or physical therapy after a hospital stay. Help with bathing, dressing and eating is called custodial care, and Medicare does not pay for long-term care like that.",
-      "Rehab in a nursing home: after an inpatient hospital stay of at least 3 days in a row, Original Medicare can pay for a skilled nursing facility (SNF) for up to 100 days in each benefit period, if you need daily skilled care. Time under observation does not count toward the 3 days. In 2026, you pay $0 for days 1 to 20 (after the $1,736 Part A deductible, which you usually already paid for the hospital stay), $217 a day for days 21 to 100, and all costs after day 100. These amounts change each January. You usually must enter the SNF within 30 days of leaving the hospital. See the question on observation status.",
+      "Rehab in a nursing home: after an inpatient hospital stay of at least 3 days in a row, Original Medicare can pay for a skilled nursing facility (SNF) for up to 100 days in each benefit period, if you need daily skilled care. Time under observation does not count toward the 3 days. In 2026, you pay $0 for days 1 to 20 (after the $1,736 Part A deductible, which you usually already paid for the hospital stay), $217 a day for days 21 to 100, and all costs after day 100. Starting January 2027, the Part A deductible is $1,776 and days 21 to 100 cost $222 a day. These amounts change each January. You usually must enter the SNF within 30 days of leaving the hospital. See the question on observation status.",
       "Home health care: Medicare pays the full cost of part-time skilled nursing and therapy at home if you are homebound and a doctor or certain other providers, like a nurse practitioner, confirm you need it. (You may pay 20% for medical equipment.) It does not pay for 24-hour care, meals, cleaning, or personal care when that is the only help you need.",
       "Long-term care: Medicaid can pay for long-term care for people who qualify, at home (see the MLTC and CDPAP questions) or in a nursing home. Apply at your county Department of Social Services. Otherwise, people pay on their own or with private long-term care insurance.",
       "Assisted living: Medicare does not pay for it. New York's Assisted Living Program (ALP) is for people who would otherwise need a nursing home but don't need constant nursing care. Both Medicaid members and people paying privately can use it. An ALP provides room, meals, personal care, nursing and therapy. Contact an ALP directly; Medicaid members also need approval from their county DSS. For free help sorting out your options, call NY Connects or your county Office for the Aging (see the \"Where do I start?\" question)."
@@ -4170,6 +4188,10 @@
       {
        "label": "NYS Department of Health: Assisted Living Program (ALP)",
        "url": "https://www.health.ny.gov/health_care/medicaid/program/longterm/alps.htm"
+      },
+      {
+       "label": "CMS: 2027 Medicare Parts A & B Premiums and Deductibles (Nov. 2026)",
+       "url": "https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles"
       }
      ]
     },
@@ -4310,7 +4332,7 @@
      "sources": [
       {
        "label": "NY State Office for the Aging: Respite Services",
-       "url": "https://aging.ny.gov/respite"
+       "url": "https://aging.ny.gov/respite-services"
       },
       {
        "label": "NY State Office for the Aging: State Respite Program",
@@ -4366,7 +4388,7 @@
       },
       {
        "label": "CDTA: STAR Paratransit",
-       "url": "https://www.cdta.org/star"
+       "url": "https://www.cdta.org/star-program"
       },
       {
        "label": "CDTA: STAR Handbook and Booking Guide (PDF, 2025)",
