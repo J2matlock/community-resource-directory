@@ -3,6 +3,8 @@
 
 import { legacyNeutralId } from '../src/lib/neutral-id.js';
 import { rateHashes } from '../src/lib/form-guard.js';
+import { EMAIL_PATTERN } from '../src/lib/listing-rules.js';
+import { discoveryPrefill, importBundle } from '../src/db/automation.js';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { env } from 'cloudflare:test';
 import { call, token, resetDb, countRows, validRequest, fakeEmail, validListing } from './helpers.js';
@@ -84,7 +86,8 @@ describe('Rule 5: provider form input is untrusted', () => {
 
   it('quietly drops robots that fill in the hidden trap field', async () => {
     const { res, email } = await send(validRequest({ nickname: 'spam bot' }));
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ ok: true });
     expect(await countRows('provider_requests')).toBe(0);
     expect(email.sent).toHaveLength(0);
   });
@@ -249,8 +252,58 @@ describe('Rule 5: provider form input is untrusted', () => {
     const report = (listing_id) => call('/api/listing-reports', {
       method: 'POST', sitePublic: true, body: { listing_id, reason: 'closed', turnstile_token: 'pass-token:report' },
     });
-    expect((await report(listing.id)).status).toBe(200);
+    expect((await report(listing.id)).status).toBe(201);
     expect((await report(listing.public_id)).status).toBe(201);
     expect((await env.DB.prepare('SELECT listing_id FROM listing_reports').all()).results).toEqual([{ listing_id: listing.id }]);
+  });
+
+  it('rejects mailto parameter injection characters in email addresses', () => {
+    expect(EMAIL_PATTERN.test('help+info@sub.example.org')).toBe(true);
+    for (const bad of [
+      'help@example.org?subject=evil',
+      'help@example.org&bcc=evil@example.org',
+      'help@example.org#fragment',
+      'help:x@example.org',
+      'help;bcc=x@example.org',
+      'help,other@example.org',
+      'help%40evil.org@example.org',
+      'help\\x@example.org',
+    ]) {
+      expect(EMAIL_PATTERN.test(bad), bad).toBe(false);
+    }
+  });
+
+  it('hardens automation screening against nested JSON, unicode escapes, and residual encoding while allowing bracketed prose', async () => {
+    const bundle = (extra, key) => ({
+      idempotency_key: key,
+      source_kind: 'local_feed',
+      discoveries: [{ name: 'Example Pantry', category: 'Food', county: 'Warren', ...extra }],
+    });
+    for (const [idx, payload] of [
+      { note: '{"secret":"123-45-6789"}' },
+      { note: '"{\\"secret\\":\\"123 45 6789\\"}"' },
+      { note: '\\u0031\\u0032\\u0033-45-6789' },
+      { note: '\\u0073helter in Glens Falls' },
+      { note: 'encoded %25252531' },
+      { note: JSON.stringify(JSON.stringify(JSON.stringify(JSON.stringify({ ok: true })))) },
+    ].entries()) {
+      await expect(importBundle(env.DB, bundle({ payload }, `screen-bad-${idx}`), 'owner')).rejects.toMatchObject({ status: 422 });
+    }
+    const ok = await importBundle(env.DB, bundle({ payload: { hours: '[New] Mon-Fri 9-5' } }, 'screen-ok'), 'owner');
+    expect(ok.ok).toBe(true);
+  });
+
+  it('normalizes discoveryPrefill source URLs to parsedUrl.href and deduplicates them', () => {
+    const out = discoveryPrefill({
+      sources: [
+        { url: 'https://EXAMPLE.ORG/help', label: 'Help', seen: '2026-10-01' },
+        { url: 'https://example.org/help', label: 'Duplicate', seen: '2026-10-01' },
+        { url: 'https://example.org', label: 'Home', seen: '2026-10-01' },
+      ],
+    });
+    expect(out.sources).toEqual([
+      { url: 'https://example.org/help', label: 'Help', seen: '2026-10-01' },
+      { url: 'https://example.org/', label: 'Home', seen: '2026-10-01' },
+    ]);
   });
 });

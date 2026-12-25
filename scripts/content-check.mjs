@@ -19,6 +19,7 @@ const categories = new Set([
 ]);
 const required = ['learn.json', 'needs.json', 'help.json', 'words.json', 'facts.json'];
 const guidesId = 'life-situation-guides';
+const CALENDAR_TRIGGERS = new Set(['jan-1', 'jan-4-2027', 'feb-gis', 'oct-1', 'nov-heap']);
 const officialOrgs = new Set([
   '988lifeline.org', 'emedny.org', '211neny.org', 'lasnny.org', 'snc523.org',
   'councilforprevention.org', 'preventioncouncil.org',
@@ -174,7 +175,10 @@ export function validateContent(file, raw, learnIds, indexed) {
       });
       if (fact.needs_ids !== undefined) list(fact.needs_ids, p + '.needs_ids', (id, path) => {
         if (!string(id)) errors.push(path + ': expected gap id');
-        checkCopy(indexed?.needs, id, path);
+        else if (indexed?.needs) {
+          if (!indexed.needs.has(id)) errors.push(path + ': unknown needs.json gap id');
+          else checkCopy(indexed.needs, id, path);
+        }
       });
       if (fact.words_ids !== undefined) list(fact.words_ids, p + '.words_ids', (phrase, path) => {
         if (!string(phrase)) errors.push(path + ': expected search phrase');
@@ -184,11 +188,15 @@ export function validateContent(file, raw, learnIds, indexed) {
         }
       });
       if (fact.calendar_trigger !== undefined) {
-        if (typeof fact.calendar_trigger === 'string') {
-          if (!string(fact.calendar_trigger)) errors.push(p + '.calendar_trigger: expected text');
-        } else {
-          strings(fact.calendar_trigger, p + '.calendar_trigger');
-        }
+        const checkTrigger = (trigger, tp) => {
+          if (!string(trigger)) errors.push(tp + ': expected text');
+          else if (!CALENDAR_TRIGGERS.has(trigger)) {
+            const label = /^[a-z0-9-]{1,40}$/.test(trigger) ? JSON.stringify(trigger) : '(invalid trigger)';
+            errors.push(tp + ': unknown trigger ' + label);
+          }
+        };
+        if (typeof fact.calendar_trigger === 'string') checkTrigger(fact.calendar_trigger, p + '.calendar_trigger');
+        else list(fact.calendar_trigger, p + '.calendar_trigger', checkTrigger);
       }
     });
   } else if (file === 'learn.json') {
@@ -325,13 +333,18 @@ function inMonthDayWindow(mmdd, start, end) {
   return start <= end ? mmdd >= start && mmdd <= end : mmdd >= start || mmdd <= end;
 }
 
-const SEASONAL_WINDOWS = [
+export const SEASONAL_WINDOWS = [
   { trigger: 'jan-1', start: '12-15', end: '01-31', label: 'Jan 1 COLA / SSI / SSDI / minimum-wage annual transitions' },
   { trigger: 'jan-4-2027', start: '12-15', end: '01-15', label: 'Emergency HEAP winter opening window (scheduled Jan 4, 2027)' },
-  { trigger: 'feb-gis', start: '02-01', end: '03-31', label: 'Feb–Mar NY DOH Medicaid GIS income/resource & FPL updates' },
-  { trigger: 'oct-1', start: '09-15', end: '10-31', label: 'Oct 1 Federal FY SNAP COLA & Medicare Open Enrollment window' },
+  { trigger: 'feb-gis', start: '01-15', end: '03-31', label: 'Jan–Mar FPL & NY DOH Medicaid GIS income/resource updates' },
+  { trigger: 'oct-1', start: '09-15', end: '11-15', label: 'Oct 1 Federal FY SNAP COLA & Medicare Open Enrollment window' },
   { trigger: 'nov-heap', start: '10-15', end: '04-15', label: 'Winter heating season (Regular HEAP, HEFPA Nov 1–Apr 15, Code Blue)' },
 ];
+
+export function activeCalendarTriggers(today) {
+  const mmdd = String(today || '').slice(5);
+  return SEASONAL_WINDOWS.filter(w => inMonthDayWindow(mmdd, w.start, w.end)).map(w => w.trigger);
+}
 
 export function calendarReport(dir = 'public/content', today = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',

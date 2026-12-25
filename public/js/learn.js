@@ -12,6 +12,7 @@
   var entries = [];
   var sections = [];
   var note = null;
+  var selfForgetting = false;
 
   function el(tag, attrs) {
     var node = document.createElement(tag);
@@ -28,27 +29,51 @@
     try { var url = new URL(u); return url.protocol === 'https:' && !url.username && !url.password ? url.href : null; } catch (e) { return null; }
   }
 
+  function isSafetyDetails(node) {
+    if (!node) return false;
+    return typeof node.hasAttribute === 'function'
+      ? node.hasAttribute('data-safety')
+      : Object.prototype.hasOwnProperty.call(node, 'data-safety');
+  }
+
+  function clearHash() {
+    if (location && location.hash && typeof history !== 'undefined' && history && typeof history.replaceState === 'function') {
+      history.replaceState(null, '', (location.pathname || '/learn') + (location.search || ''));
+    }
+  }
+
   // Safety answers (domestic violence, orders of protection, using the site
-  // safely) show the "Leave this site" button while one is open.
+  // safely) show the "Leave this site" button while one is open or searched.
   function updateQuickExit() {
-    if (window.SADKSafety) window.SADKSafety.show(!!list.querySelector('details.qa[data-safety][open]:not([hidden])'));
+    if (!window.SADKSafety) return;
+    var openSafety = Boolean(list.querySelector('details.qa[data-safety][open]:not([hidden])'));
+    var searchSafety = Boolean(search && search.value && window.SADKSafety.detectInput && window.SADKSafety.detectInput(search.value).safety);
+    window.SADKSafety.show(openSafety || searchSafety);
   }
 
   function forgetButton() {
     var status = el('p', { class: 'note', role: 'status' });
     var b = el('button', { type: 'button', class: 'secondary' }, 'Remove saved directory data');
     b.addEventListener('click', function () {
-      b.disabled = true;
+      if (b.getAttribute('aria-disabled') === 'true') return;
+      b.setAttribute('aria-disabled', 'true');
       var advice = ' This does not erase browser history. Only change your browser history if doing so is safe for you. Close other directory tabs if safe.';
       function report(result) {
         status.textContent = (result && result.ok && !result.partial && !result.errors.length
           ? 'Finished removing saved directory data in this browser.'
           : result && result.partial ? 'Only some data was removed. Some saved information may remain.'
             : 'Removal could not be confirmed. Saved information may remain.') + advice;
-        b.disabled = false;
+        b.removeAttribute('aria-disabled');
       }
       if (!window.SADKSafety) { report(null); return; }
-      window.SADKSafety.forgetThisDevice().then(report).catch(function () { report(null); });
+      selfForgetting = true;
+      var job;
+      try {
+        job = window.SADKSafety.forgetThisDevice();
+      } finally {
+        selfForgetting = false;
+      }
+      Promise.resolve(job).then(report).catch(function () { report(null); });
     });
     return el('div', { class: 'forget-device' }, b, status);
   }
@@ -78,7 +103,7 @@
       links.appendChild(el('a', { href: category === 'Domestic Violence' ? '/#local-help' : '/?cat=' + encodeURIComponent(category) }, category));
     });
     if (links.firstChild) body.appendChild(el('div', {}, el('strong', {}, 'Find local help'), links));
-    var more = el('ul');
+    var more = el('ul', { class: 'related-answers' });
     (entry.related_answers || []).forEach(function (id) {
       if (answers.has(id) && id !== entry.id) {
         more.appendChild(el('li', {}, el('a', { href: '#' + encodeURIComponent(id) }, answers.get(id))));
@@ -116,7 +141,7 @@
       else tocList.appendChild(link);
       // Keep both historical fragment formats on the heading, even after a search.
       var headingId = 'section-' + si + '-h';
-      var heading = el('h2', { id: headingId },
+      var heading = el('h2', { id: headingId, tabindex: '-1' },
         el('span', { id: 'section-' + si }, el('span', { id: 'sec-' + si }, section.title)));
       var wrap = el('section', { class: 'learn-section', id: sid, 'aria-labelledby': headingId }, heading);
       section.entries.forEach(function (e) {
@@ -177,19 +202,24 @@
 
   function openFromHash() {
     var id;
-    try { id = decodeURIComponent(location.hash.slice(1)); } catch (err) { return; }
+    try { id = decodeURIComponent((location.hash || '').slice(1)); } catch (err) { return; }
     if (!id) return;
     var target = document.getElementById(id);
     if (target && target.tagName === 'DETAILS') {
       if (target.hidden) { search.value = ''; filter(); }
       target.open = true;
+      if (isSafetyDetails(target)) clearHash();
       var summary = target.querySelector('summary');
       target.scrollIntoView();
       if (summary) summary.focus();
+      updateQuickExit();
     } else if (target && target.closest('.learn-section')) {
       // The browser may have tried to scroll before the JSON finished loading.
       if (search.value) { search.value = ''; filter(); }
-      target.closest('.learn-section').scrollIntoView();
+      var section = target.closest('.learn-section');
+      section.scrollIntoView();
+      var heading = section.querySelector('h2');
+      if (heading && heading.focus) heading.focus();
     }
   }
 
@@ -220,22 +250,46 @@
     });
     toc.hidden = words.length > 0;
     while (count.firstChild) count.removeChild(count.firstChild);
-    if (!entries.length) { count.textContent = 'Answers are being added. Please check back soon.'; toc.hidden = true; return; }
-    if (words.length && !shown) {
+    if (!entries.length) {
+      count.textContent = 'Answers are being added. Please check back soon.';
+      toc.hidden = true;
+    } else if (words.length && !shown) {
       count.appendChild(document.createTextNode('No answers match. Try another word, or call '));
       count.appendChild(el('a', { href: 'tel:211' }, '211'));
       count.appendChild(document.createTextNode('.'));
-      return;
+    } else {
+      count.textContent = words.length ? shown + (shown === 1 ? ' answer matches.' : ' answers match.') : entries.length + ' answers. Tap a question to open it.';
     }
-    count.textContent = words.length ? shown + (shown === 1 ? ' answer matches.' : ' answers match.') : entries.length + ' answers. Tap a question to open it.';
+    updateQuickExit();
   }
 
-  window.addEventListener('sadk-reset', function () {
+  function resetPage(e) {
+    if (e && e.type === 'sadk-forget' && selfForgetting) {
+      var active = typeof document !== 'undefined' ? document.activeElement : null;
+      search.value = '';
+      entries.forEach(function (entry) {
+        if (entry.node.id !== 'use-this-site-safely') entry.node.open = false;
+        entry.node.hidden = false;
+      });
+      clearHash();
+      if (entries.length) {
+        reorder(false);
+        Array.prototype.forEach.call(list.querySelectorAll('.learn-section'), function (s) { s.hidden = false; });
+        toc.hidden = false;
+        count.textContent = entries.length + ' answers. Tap a question to open it.';
+      }
+      if (active && active !== document.activeElement && active.focus) active.focus();
+      updateQuickExit();
+      return;
+    }
     search.value = '';
     entries.forEach(function (entry) { entry.node.open = false; });
-    if (location.hash) history.replaceState(null, '', location.pathname);
+    clearHash();
     filter();
-  });
+  }
+
+  window.addEventListener('sadk-reset', resetPage);
+  window.addEventListener('sadk-forget', resetPage);
 
   // Search once typing pauses, not on every letter.
   var typing;

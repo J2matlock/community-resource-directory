@@ -150,7 +150,7 @@ export function isDonationUrl(rawUrl) {
   return DONATION_URL_PATTERN.test(url) || /%[a-f0-9]{2}/i.test(url);
 }
 
-export const EMAIL_PATTERN = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i;
+export const EMAIL_PATTERN = /^[^\s@<>"?&#:;,%\\]+@[^\s@<>"?&#:;,%\\]+\.[a-z]{2,}$/i;
 
 export function classifySensitiveListing(record, categoryFlags) {
   if (!record || typeof record !== 'object') return false;

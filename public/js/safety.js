@@ -32,7 +32,7 @@
     if (/\b(quiero morir|no quiero vivir|suicidio)\b/.test(q)) {
       add('crisis', 'Hay ayuda para ti. Llama al 988 y oprime 2 para hablar en español, o envía AYUDA al 741741. Si estás en peligro inmediato, llama al 911.', 'es');
     } else if (/\b(suicid(e|al)|crisis|self ?harm(ing)?|(kill(ing)?|hurt(ing)?|harm(ing)?|cut(ting)?) my ?self|end my life|want to die|(dont|do not) want to live|no reason to live)\b/.test(q)) {
-      add('crisis', 'Call 988 or text 988 now for crisis help. In immediate danger, call 911.');
+      add('crisis', 'Call 988 or text 988 any time. You can also text HOME to 741741. In immediate danger, call 911.');
     }
     var child = /\b(child (abuse|neglect|protective|exploitation)|(abused|neglected) child|cps|report neglect|maltreatment|(hurts?|hurting|hits?|hitting) (my |our |the |a |their |his |her )?(child|kids?))\b/g;
     var elder = /\b((elder|adult) (abuse|neglect|exploitation|protective)|abuse of an adult|vulnerable adult|aps|financial exploitation|self neglect)\b/g;
@@ -44,15 +44,24 @@
       add('dv', 'No es tu culpa. Si estás en peligro ahora, llama al 911. Si es seguro, llama a cualquier hora al (518) 793-9496 en Warren y Washington o al (518) 584-8188 en Saratoga, o envía START al 88788.', 'es');
     } else if (/\b(safety plan(ning)?|abus(e[dr]?|ive|ing)|domestic|dv|ipv|intimate partner|violen(ce|t)|stalk(er|ing)|rape[ds]?|sexual (assault|exploitation)|batter(ed|er)|traffick(ed|ing)|strangled|choked|threat(en(ed|s)?)?|restraining order|order of protection|protective order|wellspring|safe house|not safe|unsafe|afraid (of|to go home)|scared of|leave my (partner|wife|husband)|jealous partner|controlling|coercion|coercive control|keeps hitting)\b/.test(rest)
       || /\b((beats?|hits?|hitting|hurts?|slapped|slaps|chokes|pushed|punched|kicks|kicked) me|(checks?|tracks?|controls?|monitors?) (my |the |our |his |her |their )?(phone|money))\b/.test(rest)) {
-      add('dv', 'If you are in danger now, call 911. For 24-hour help in Warren or Washington call (518) 793-9496. In Saratoga call (518) 584-8188.');
+      add('dv', 'Not safe at home? Call a 24-hour domestic violence hotline: Warren & Washington (518) 793-9496, Saratoga (518) 584-8188. You don\'t have to give your name. In danger right now, call 911.');
     }
-    return { safety: notes.length > 0, urgentNotes: notes };
+    var isSafety = notes.some(function (n) {
+      return n.kind === 'dv' || n.kind === 'child-abuse' || n.kind === 'elder-abuse';
+    });
+    return { safety: isSafety, urgentNotes: notes };
   }
 
   var leaving = false;
   function leave() {
     if (leaving) return;
     leaving = true;
+    try {
+      for (var i = sessionStorage.length - 1; i >= 0; i--) {
+        var k = sessionStorage.key(i);
+        if (publicKey(k)) sessionStorage.removeItem(k);
+      }
+    } catch (err) { /* private mode or blocked storage */ }
     document.title = 'Weather';
     document.body.textContent = '';
     document.body.className = '';
@@ -180,4 +189,16 @@
 
   function forgetThisDevice() { return clean(false); }
   window.SADKSafety = { detectInput: detectInput, show: show, leave: leave, forgetThisDevice: forgetThisDevice };
+
+  if (window.document && typeof location !== 'undefined' && document.body) {
+    try {
+      var path = location.pathname || '';
+      if (/^\/emergency(?:\.html)?$/.test(path)) {
+        show(true);
+      } else if (/^\/request(?:\.html)?$/.test(path)) {
+        var reqId = new URLSearchParams(location.search || '').get('id') || '';
+        if (/^h-/.test(reqId)) show(true);
+      }
+    } catch (err) { /* ignore malformed URL */ }
+  }
 })();

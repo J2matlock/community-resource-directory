@@ -12,7 +12,7 @@ import { join, resolve } from 'node:path';
 
 import { BACKUP_TABLES } from '../src/lib/backup-tables.js';
 import {
-  buildSiblingGraph, loadOwnerProtections, openSnapshot, sqliteAsD1,
+  buildSiblingGraph, DEFAULT_LOCAL_D1_DIR, loadOwnerProtections, openSnapshot, sqliteAsD1,
 } from '../scripts/lib/refresh-snapshot.mjs';
 import { activeSeasonalWindows, runTriage } from '../scripts/lib/refresh-triage.mjs';
 import {
@@ -855,16 +855,35 @@ test('local-db-drift detects 0014 access field edits while ignoring private_note
   assert.notEqual(backupCounts(a).checksum, backupCounts(b).checksum);
 });
 
-test('search-check --backup and --local run cleanly offline without an HTTP server', () => {
-  const localRes = spawnSync(process.execPath, ['scripts/search-check.mjs', '--local'], { encoding: 'utf8' });
-  assert.equal(localRes.status, 0);
-  assert.match(localRes.stdout, /112 of 112/);
+test('search-check --backup and --local run cleanly offline without an HTTP server', (t) => {
+  const hasLocalD1 = existsSync(DEFAULT_LOCAL_D1_DIR)
+    && readdirSync(DEFAULT_LOCAL_D1_DIR).some((n) => n.endsWith('.sqlite'));
+  if (hasLocalD1) {
+    const localRes = spawnSync(process.execPath, ['scripts/search-check.mjs', '--local'], { encoding: 'utf8' });
+    assert.equal(localRes.status, 0);
+    assert.match(localRes.stdout, /112 of 112/);
+  }
 
   const backup = newestBackupPath();
   if (backup) {
     const backupRes = spawnSync(process.execPath, ['scripts/search-check.mjs', '--backup', backup], { encoding: 'utf8' });
     assert.equal(backupRes.status, 0);
     assert.match(backupRes.stdout, /112 of 112/);
+  }
+
+  // Always verify offline --backup execution in a fresh checkout without real backups or .wrangler state.
+  const dir = tempDir(t);
+  const db = createMigratedDb();
+  try {
+    seedFixtureDb(db);
+    const sqlPath = join(dir, 'fixture.sql');
+    writeFileSync(sqlPath, dumpSqlFromDb(db));
+    const offlineRes = spawnSync(process.execPath, ['scripts/search-check.mjs', '--backup', sqlPath], { encoding: 'utf8' });
+    assert.ok(offlineRes.status === 0 || offlineRes.status === 1, `unexpected exit status ${offlineRes.status}`);
+    assert.match(offlineRes.stdout + offlineRes.stderr, /Search check:/);
+    assert.doesNotMatch(offlineRes.stderr, /fetch failed|ECONNREFUSED/i);
+  } finally {
+    db.close();
   }
 
   const badRes = spawnSync(process.execPath, ['scripts/search-check.mjs', '--local', '--base', 'https://example.test'], { encoding: 'utf8' });

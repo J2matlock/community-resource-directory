@@ -398,6 +398,21 @@ describe('Access fields and automation', () => {
     ]) {
       await post('import', bundle({ proposals: [{ listing_id, fields }] }), 422);
     }
+    // Deeply nested \uXXXX escapes and unicode-encoded percent escapes cannot bypass screening.
+    await post('import', bundle({
+      proposals: [{
+        listing_id,
+        fields: { hours: 'Mon-Fri' },
+        evidence: { note: '\\u005cu005cu005cu0031\\u005cu005cu005cu0032\\u005cu005cu005cu0033-45-6789' },
+      }],
+    }), 422);
+    await post('import', bundle({
+      proposals: [{
+        listing_id,
+        fields: { hours: 'Mon-Fri' },
+        evidence: { note: '\\u002561sk for Jane' },
+      }],
+    }), 422);
     expect(await countRows('monitor_runs')).toBe(0);
     expect(await countRows('resource_proposals')).toBe(0);
 

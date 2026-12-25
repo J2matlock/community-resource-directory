@@ -55,11 +55,21 @@ const seed = `
   UPDATE site_notice SET message = 'Practice notice' WHERE id = 1;
 `;
 
+const MIGRATION_0014_TABLES = [
+  'monitor_sources', 'monitor_source_links', 'monitor_runs', 'monitor_observations',
+  'resource_proposals', 'proposal_fields', 'discovery_candidates', 'external_resource_ids',
+  'field_protections', 'resource_events',
+];
+
 for (const gzip of [false, true]) {
   test('0015 CLI round trip ' + (gzip ? '.json.gz' : '.json'), t => {
     const source = database(t);
     source.exec(seed + `
-      UPDATE listings SET is_sensitive=1, public_id='h-abc', version=4;
+      INSERT INTO categories (name) VALUES ('Food');
+      INSERT INTO listings (id,name,category,phone,website,intake_method,accepting_status,accepting_as_of,service_modes,languages,location_type)
+        VALUES ('fixture-pantry','Example Pantry','Food','(518) 555-0199','https://example.org/pantry',
+          '["walk_in","phone"]','accepting','2026-12-01','["in_person"]','["English"]','fixed_site');
+      UPDATE listings SET is_sensitive=1, public_id='h-abc', version=4 WHERE id='fixture';
       INSERT INTO listing_aliases (alias_id,listing_id) VALUES ('h-old','fixture');
       INSERT INTO verification_events (id,listing_id,method,outcome,actor) VALUES (9,'fixture','phone','changed','owner');
       UPDATE listing_reports SET disposition='confirmed_fixed', resolved_event_id=9;
@@ -69,9 +79,32 @@ for (const gzip of [false, true]) {
       INSERT INTO barrier_daily_meta VALUES ('2026-01-01',6,'2026-01-02');
       INSERT INTO barrier_daily_totals VALUES ('2026-01-01','Warren','food',6);
       INSERT INTO operational_health (job_name,status) VALUES ('fixture','success');
+      INSERT INTO monitor_sources (id,source_key,kind,name,url,domain,enabled,cadence_hours,last_checked_at,last_success_at,last_status,last_http_status,last_hash)
+        VALUES (11,'website:example-pantry','website','Example Pantry Site','https://example.org/pantry','example.org',1,168,'2026-12-15T12:00:00Z','2026-12-15T12:00:00Z','success',200,'sha256:abc123');
+      INSERT INTO monitor_source_links (source_id,listing_id,link_role)
+        VALUES (11,'fixture-pantry','primary');
+      INSERT INTO monitor_runs (id,idempotency_key,source_kind,status,started_at,finished_at,checked_count,staged_count,discovery_count,summary_json,imported_by)
+        VALUES (21,'run-fixture-001','website','partial','2026-12-15T12:00:00Z','2026-12-15T12:05:00Z',1,1,1,'{"checked":1}','owner');
+      INSERT INTO monitor_observations (id,run_id,source_id,listing_id,kind,http_status,final_url,content_hash,evidence_json,observed_at)
+        VALUES (31,21,11,'fixture-pantry','website',200,'https://example.org/pantry','sha256:abc123','{"verified_live":true}','2026-12-15T12:01:00Z');
+      INSERT INTO resource_proposals (id,run_id,listing_id,proposal_type,tier,status,confidence,summary,evidence_json,base_listing_version)
+        VALUES (41,21,'fixture-pantry','field_change','tier2_review','pending',0.85,'Hours updated on site','{"http_status":200}',1);
+      INSERT INTO proposal_fields (id,proposal_id,field,old_json,new_json,reason,owner_conflict)
+        VALUES (51,41,'hours','"Mon 9-5"','"Tue 9-5"','Updated on official page',1);
+      INSERT INTO discovery_candidates (id,run_id,source_kind,external_id,dedup_key,name,category,county,phone,website,address,score,payload_json,matched_listing_id,status)
+        VALUES (61,21,'nys_socrata','ext-cand-1','nys_socrata:ext-cand-1','Example Annex','Food','Warren','(518) 555-0199','https://example.org/annex','10 Example Way',0.7,'{"hours":"Thu 10-2"}','fixture-pantry','pending');
+      INSERT INTO external_resource_ids (id,listing_id,source_kind,external_id,matched_at)
+        VALUES (71,'fixture-pantry','nys_socrata','ext-001','2026-12-15T12:02:00Z');
+      INSERT INTO field_protections (listing_id,field,protected_by,reason,protected_at)
+        VALUES ('fixture-pantry','hours','owner','owner_edit','2026-12-10T09:00:00Z');
+      INSERT INTO resource_events (id,listing_id,title,summary,county,location_text,url,starts_at,ends_at,expires_at,approved,event_status,approved_by,approved_at)
+        VALUES (81,'fixture-pantry','Mobile Distribution','Fresh produce pickup','Warren','Community Lot','https://example.org/event',1800000000,1800003600,1800086400,1,'published','owner','2026-12-15T12:03:00Z');
     `);
     const tables = snapshot(source);
     assert.deepEqual(Object.keys(tables), BACKUP_TABLES);
+    for (const table of MIGRATION_0014_TABLES) {
+      assert.equal(tables[table].length, 1, `expected 1 seeded row in ${table}`);
+    }
     const sql = convert(t, { format: BACKUP_FORMAT, version: BACKUP_VERSION, schema_version: SCHEMA_VERSION, tables }, gzip);
     const restored = database(t);
     restored.exec("INSERT INTO provider_requests (id,fields) VALUES (77,'{}'); DELETE FROM provider_requests;");

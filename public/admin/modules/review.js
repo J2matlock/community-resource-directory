@@ -25,7 +25,20 @@ const KIND_FILTERS = [
   ['fyi', 'FYI'],
 ];
 
-function groupItems(items) {
+export function reviewKind(kind) {
+  if (Object.hasOwn(REVIEW_KINDS, kind)) return REVIEW_KINDS[kind];
+  return { label: kind ? String(kind) : 'Item', buttons: [['done', 'Done'], ['dismissed', 'Not needed']] };
+}
+
+function workflowLabel(state) {
+  return Object.hasOwn(workflows, state) ? workflows[state] : String(state || '');
+}
+
+function answerLabel(status) {
+  return Object.hasOwn(REVIEW_ANSWERS, status) ? REVIEW_ANSWERS[status] : '';
+}
+
+export function groupItems(items) {
   const groups = new Map();
   for (const item of items) {
     const name = item.grp || 'Other';
@@ -41,11 +54,38 @@ function groupItems(items) {
   }
   return [...groups.values()].sort((a, b) => a.minSort - b.minSort || a.index - b.index);
 }
+
+// Build the POST /review/:id payload cleanly:
+// - Prevents hybrid "Deferred · Done" states when clicking Defer
+// - Preserves deferral when editing only the note on an already-deferred item
+export function buildReviewSaveBody(item, { mode, status, note, deferredUntil = '' }) {
+  const body = { status, note, expected_version: item.version };
+  if (mode === 'reopen') {
+    body.reopen = true;
+    body.status = 'open';
+    return body;
+  }
+  const isDeferAction = mode === 'defer' || (mode === 'save' && status === 'later');
+  if (isDeferAction) {
+    const kind = reviewKind(item.kind);
+    const supportsLater = kind.buttons.some(([v]) => v === 'later');
+    body.status = status === 'later' && supportsLater ? 'later' : 'open';
+    body.workflow_state = 'deferred';
+    body.deferred_until = deferredUntil;
+    return body;
+  }
+  if (item.workflow_state === 'deferred' && status === item.status && status === 'open') {
+    body.workflow_state = 'deferred';
+    body.deferred_until = deferredUntil;
+  }
+  return body;
+}
+
 function historyFor(item, history) {
   const box = el('details', { class: 'review-history' }, el('summary', {}, 'Recent review history'));
   function draw(rows) {
     const changes = rows.filter((row) => row.review_item_id === item.id);
-    const state = (workflow, status) => [workflows[workflow], REVIEW_ANSWERS[status]].filter(Boolean).join(' · ');
+    const state = (workflow, status) => [workflowLabel(workflow), answerLabel(status)].filter(Boolean).join(' · ');
     box.append(changes.length ? el('ul', {}, changes.map((row) => el('li', {},
       el('strong', {}, formatDateTime(row.changed_at)), ' · ', row.actor,
       el('p', {}, state(row.old_workflow_state, row.old_status), ' → ', state(row.new_workflow_state, row.new_status)),
@@ -80,12 +120,12 @@ function historyFor(item, history) {
 
 // Note-only edits can stay open until the rest of the answer is known.
 export function answerFields(item) {
-  const kind = REVIEW_KINDS[item.kind];
+  const kind = reviewKind(item.kind);
   const select = el('select', { 'aria-label': `Answer for ${item.title}` },
     el('option', { value: 'open' }, 'Keep open'),
     kind.buttons.map(([value, label]) => el('option', { value }, label)));
-  select.value = item.status;
-  const note = el('textarea', { rows: 2, maxlength: 2000, value: item.owner_note,
+  select.value = kind.buttons.some(([v]) => v === item.status) ? item.status : 'open';
+  const note = el('textarea', { rows: 2, maxlength: 2000, value: item.owner_note ?? '',
     'aria-label': `Note for ${item.title}`, placeholder: 'Private answer or partial note' });
   const box = el('div', { class: 'attention-controls' }, select, note);
   function read() {
@@ -95,10 +135,10 @@ export function answerFields(item) {
 }
 
 export function reviewCard(item, { inline = false, workflow = 'all', history, heading } = {}) {
-  const kind = REVIEW_KINDS[item.kind];
+  const kind = reviewKind(item.kind);
   const title = el(heading || (inline ? 'h3' : 'h2'), { class: 'attention-title' }, item.title);
   const card = el('article', { class: 'attention-item review-card' },
-    el('p', { class: 'meta-line' }, [kind.label, item.grp, workflows[item.workflow_state],
+    el('p', { class: 'meta-line' }, [kind.label, item.grp, workflowLabel(item.workflow_state),
       item.deferred_until && `Until ${formatDate(item.deferred_until)}`, item.source].filter(Boolean).join(' · ')),
     title,
     item.detail ? el('p', { class: 'review-detail' }, item.detail) : null,
@@ -106,11 +146,20 @@ export function reviewCard(item, { inline = false, workflow = 'all', history, he
       : el('span', { class: 'hint' }, 'Unlinked to listing'));
   if (item.kind === 'info') return card;
   const { box, select, note, read } = answerFields(item);
-  const until = el('input', { type: 'date', value: item.deferred_until, 'aria-label': 'Defer until (optional)' });
+  const until = el('input', { type: 'date', value: item.deferred_until ?? '', 'aria-label': 'Defer until (optional)' });
+  const initialStatus = select.value;
+  const initialNote = note.value;
+  const initialUntil = until.value;
   const controls = el('fieldset', { class: 'review-edit' }, el('legend', { class: 'visually-hidden' }, item.title), box);
   const message = el('div', { role: 'status', tabindex: '-1' });
   card.append(controls, historyFor(item, history), message);
-  card.addEventListener('input', () => card.setAttribute('data-unsaved', ''));
+  const syncUnsaved = () => {
+    const dirty = select.value !== initialStatus || note.value !== initialNote || until.value !== initialUntil;
+    if (dirty) card.setAttribute('data-unsaved', '');
+    else card.removeAttribute('data-unsaved');
+  };
+  card.addEventListener('input', syncUnsaved);
+  card.addEventListener('change', syncUnsaved);
   const action = (label, mode) => el('button', { type: 'button', class: mode === 'save' ? '' : 'secondary',
     onclick: () => save(mode) }, label);
   controls.append(el('div', { class: 'review-buttons' },
@@ -120,26 +169,24 @@ export function reviewCard(item, { inline = false, workflow = 'all', history, he
 
   async function save(mode) {
     const gen = viewGen;
-    const { status, note: text, expected_version } = read();
-    const defer = mode === 'defer' || (mode === 'save' && status === 'later');
-    const body = { status, note: text, expected_version };
-    if (mode === 'reopen') body.reopen = true;
-    else if (defer) Object.assign(body, { workflow_state: 'deferred', deferred_until: until.value });
+    const { status, note: text } = read();
+    const body = buildReviewSaveBody(item, { mode, status, note: text, deferredUntil: until.value });
     message.replaceChildren();
     controls.disabled = true;
     try {
-      const { item: saved } = await api(`/review/${item.id}`, { method: 'POST', body });
+      const { item: saved } = await api(`/review/${encodeURIComponent(item.id)}`, { method: 'POST', body });
       if (gen !== viewGen || !card.isConnected) return;
       const state = saved.workflow_state;
       const banner = el('div', { class: 'callout', role: 'status', tabindex: '-1' },
         state === 'answered' ? 'Saved as answered — stays in Answered (unapplied) until applied to listings'
-          : `Saved · ${workflows[state]}`,
-        ' · ', el('a', { href: `#/review?workflow=${state}` }, `View ${workflows[state]}`));
+          : `Saved · ${workflowLabel(state)}`,
+        ' · ', el('a', { href: `#/review?workflow=${encodeURIComponent(state)}` }, `View ${workflowLabel(state)}`));
       card.removeAttribute('data-unsaved');
-      if (inline || (workflow !== 'all' && workflow !== state)) {
+      const keepInlineControls = inline && state === 'open';
+      if (!keepInlineControls && (inline || (workflow !== 'all' && workflow !== state))) {
         card.replaceChildren(title, banner, historyFor(saved));
       } else {
-        const updated = reviewCard(saved, { workflow, heading });
+        const updated = reviewCard(saved, { inline, workflow, heading });
         updated.prepend(banner);
         card.replaceWith(updated);
       }
@@ -153,14 +200,14 @@ export function reviewCard(item, { inline = false, workflow = 'all', history, he
           const button = e.currentTarget;
           button.disabled = controls.disabled = true;
           try {
-            const { items, history } = await api('/review?workflow=all&linked=all');
+            const { items, history: freshHistory } = await api('/review?workflow=all&linked=all');
             if (gen !== viewGen || !button.isConnected) return;
             const fresh = items.find((i) => i.id === item.id);
             if (!fresh) throw new Error('This review item is no longer available.');
-            const updated = reviewCard(fresh, { inline, workflow, history, heading });
+            const updated = reviewCard(fresh, { inline, workflow, history: freshHistory, heading });
             const draft = el('div', { class: 'callout', tabindex: '-1' },
               el('p', {}, 'Latest version loaded. Compare your unsaved answer before saving again.'),
-              el('p', { class: 'review-detail' }, [REVIEW_ANSWERS[select.value] || 'Open', note.value, until.value].filter(Boolean).join(' · ')));
+              el('p', { class: 'review-detail' }, [answerLabel(select.value) || 'Open', note.value, until.value].filter(Boolean).join(' · ')));
             updated.prepend(draft);
             updated.setAttribute('data-unsaved', '');
             card.replaceWith(updated);
@@ -182,7 +229,8 @@ export async function viewReview(params) {
   const gen = viewGen;
   setNav('review');
   document.title = 'Review: Directory admin';
-  const workflow = params.get('workflow') || 'open';
+  const rawWorkflow = params.get('workflow') || 'open';
+  const workflow = Object.hasOwn(workflows, rawWorkflow) ? rawWorkflow : 'open';
   const unlinked = params.get('linked') === 'no';
   const rawKind = params.get('kind') || 'all';
   const kind = KIND_FILTERS.some(([k]) => k === rawKind) ? rawKind : 'all';

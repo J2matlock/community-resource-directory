@@ -78,11 +78,20 @@ describe('Link previews and listing pages', () => {
     const card = html.match(/<article class="card" id="listing-card"[\s\S]*?<\/article>/)?.[0];
     expect(html).toContain('href="#listing-card">Skip to listing');
     expect(await page('/')).toContain('href="#q">Skip to search');
-    for (const text of ['Sample Food Pantry', 'Food', 'Warren County', 'tel:5185550101', 'Tuesdays',
+    for (const text of ['Sample Food Pantry', 'Food', 'Warren County', 'tel:+15185550101', 'Tuesdays',
       'Free', 'Warren County residents', 'emergency groceries', 'href="https://example.org/pantry"']) {
       expect(card).toContain(text);
     }
     expect(html).not.toContain(PRIVATE_MARKER);
+  });
+
+  it('normalizes tel: links with +1 for 10-digit numbers with extensions and leaves short codes bare', async () => {
+    await env.DB.prepare("UPDATE listings SET phone = '(518) 555-0199 x12' WHERE id = 'sample-food-pantry'").run();
+    expect(await page('/listing/sample-food-pantry')).toContain('href="tel:+15185550199,12"');
+    await env.DB.prepare("UPDATE listings SET phone = '988' WHERE id = 'sample-food-pantry'").run();
+    const shortHtml = await page('/listing/sample-food-pantry');
+    expect(shortHtml).toContain('href="tel:988"');
+    expect(shortHtml).not.toContain('tel:+1988');
   });
 
   it('escapes listing text and omits unsafe website links', async () => {

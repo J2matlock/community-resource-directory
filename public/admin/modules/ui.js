@@ -1,7 +1,46 @@
 const COSTS = ['Free', 'Sliding scale', 'Insurance', 'Uninsured OK', 'Private pay'];
 const STATUSES = ['Active', 'Temporarily closed', 'Seasonal'];
+const AGE_GROUPS = ['Children', 'Youth 16–24', 'Adults', 'Seniors'];
 
-const main = document.getElementById('main');
+const FIELD_LABELS = {
+  name: 'Name',
+  organization: 'Parent organization',
+  category: 'Category',
+  tags: 'Search words',
+  phone: 'Phone',
+  fax: 'Fax',
+  email: 'Email',
+  website: 'Website',
+  address: 'Office address',
+  town: 'Town',
+  serves_counties: 'Counties served',
+  intake_method: 'How to start',
+  service_modes: 'Service options',
+  accepting_status: 'Availability',
+  accepting_as_of: 'Availability confirmed on',
+  languages: 'Languages',
+  transit_access: 'Transit access',
+  what_to_bring: 'What to bring',
+  accessibility: 'Accessibility',
+  location_type: 'Location type',
+  hours: 'Hours',
+  eligibility: 'Who can get help',
+  age_groups: 'Age groups',
+  cost: 'Cost',
+  medicaid_plans: 'Insurance accepted',
+  medicaid_notes: 'Insurance notes',
+  description: 'Description (public)',
+  private_notes: 'Private notes',
+  status: 'Status',
+  review_by: 'Re-check by',
+  visibility: 'Visibility',
+  last_verified: 'Last confirmed with the program',
+  last_checked_online: 'Last checked online',
+  sources: 'Sources',
+  retired: 'Retired',
+};
+
+const main = typeof document === 'undefined' ? null : document.getElementById('main');
 // A live binding shared by the router, its views and their async actions.
 export let viewGen = 0;
 export function beginView() {
@@ -28,7 +67,7 @@ function el(tag, attrs = {}, ...children) {
 // Every failure ends up as one plain message. An expired Cloudflare login
 // usually shows up as a failed request (the login page is on another site),
 // or as a page instead of data: both say to reload. Typed changes to a
-// listing are kept on this device (see "drafts" below), so reloading is safe.
+// listing are kept on this device (see "drafts"), so reloading is safe.
 const MSG_OFFLINE = 'Couldn\'t reach the site. Check your connection and try again. If you\'ve been away a while, your login may have expired: reload the page to log in again.';
 const MSG_LOGIN = 'Your login has expired. Reload the page to log in again.';
 async function api(path, { method = 'GET', body } = {}) {
@@ -49,12 +88,13 @@ async function api(path, { method = 'GET', body } = {}) {
   if (!res.ok) throw Object.assign(new Error(data?.error || `Something went wrong on the site (error ${res.status}). Please try again in a minute.`), { status: res.status, data });
   // A page instead of data (a login page or a Wi-Fi sign-in page): nothing was saved.
   if (!data || typeof data !== 'object') throw Object.assign(new Error(MSG_LOGIN), { status: 401 });
-  if (method !== 'GET') window.dispatchEvent(new Event('admin-write'));
+  if (method !== 'GET' && typeof window !== 'undefined') window.dispatchEvent(new Event('admin-write'));
   return data;
 }
 
 function toast(message, { long = false } = {}) {
   const t = document.getElementById('toast');
+  if (!t) return;
   t.textContent = message;
   t.classList.add('show');
   clearTimeout(toast.timer);
@@ -98,26 +138,44 @@ function showKeepingPlace({ focus }, ...nodes) {
   if (target) target.focus({ preventScroll: true }); else main.focus({ preventScroll: true });
 }
 
-function formatDate(iso) {
-  if (!iso) return '';
-  const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-}
-
-function formatDateTime(iso) {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-}
-
 const defaultTimezone = 'America/New_York';
 let regionTimezone = defaultTimezone;
 export function setRegionTimezone(timezone) {
   regionTimezone = timezone || defaultTimezone;
 }
+export function getRegionTimezone() {
+  return regionTimezone;
+}
+
+// A real calendar date as YYYY-MM-DD (rejects rolled-over dates like 2026-02-30).
+function isRealDate(s) {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s) || Number.isNaN(Date.parse(s))) return false;
+  const d = new Date(`${s}T12:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+function formatDate(iso) {
+  if (iso === null || iso === undefined || iso === '') return '';
+  const text = String(iso);
+  const d = new Date(text.length === 10 ? `${text}T12:00:00Z` : text);
+  return Number.isNaN(d.getTime())
+    ? text
+    : d.toLocaleDateString('en-US', { timeZone: regionTimezone, year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function formatDateTime(iso) {
+  if (iso === null || iso === undefined || iso === '') return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? String(iso)
+    : d.toLocaleString('en-US', {
+      timeZone: regionTimezone, year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+    });
+}
 
 // Match the server's calendar day even when the device is in another zone.
-function todayLocal() {
-  return new Date().toLocaleDateString('en-CA', { timeZone: regionTimezone, year: 'numeric', month: '2-digit', day: '2-digit' });
+function todayLocal(now = new Date()) {
+  return now.toLocaleDateString('en-CA', { timeZone: regionTimezone, year: 'numeric', month: '2-digit', day: '2-digit' });
 }
 
 // A tap-to-call link, the same way the public site makes them: tel:+1 and the
@@ -190,10 +248,10 @@ function checkGroup(name, legend, options, selected, hint) {
   );
 }
 
-function selectField(name, label, options, value, hint) {
+function selectField(name, label, options, value, hint, blankLabel = name === 'category' ? 'Choose a category…' : 'Choose one…') {
   const id = `f-${name}`;
   const sel = el('select', { id, name, 'aria-describedby': hint ? `${id}-hint ${id}-err` : `${id}-err`, 'aria-required': name === 'category' ? 'true' : null },
-    ...options.map((o) => el('option', { value: o }, o || 'Choose a category…')));
+    ...options.map((o) => el('option', { value: o }, o || blankLabel)));
   sel.value = value;
   return el('div', { class: 'field', 'data-field': name },
     el('label', { for: id }, label),
@@ -212,6 +270,15 @@ function clearErrors(form) {
   form.querySelector('.summary')?.remove();
 }
 
+function fieldLabel(wrap, field) {
+  const node = wrap?.querySelector('label, legend');
+  if (node) {
+    const text = node.textContent.trim();
+    if (text) return text;
+  }
+  return Object.hasOwn(FIELD_LABELS, field) ? FIELD_LABELS[field] : field;
+}
+
 function showProblems(form, { errors = {}, warnings = [], error }, onSaveAnyway) {
   clearErrors(form);
   const items = [];
@@ -225,8 +292,16 @@ function showProblems(form, { errors = {}, warnings = [], error }, onSaveAnyway)
       const err = wrap.querySelector('.error-text');
       if (err) { err.textContent = msg; err.hidden = false; }
     }
-    const label = wrap?.querySelector('label, legend')?.firstChild?.textContent ?? field;
-    items.push(el('li', {}, wrap ? el('a', { href: `#f-${field}`, onclick: (e) => { e.preventDefault(); (wrap.querySelector('input, select, textarea'))?.focus(); } }, `${label}: ${msg}`) : msg));
+    const label = fieldLabel(wrap, field);
+    items.push(el('li', {}, wrap ? el('a', {
+      href: `#f-${encodeURIComponent(field)}`,
+      onclick: (e) => {
+        e.preventDefault();
+        const details = wrap.closest('details');
+        if (details) details.open = true;
+        wrap.querySelector('input, select, textarea')?.focus();
+      },
+    }, `${label}: ${msg}`) : msg));
   }
   const isWarnOnly = !Object.keys(errors).length && warnings.length;
   const box = el('div', { class: `summary${isWarnOnly ? ' warn' : ''}`, tabindex: '-1', role: 'alert' },
@@ -240,8 +315,55 @@ function showProblems(form, { errors = {}, warnings = [], error }, onSaveAnyway)
   box.focus();
 }
 
+// Rules 1 and 2 draft-storage protection: classify 422 rejections into safety
+// refusals (keep drafts locked until a save succeeds) vs structural field
+// errors (unlock only once every flagged field changes from its rejected value).
+const SAFETY_ERROR_RE = /client information|social security|date of birth|medical record|medicaid id|shelter|domestic violence|office address|street address|coordinates|private details|map link|link to a map|personal details|sensitive location|encoded|encoding/i;
+
+function classify422(err) {
+  if (err?.status !== 422) return { kind: 'none', fields: [] };
+  const errors = err.data?.errors && typeof err.data.errors === 'object' && !Array.isArray(err.data.errors)
+    ? err.data.errors : {};
+  const errorKeys = Object.keys(errors);
+  const warningOnly = Boolean(err.data?.warnings?.length) && errorKeys.length === 0;
+  if (warningOnly) return { kind: 'none', fields: [] };
+  const fields = errorKeys.filter((k) => k && k !== '_form');
+  // Whole-form 422s with no field keys (e.g. call-session note, review answer,
+  // handle_note) always lock drafts as safety until a save succeeds.
+  if (!fields.length) return { kind: 'safety', fields: [] };
+  const texts = [err.message, err.data?.error, ...Object.values(errors)].filter((t) => typeof t === 'string');
+  if (texts.some((t) => SAFETY_ERROR_RE.test(t))) return { kind: 'safety', fields };
+  return { kind: 'field', fields };
+}
+
+function nextDraftLock(prevLock, err, submittedValues) {
+  const info = classify422(err);
+  if (info.kind === 'none') return prevLock;
+  if (prevLock?.kind === 'safety' || info.kind === 'safety') {
+    return { kind: 'safety', fields: [], snapshot: {} };
+  }
+  const snapshot = {};
+  for (const field of info.fields) {
+    snapshot[field] = submittedValues && Object.hasOwn(submittedValues, field)
+      ? submittedValues[field]
+      : undefined;
+  }
+  return { kind: 'field', fields: info.fields, snapshot };
+}
+
+function isDraftLockCleared(lock, currentValues) {
+  if (!lock) return true;
+  if (lock.kind === 'safety') return false;
+  if (!Array.isArray(lock.fields) || !lock.fields.length) return false;
+  return lock.fields.every((field) => {
+    const cur = currentValues && Object.hasOwn(currentValues, field) ? currentValues[field] : undefined;
+    return JSON.stringify(cur) !== JSON.stringify(lock.snapshot[field]);
+  });
+}
+
 export {
-  COSTS, STATUSES, main, el, api, MSG_LOGIN, MSG_OFFLINE, toast, runAction, show, showKeepingPlace,
-  formatDate, formatDateTime, todayLocal, telHref, phoneLink, badges, emptyState, pageHead, setNav,
-  textField, checkGroup, selectField, showProblems,
+  COSTS, STATUSES, AGE_GROUPS, FIELD_LABELS, main, el, api, MSG_LOGIN, MSG_OFFLINE, toast, runAction,
+  show, showKeepingPlace, isRealDate, formatDate, formatDateTime, todayLocal, telHref, phoneLink,
+  badges, emptyState, pageHead, setNav, textField, checkGroup, selectField, clearErrors, fieldLabel,
+  showProblems, classify422, nextDraftLock, isDraftLockCleared,
 };

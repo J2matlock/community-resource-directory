@@ -66,7 +66,8 @@ function listingCard(l) {
     const value = href ? `<a href="${escapeHtml(href)}" rel="noopener noreferrer">${escapeHtml(text)}</a>` : escapeHtml(text);
     return `<dt>${label}</dt><dd>${value}</dd>`;
   };
-  const phone = PHONE_PATTERN.test(l.phone) ? 'tel:' + l.phone.replace(/[^0-9x]/g, '').replace('x', ',') : '';
+  const rawPhone = PHONE_PATTERN.test(l.phone) ? l.phone.replace(/[^0-9x]/g, '').replace('x', ',') : '';
+  const phone = rawPhone ? 'tel:' + (/^\d{10}(?:,|$)/.test(rawPhone) ? `+1${rawPhone}` : rawPhone) : '';
   let web;
   try {
     const url = new URL(l.website);
@@ -148,7 +149,7 @@ export async function decoratePage(response, env, url, revision, generation) {
       public_id: listing?.id ?? null,
       is_sensitive: sensitive,
       revision,
-    }).replace(/</g, '\\u003c');
+    }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
     rw.on('body', { element: (e) => e.append(`<script id="listing-state" type="application/json">${state}</script>`, { html: true }) });
   }
   if (listing) {

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { checkContent, validateContent } from '../scripts/content-check.mjs';
+import { activeCalendarTriggers, calendarReport, checkContent, validateContent } from '../scripts/content-check.mjs';
+import { activeSeasonalWindows } from '../scripts/lib/refresh-triage.mjs';
 import { BARRIERS } from '../src/validate.js';
 import '../public/js/search.js';
 
@@ -56,6 +57,48 @@ test('facts have dated primary sources, positive review cycles and matching publ
     const errors = validateContent('facts.json', JSON.stringify(data)).join();
     for (const field of ['as_of', 'review_cycle_days', 'source_url']) assert.match(errors, new RegExp(field));
   }
+});
+
+test('facts validate needs_ids existence, calendar_trigger allowlist, and aligned seasonal windows', () => {
+  const indexed = { learn: new Map(), needs: new Map(), words: new Map() };
+  const ids = new Set();
+  for (const file of ['learn', 'needs', 'words']) {
+    assert.deepEqual(validateContent(file + '.json', JSON.stringify(read(file)), ids, indexed), []);
+  }
+  const data = read('facts');
+  const transport = data.facts.find(f => f.id === 'medicaid-transport');
+  transport.needs_ids = ['missing-gap-id'];
+  transport.calendar_trigger = 'bogus-trigger';
+  const badStr = validateContent('facts.json', JSON.stringify(data), ids, indexed).join();
+  assert.match(badStr, /needs_ids\[0\]: unknown needs\.json gap id/);
+  assert.match(badStr, /calendar_trigger: unknown trigger "bogus-trigger"/);
+
+  transport.needs_ids = ['transportation'];
+  transport.calendar_trigger = ['jan-1', 'bad-arr-trigger'];
+  const badArr = validateContent('facts.json', JSON.stringify(data), ids, indexed).join();
+  assert.match(badArr, /calendar_trigger\[1\]: unknown trigger "bad-arr-trigger"/);
+
+  for (const trigger of ['jan-1', 'jan-4-2027', 'feb-gis', 'oct-1', 'nov-heap']) {
+    transport.calendar_trigger = trigger;
+    assert.deepEqual(validateContent('facts.json', JSON.stringify(data), ids, indexed), [], trigger);
+  }
+
+  const jan20 = calendarReport('public/content', '2027-01-20').activeWindows.map(w => w.trigger);
+  assert.ok(jan20.includes('jan-1') && jan20.includes('feb-gis') && jan20.includes('nov-heap'));
+  assert.ok(!jan20.includes('jan-4-2027'));
+
+  const nov10 = calendarReport('public/content', '2027-11-10').activeWindows.map(w => w.trigger);
+  assert.ok(nov10.includes('oct-1') && nov10.includes('nov-heap'));
+
+  // content-check and refresh-triage must activate the exact same trigger set year-round.
+  for (const date of ['2026-12-25', '2027-01-20', '2027-04-05', '2027-05-01', '2027-09-20', '2027-11-10']) {
+    const contentTriggers = [...new Set(activeCalendarTriggers(date))].sort();
+    const reportTriggers = [...new Set(calendarReport('public/content', date).activeWindows.map(w => w.trigger))].sort();
+    const triageTriggers = [...new Set(activeSeasonalWindows(date).flatMap(w => w.triggers))].sort();
+    assert.deepEqual(reportTriggers, contentTriggers, `calendarReport vs activeCalendarTriggers on ${date}`);
+    assert.deepEqual(triageTriggers, contentTriggers, `refresh-triage vs content-check on ${date}`);
+  }
+  assert.deepEqual(activeCalendarTriggers('2027-04-05'), ['nov-heap']);
 });
 
 test('nine English guides have individual reviews, action steps, sources and links from all three content files', () => {

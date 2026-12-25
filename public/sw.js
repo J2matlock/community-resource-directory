@@ -15,10 +15,14 @@
 //   loaded (nav.js waits), re-using what the browser already downloaded.
 //   Other pages and their scripts are saved when someone opens them.
 
-const CACHE = 'adk-help-v11';
+const CACHE = 'adk-help-v12';
 const CORE = [
   '/emergency.html',
-  '/', '/css/site.css', '/js/nav.js', '/js/directory.js', '/js/search.js', '/js/safety.js',
+  '/', '/css/site.css', '/js/nav.js', '/js/directory.js',
+  '/js/directory/dom.js', '/js/directory/format.js', '/js/directory/url-state.js',
+  '/js/directory/search-ui.js', '/js/directory/cards.js', '/js/directory/handout.js',
+  '/js/directory/events.js',
+  '/js/search.js', '/js/safety.js',
   '/content/words.json', '/api/listings',
 ];
 const OPTIONAL = ['/icons/hills.svg', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
@@ -51,6 +55,14 @@ function storable(res) {
 
 let disabled = false;
 let pauseJob;
+const BG_READ_MAX_MS = 60000;
+const activeReaders = new Set();
+function cancelActiveReaders() {
+  for (const reader of activeReaders) {
+    try { reader.cancel().catch(() => {}); } catch { /* already closed */ }
+  }
+  activeReaders.clear();
+}
 const paused = (res) => res.headers.get('X-Site-Paused') === '1';
 async function dropCaches(keep) {
   const keys = await caches.keys();
@@ -60,11 +72,13 @@ async function dropCaches(keep) {
 self.addEventListener('message', (event) => {
   if (event.data !== 'sadk-forget') return;
   disabled = true; // an unregistered worker can still control open tabs
+  cancelActiveReaders();
   event.waitUntil(dropCaches());
 });
 
 function goPaused() {
   disabled = true;
+  cancelActiveReaders();
   if (!pauseJob) pauseJob = (async () => {
     await Promise.allSettled([dropCaches(), self.registration.unregister()]);
     const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
@@ -81,13 +95,25 @@ self.addEventListener('install', (event) => {
       const res = await fetch(path, { cache: 'no-cache' });
       if (paused(res)) await goPaused();
       if (disabled || res.status !== 200 || !storable(res)) throw new Error('Cannot save ' + path);
-      await cache.put(path, await stamped(res));
+      const copy = await stamped(res);
+      if (disabled) return;
+      await cache.put(path, copy);
     }
-    // Keep the current worker active if even one required download or write fails.
-    await Promise.all(CORE.map(installAsset));
-    if (disabled) return;
-    await Promise.allSettled(OPTIONAL.map(installAsset));
-    if (!disabled) await self.skipWaiting();
+    const coreJobs = CORE.map(installAsset);
+    let optJobs = [];
+    try {
+      // Keep the current worker active if even one required download or write fails.
+      await Promise.all(coreJobs);
+      if (disabled) return;
+      optJobs = OPTIONAL.map(installAsset);
+      await Promise.allSettled(optJobs);
+      if (!disabled) await self.skipWaiting();
+    } finally {
+      if (disabled) {
+        await Promise.allSettled([...coreJobs, ...optJobs]);
+        await dropCaches();
+      }
+    }
   })());
 });
 
@@ -117,19 +143,29 @@ function updateDirectory(change) {
 
 async function removedIds(cache) {
   const saved = await cache.match(REMOVED);
-  return new Set(saved ? await saved.json() : []);
+  if (!saved) return new Set();
+  try {
+    const parsed = await saved.json();
+    if (Array.isArray(parsed)) return new Set(parsed);
+  } catch { /* fall through to fail-closed reset */ }
+  await Promise.allSettled([cache.delete('/api/listings'), cache.delete(REMOVED)]);
+  return null;
 }
 
 function invalidateListing(cache, id) {
+  if (disabled) return Promise.resolve();
   removalRevision++;
   return updateDirectory(async () => {
+    if (disabled) return;
     try {
       const ids = await removedIds(cache);
+      if (disabled) return;
+      if (!ids) return;
       ids.add(id);
       await cache.put(REMOVED, new Response(JSON.stringify([...ids])));
     } catch {
       // If the removal cannot be saved, discard the stale directory.
-      await cache.delete('/api/listings');
+      if (!disabled) await cache.delete('/api/listings');
     }
   });
 }
@@ -142,15 +178,21 @@ async function fromSaved(saved, key, cache) {
     // A different tab can replace the directory and clear its exclusions
     // while this request stalls. Read the matching pair at fallback time.
     [saved, ids] = await updateDirectory(() => Promise.all([cache.match(key), removedIds(cache)]));
-    if (!saved || disabled) return Response.error();
+    if (!saved || !ids || disabled) return Response.error();
   }
   const headers = new Headers(saved.headers);
   headers.set('X-From-Offline-Copy', '1');
   let body = saved.body;
   if (ids && ids.size) {
-    const data = await saved.json();
+    let data;
+    try {
+      data = await saved.json();
+    } catch {
+      return Response.error();
+    }
+    if (!data || !Array.isArray(data.listings)) return Response.error();
     data.listings = data.listings.filter((l) => !ids.has(l.id) && !ids.has(l.public_id));
-    if (data.events) data.events = data.events.filter((e) => !ids.has(e.listing_id));
+    if (Array.isArray(data.events)) data.events = data.events.filter((e) => !ids.has(e.listing_id));
     body = JSON.stringify(data);
     headers.delete('Content-Length');
     headers.delete('ETag');
@@ -169,35 +211,72 @@ function serverFault(res) {
 
 // Reads a reply to the end, giving up if no new data arrives for `limit` ms.
 // Resolves with the whole body, or rejects with "stall". The read keeps going
-// after a stall, and `done` finishes with the body for saving.
+// after a stall (bounded to BG_READ_MAX_MS), and `done` finishes with the body
+// for saving unless cancelled or disabled.
 function readGuarded(res, limit) {
   let finish;
   const done = new Promise((resolve, reject) => { finish = { resolve, reject }; });
   let timer;
+  let bgTimer;
   const guard = new Promise((_, reject) => {
     const arm = () => { clearTimeout(timer); timer = setTimeout(() => reject(new Error('stall')), limit); };
     arm();
     (async () => {
+      let reader = null;
+      let timedOut = false;
+      const abortRead = () => {
+        timedOut = true;
+        clearTimeout(timer);
+        clearTimeout(bgTimer);
+        if (reader) reader.cancel().catch(() => {});
+        finish.reject(new Error('timeout'));
+      };
       try {
+        if (disabled) {
+          clearTimeout(timer);
+          finish.reject(new Error('disabled'));
+          return;
+        }
         if (!res.body) { clearTimeout(timer); finish.resolve(new Uint8Array(0)); return; }
-        const reader = res.body.getReader();
+        reader = res.body.getReader();
+        activeReaders.add(reader);
+        bgTimer = setTimeout(abortRead, Math.max(limit, BG_READ_MAX_MS));
         const parts = [];
         let size = 0;
         for (;;) {
+          if (disabled || timedOut) {
+            await reader.cancel().catch(() => {});
+            clearTimeout(timer);
+            clearTimeout(bgTimer);
+            finish.reject(new Error(disabled ? 'disabled' : 'timeout'));
+            return;
+          }
           const { done: end, value } = await reader.read();
+          if (disabled || timedOut) {
+            await reader.cancel().catch(() => {});
+            clearTimeout(timer);
+            clearTimeout(bgTimer);
+            finish.reject(new Error(disabled ? 'disabled' : 'timeout'));
+            return;
+          }
           if (end) break;
           parts.push(value);
           size += value.byteLength;
           arm();
         }
         clearTimeout(timer);
+        clearTimeout(bgTimer);
         const all = new Uint8Array(size);
         let at = 0;
         for (const part of parts) { all.set(part, at); at += part.byteLength; }
         finish.resolve(all);
       } catch (err) {
         clearTimeout(timer);
+        clearTimeout(bgTimer);
+        if (reader) reader.cancel().catch(() => {});
         finish.reject(err);
+      } finally {
+        if (reader) activeReaders.delete(reader);
       }
     })();
   });
@@ -214,7 +293,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (disabled || !isCacheable(url, request)) return; // the browser handles it normally
   // Listing links are all served by the directory page: offline, use its copy.
-  const isListing = /^\/listing\/[a-z0-9-]+$/.test(url.pathname);
+  const isListing = /^\/listing\/[a-z0-9-]{1,80}$/.test(url.pathname);
   // Static hosting may redirect the .html URL to its extensionless path.
   const key = url.pathname === '/emergency' ? '/emergency.html' : url.pathname;
   const navigate = request.mode === 'navigate';
@@ -225,6 +304,7 @@ self.addEventListener('fetch', (event) => {
     const revision = removalRevision;
     const store = async (response) => {
       const copy = await stamped(response);
+      if (disabled) return;
       if (key !== '/api/listings') return cache.put(key, copy);
       return updateDirectory(async () => {
         // A request started before a 404 cannot clear that removal.
@@ -240,8 +320,10 @@ self.addEventListener('fetch', (event) => {
     // A confirmed removal invalidates a saved asset. If a navigation
     // already fell back during the stall, replace that view as well.
     const missing = async (late) => {
+      if (disabled) return;
       if (isListing) await invalidateListing(cache, key.slice('/listing/'.length));
       else await cache.delete(key);
+      if (disabled) return;
       if (late && navigate && event.resultingClientId) {
         const client = await self.clients.get(event.resultingClientId);
         if (client && client.url === request.url) await client.navigate(client.url);
@@ -302,7 +384,7 @@ self.addEventListener('fetch', (event) => {
           if (paused(res)) return goPaused();
           if (res.status === 404) return missing(true);
           if (disabled || !res.ok || isListing) return;
-          return readGuarded(res, 60000).done.then((all) => save(res, all));
+          return readGuarded(res, BG_READ_MAX_MS).done.then((all) => save(res, all));
         }).catch(() => {}));
       }
       return disabled ? Response.error() : fromSaved(saved, key, cache);

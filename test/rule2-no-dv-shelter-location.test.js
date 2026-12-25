@@ -1,7 +1,7 @@
 // Rule 2: never store a domestic violence shelter's location. A DV program
 // may keep only an office address, and only when the owner confirms it.
 
-import { validateListing } from '../src/validate.js';
+import { validateListing, decodeURIComponentSafe, dvSourceAllowed, hasResidualEncoding, MAP_HOSTS, STREET_WORDS } from '../src/validate.js';
 import { env } from 'cloudflare:test';
 import { legacyNeutralId } from '../src/lib/neutral-id.js';
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -136,9 +136,54 @@ describe('Rule 2: no domestic violence shelter locations', () => {
 
   it('allows DV wording about home addresses that gives no location', async () => {
     const res = await call('/api/admin/listings', {
-      method: 'POST', as: await token(), body: dv({ description: 'Your home address is kept private through the Address Confidentiality Program. If your home is not safe, the location is confidential. 24 hour court advocacy. Help for 2 family court hearings. Serves 3 counties along route 9.' }),
+      method: 'POST', as: await token(), body: dv({ description: 'Your home address is kept private through the Address Confidentiality Program. If your home is not safe, the location is confidential. 24 hour court advocacy. Help for 2 family court hearings. Serves 3 counties along route 9. 12-step recovery support. 12-step Support Circle. 24 hour support circle.' }),
     });
     expect(res.status).toBe(201);
+  });
+
+  it('catches expanded street abbreviations, capitalized suffixes, and alpha/hyphen house numbers', () => {
+    const lists = { categories: ['Housing and Shelter'], plans: [] };
+    for (const addr of [
+      '12A oak pkwy', '12-14 maple cir', '5 pine ter', '8 valley trl', '3 town sq',
+      '90 old tpke', '45 river parkway', '77 north turnpike',
+      '12A Oak Circle', '12-14 Maple Terrace', '5 Pine Trail',
+      '8 Valley Square', '90 River Bypass', '44 Old Pike',
+    ]) {
+      const { errors } = validateListing(dv({ private_notes: `Office note: ${addr}` }), lists);
+      expect(errors.private_notes, addr).toBeTruthy();
+    }
+    expect(STREET_WORDS.test('help 12a oak circle')).toBe(true);
+    expect(STREET_WORDS.test('12 14 maple terrace')).toBe(true);
+    expect(MAP_HOSTS.test('maps.google.com')).toBe(true);
+  });
+
+  it('rejects credentialed website as own host, blocks residual encoding with 422, and drops only the bad source on public read', async () => {
+    expect(decodeURIComponentSafe('bad%ff%E0%A4%A')).toBe('bad%ff%E0%A4%A');
+    expect(hasResidualEncoding('https://example.org/a%2525252520b')).toBe(true);
+    expect(hasResidualEncoding('https://example.org/%25252531')).toBe(true);
+    expect(hasResidualEncoding('https://example.org/a%20b')).toBe(false);
+    expect(hasResidualEncoding('https://example.org/%ff')).toBe(false);
+    expect(dvSourceAllowed({ url: 'https://example.org/help', label: 'Help' }, 'https://user:pass@example.org')).toBe(false);
+    expect(dvSourceAllowed({ url: 'https://example.org/a%2525252520b', label: 'Help' }, 'https://example.org')).toBe(false);
+    expect(dvSourceAllowed({ url: 'https://example.org/help', label: 'Help %25252531' }, 'https://example.org')).toBe(false);
+
+    const lists = { categories: ['Housing and Shelter'], plans: [] };
+    expect(validateListing(dv({
+      phone: '(518) 555-0120',
+      website: 'https://example.org',
+      sources: [{ url: 'https://example.org/a%2525252520b', label: 'Bad', seen: '2026-10-11' }],
+    }), lists).errors.sources).toBeTruthy();
+    expect(validateListing(dv({ description: 'Encoded %25252531' }), lists).errors.description).toBeTruthy();
+
+    await env.DB.prepare('UPDATE listings SET sources = ? WHERE id = ?').bind(JSON.stringify([
+      { url: 'https://example.org/a%2525252520b', label: 'Bad', seen: '2026-10-11' },
+      { url: 'https://example.org/valid', label: 'Good', seen: '2026-10-11' },
+    ]), 'sample-food-pantry').run();
+    const res = await call('/api/listings', { sitePublic: true });
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    const pantry = data.listings.find((l) => l.id === 'sample-food-pantry');
+    expect(pantry.sources).toEqual([{ url: 'https://example.org/valid', label: 'Good', seen: '2026-10-11' }]);
   });
 
   it('still allows ordinary wording like "emergency shelter" and a hotline number', async () => {

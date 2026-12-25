@@ -5,8 +5,8 @@
 import { DV_CATEGORY } from './category-registry.js';
 export { DV_CATEGORY };
 
-// Names written into code. Front-end copies: public/js/directory.js (DV,
-// CARE_COMPARE, the "Or try a category" list, UNSPECIFIED_PLAN),
+// Names written into code. Front-end copies: public/js/directory/format.js (DV,
+// CARE_COMPARE, FALLBACK_SUGGESTIONS, UNSPECIFIED_PLAN),
 // and public/js/search.js (DV).
 export const CODE_CATEGORIES = [
   DV_CATEGORY,

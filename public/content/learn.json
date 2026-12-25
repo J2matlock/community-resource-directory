@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18",
+ "updated": "2026-12-25",
  "sections": [
   {
    "id": "getting-started",
@@ -438,8 +438,8 @@
      "a": [
       "A 2025 federal law (H.R. 1) is changing some Medicaid rules in New York.",
       "Starting October 1, 2026, some immigrants (such as refugees, asylees, parolees, and survivors of domestic violence or trafficking) may move from Medicaid to the Essential Plan. New York says their benefits will not change. Coverage for children and pregnant people is not changing.",
-      "Starting January 1, 2027, some adults ages 19 to 64 will need to show they work, go to school, are in job training, or volunteer. They can meet the rule by earning at least $580 a month, doing 80 hours a month of these activities, or a mix of both. Many people are excused, including people who are pregnant or recently gave birth, people with a disability or a health condition that makes it hard to work, people with Medicare, American Indians and Alaska Natives, and parents or caregivers of a child under 14 or of a person with a disability.",
-      "Starting January 1, 2027, some adults will need to renew Medicaid every 6 months. For applications made on or after that date, coverage for past bills depends on your eligibility group. Medicaid can cover up to 1 month before the month you apply if you qualify through the adult expansion group, or up to 2 months for most other groups. You must have qualified when you got the care. Apply as soon as you can and ask which group applies to you.",
+      "Starting January 1, 2027, some adults ages 19 to 64 will need to show they work, go to school, are in job training, or volunteer. They can meet the rule by earning at least $580 a month, doing 80 hours a month of these activities, or a mix of both. Many people are excused, including people who are pregnant or recently gave birth, people with a disability or a health condition that makes it hard to work, people with Medicare, American Indians and Alaska Natives, and parents or caregivers of a child under 14 or of a person with a disability. From January 1 through June 30, 2027, New York may ask about these rules, but your coverage will not be cut if you do not meet them. The rules apply in full for new applications starting July 1, 2027, and for renewals starting September 1, 2027.",
+      "Starting in 2027, most adults ages 19 to 64 who are not excused will need to renew Medicaid every 6 months instead of once a year. This mainly affects people who sign up through NY State of Health, plus a small number who get Medicaid through county DSS. If you apply before January 1, 2027, or renew before March 1, 2027, you get 12 months first before moving to 6-month renewals. For applications made on or after January 1, 2027, coverage for past bills depends on your eligibility group. Medicaid can cover up to 1 month before the month you apply if you qualify through the adult expansion group, or up to 2 months for most other groups. You must have qualified when you got the care. Apply as soon as you can and ask which group applies to you.",
       "What to do now: make sure NY State of Health or your county Department of Social Services has your current address, phone and email, and open every notice you get. Details may change as the state writes its rules."
      ],
      "keywords": "H.R.1, One Big Beautiful Bill, work requirements, Medicaid work rules, 80 hours, renewal, recertification, 6 month renewal, retroactive coverage, immigrants, Medicaid changes",
@@ -475,7 +475,7 @@
       "Legal Help"
      ],
      "review": {
-      "as_of": "2026-12-18",
+      "as_of": "2026-12-25",
       "granularity": "batch"
      },
      "related_answers": [
@@ -900,7 +900,7 @@
      "id": "medicaid-renewal",
      "q": "How do I keep my Medicaid? What happens at renewal?",
      "a": [
-      "Medicaid does not continue forever on its own. You must renew it (also called recertifying) to keep it. Most people renew once a year. Starting in 2027, most adults ages 19 to 64 will renew every 6 months instead. Children, people with disabilities, and American Indian and Alaska Native adults will still renew once a year. If you apply before January 1, 2027, or renew before March 1, 2027, you get 12 months first (see the question on Medicaid changes).",
+      "Medicaid does not continue forever on its own. You must renew it (also called recertifying) to keep it. Most people renew once a year. Starting in 2027, most adults ages 19 to 64 who are not excused will renew every 6 months instead (mainly people who get Medicaid through NY State of Health, plus a small number through county DSS). Children, pregnant or recently postpartum people, adults 65 and older, people with disabilities, people with Medicare, and American Indian and Alaska Native adults still renew once a year. If you apply before January 1, 2027, or renew before March 1, 2027, you get 12 months first (see the question on Medicaid changes).",
       "If you signed up through NY State of Health, the state first tries to renew you on its own, using information it already has. You may not need to do anything. If it needs more, it will send you a notice asking you to log in to your NY State of Health account and send information. To find your renewal date, log in at nystateofhealth.ny.gov and click the \"Plans\" tab.",
       "If your Medicaid is handled by your county Department of Social Services (DSS), for example if you get SSI, are on spend-down, or get long-term care at home, your county handles your renewal. Watch your mail, send back the renewal form by the date on it, and call your county DSS with questions. The office that handles your case can change, for example when you turn 65 or get Medicare, so read each letter to see who to answer.",
       "Open every letter, text and email from NY State of Health, your county or your health plan, and answer by the date it gives. The state sends a warning at least 15 days before coverage ends. Keep your address, phone and email up to date so notices reach you.",
@@ -1248,7 +1248,7 @@
        "url": "https://www.kff.org/racial-equity-and-health-policy/state-health-coverage-for-immigrants-and-implications-for-health-coverage-and-care/"
       },
       {
-       "label": "NY Department of State: Office for New Americans hotline flyer (updated March 2026)",
+       "label": "NY Department of State: Office for New Americans hotline flyer (updated March 2026; posted Nov. 2026)",
        "url": "https://dos.ny.gov/system/files/documents/2026/11/2026-03-10-ona-immigrant-assistance-flyer-en-english.pdf"
       }
      ],
@@ -1299,7 +1299,7 @@
        "url": "https://www.cliniclegal.org/resources/ground-inadmissibility-and-deportability/public-charge/new-public-charge-rule-file"
       },
       {
-       "label": "NY Department of State: Office for New Americans hotline flyer (updated March 2026)",
+       "label": "NY Department of State: Office for New Americans hotline flyer (updated March 2026; posted Nov. 2026)",
        "url": "https://dos.ny.gov/system/files/documents/2026/11/2026-03-10-ona-immigrant-assistance-flyer-en-english.pdf"
       }
      ],
@@ -2453,7 +2453,7 @@
       "SSI has a resource limit: $2,000 for one person or $3,000 for a couple. Resources are things like cash, bank accounts, stocks and savings bonds. If what you own is over the limit at the start of a month, you get no SSI for that month.",
       "Many things do not count: your home, household goods, one car used for transportation, burial spaces, up to $1,500 each in burial funds for you and your spouse, and life insurance with a total face value of $1,500 or less. Back payments from SSI or Social Security do not count for 9 months. Tax refunds, including the EITC, do not count for 12 months.",
       "An ABLE account lets some people with disabilities save up to $100,000 without it counting for SSI. See \"What is an ABLE account?\" for who qualifies.",
-      "Trusts: a supplemental (special) needs trust for a disabled person under 65, or a pooled trust run by a nonprofit, generally does not count for SSI or Medicaid if it is set up correctly. Special rules can apply to people 65 and older. When the person dies, money left in the trust may have to pay Medicaid back. Money the trust pays to you directly counts as income. For SSI, trust payments for rent or housing can lower your check (by up to $351.33 a month in 2026), but payments for things like phone bills or medical care do not.",
+      "Trusts: a supplemental (special) needs trust for a disabled person under 65, or a pooled trust run by a nonprofit, generally does not count for SSI or Medicaid if it is set up correctly. Special rules can apply to people 65 and older. When the person dies, money left in the trust may have to pay Medicaid back. Money the trust pays to you directly counts as income. For SSI, trust payments for rent or housing can lower your check (by up to $351.33 a month in 2026, rising to $363 in January 2027), but payments for things like phone bills or medical care do not.",
       "Pooled trusts and spend-down: in New York, a person who is certified disabled, at any age, can put their extra (excess) income into a pooled trust each month. Medicaid then does not count that income, which can end the monthly spend-down. The trust pays the person's bills, such as rent and utilities, from that money. Give your county DSS a copy of the trust and a written statement of how much you will deposit each month. Rules differ for some married people in long-term care plans. Talk to a lawyer before setting up any trust; a free legal aid office can help with your situation."
      ],
      "keywords": "SSI resource limit $2000 asset limit savings save money too much money bank account what counts excluded resources ABLE supplemental needs trust special needs trust SNT pooled trust pooled income trust spend down excess income surplus income Medicaid",
@@ -2477,6 +2477,10 @@
       {
        "label": "NY Department of Health: Explanation of the Effect of Trusts on Medicaid Eligibility (OHIP-0119, rev. Feb 2020)",
        "url": "https://www.health.ny.gov/health_care/medicaid/publications/docs/gis/20ma03_att_1.pdf"
+      },
+      {
+       "label": "Social Security POMS SI 00835.901: Values for In-Kind Support and Maintenance (CY 2026 and CY 2027, rev. Dec. 9, 2026)",
+       "url": "https://secure.ssa.gov/poms.nsf/lnx/0500835901"
       }
      ],
      "review": {
@@ -2949,7 +2953,7 @@
        "url": "https://otda.ny.gov/programs/heap/"
       },
       {
-       "label": "NY.gov: Apply for Heating Assistance (HEAP)",
+       "label": "NY.gov: Apply for Heating Assistance (HEAP) (2026–2027 dates, checked Dec. 25, 2026)",
        "url": "https://www.ny.gov/services/apply-heating-assistance-heap"
       },
       {
@@ -2967,10 +2971,6 @@
       {
        "label": "myBenefits.ny.gov (apply online for SNAP, HEAP and more)",
        "url": "https://mybenefits.ny.gov/"
-      },
-      {
-       "label": "Madison County • State Emergency HEAP opening date",
-       "url": "https://www.madisoncounty.ny.gov/292/HEAP-Emergency-Benefit"
       }
      ],
      "related_categories": [
@@ -3443,7 +3443,7 @@
        "url": "https://hcr.ny.gov/hcv"
       },
       {
-       "label": "NYS Homes and Community Renewal: Section 8 Waiting List FAQs (PDF, updated Nov 2025)",
+       "label": "NYS Homes and Community Renewal: Section 8 Waiting List FAQs (PDF, updated Nov. 28, 2025; posted Apr. 2026)",
        "url": "https://hcr.ny.gov/system/files/documents/2026/04/section-8-portal-faq-2026-4_26.pdf"
       },
       {
@@ -5939,12 +5939,8 @@
        "url": "https://events.trainingspace.ny.gov/heap/materials/2026/rest-of-state/forms/HEAP%20Desk%20Guide%20(LDSS-5005).pdf"
       },
       {
-       "label": "NY.gov: Apply for Heating Assistance (HEAP)",
+       "label": "NY.gov: Apply for Heating Assistance (HEAP) (2026–2027 dates, checked Dec. 25, 2026)",
        "url": "https://www.ny.gov/services/apply-heating-assistance-heap"
-      },
-      {
-       "label": "Madison County • State Emergency HEAP opening date",
-       "url": "https://www.madisoncounty.ny.gov/292/HEAP-Emergency-Benefit"
       },
       {
        "label": "NY State Senate: Social Services Law section 133 (temporary preinvestigation grant)",

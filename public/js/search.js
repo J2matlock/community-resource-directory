@@ -129,14 +129,14 @@
     dict = dict || {};
     region = region || {};
     var townCounty = region.towns || {};
-    var filler = {};
+    var filler = Object.create(null);
     (dict.filler || []).forEach(function (w) { words(w).forEach(function (x) { filler[x] = true; }); });
     // Everyday words that are not typos of a listed word ("mediation" is not "medication").
-    var notTypo = {};
+    var notTypo = Object.create(null);
     (dict.not_typos || []).forEach(function (w) { words(w).forEach(function (x) { notTypo[x] = true; }); });
     // Generic words ("apply", "benefits", "office"): searched only when nothing
     // else is; otherwise they just nudge listings that have them in the name.
-    var weak = {};
+    var weak = Object.create(null);
     (dict.weak_words || []).forEach(function (w) { words(w).forEach(function (x) { weak[x] = true; }); });
     var specialistPhrases = (dict.specialist_words || []).map(norm).filter(Boolean);
     var costPhrases = (dict.cost_words || []).map(norm).filter(Boolean)
@@ -188,7 +188,7 @@
     });
     var planPhrases = planNames.concat(['fidelis care', 'fidelis', 'mvp health care', 'mvp', 'cdphp', 'united healthcare', 'unitedhealthcare', 'straight medicaid'])
       .sort(function (a, b) { return b.length - a.length; });
-    var vocabulary = {};
+    var vocabulary = Object.create(null);
     var index = listings.map(function (l) {
       var all = [];
       var fields = Object.keys(FIELD_WEIGHTS).map(function (f) {
@@ -198,7 +198,7 @@
       });
       all.forEach(function (w) { vocabulary[w] = true; });
       // Offices in a town outside the three counties come after local ones on ties.
-      var away = Boolean(l.town) && Object.keys(townCounty).length > 0 && !townCounty[l.town];
+      var away = Boolean(l.town) && Object.keys(townCounty).length > 0 && !Object.prototype.hasOwnProperty.call(townCounty, l.town);
       // Specialists (by name or search words) come after general help on ties.
       var own = ' ' + words(l.name).concat(words((l.tags || []).join(' '))).join(' ') + ' ';
       var specialty = specialistPhrases.filter(function (p) { return own.indexOf(' ' + p + ' ') !== -1; });
@@ -241,12 +241,12 @@
     // A plural of a word from the everyday-words list counts as that word, so
     // "urgent cares" is understood like "urgent care", and a singular counts
     // as the listed plural ("food stamp" is "food stamps").
-    var dictWord = {};
+    var dictWord = Object.create(null);
     candidates.forEach(function (c) { c.tokens.forEach(function (w) { dictWord[w] = true; }); });
     costPhrases.forEach(function (p) { p.split(' ').forEach(function (w) { dictWord[w] = true; }); });
     // Words of safety entries (abuse, crisis) are never the result of a guess:
     // a typo must not switch on, or off, the safety handling.
-    var safetyWord = {};
+    var safetyWord = Object.create(null);
     candidates.forEach(function (c) { if (c.entry.safety || c.entry.urgent) c.tokens.forEach(function (w) { safetyWord[w] = true; }); });
     var dictList = Object.keys(dictWord).filter(function (w) { return w.length >= 5 && !safetyWord[w]; });
     var vocabList = Object.keys(vocabulary);
@@ -353,7 +353,7 @@
     function placeScore(entry, place) {
       var l = entry.listing;
       var serves = l.serves_counties || [];
-      if (place.town ? l.town === place.town : townCounty[l.town] === place.county) return 2;
+      if (place.town ? l.town === place.town : Object.prototype.hasOwnProperty.call(townCounty, l.town) && townCounty[l.town] === place.county) return 2;
       if (serves.indexOf(place.county) !== -1) return 1;
       return serves.indexOf('Regional') !== -1 ? 0.5 : 0;
     }

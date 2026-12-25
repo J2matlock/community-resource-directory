@@ -1,6 +1,7 @@
 import {
   el, api, toast, show, pageHead, setNav, formatDateTime, formatDate, telHref, badges,
-  COSTS, STATUSES, textField, selectField, checkGroup, showProblems, beginView, viewGen, planOptions,
+  COSTS, STATUSES, textField, selectField, checkGroup, showProblems, beginView, viewGen,
+  planOptions, classify422, nextDraftLock, isDraftLockCleared,
 } from './ui.js';
 import { reportLabel, dispositionSelect } from './reports.js';
 import { answerFields } from './review.js';
@@ -12,7 +13,7 @@ const outcomes = {
 
 // Preserve queue priority between offices. A program may connect two groups
 // through its organization and its shared switchboard.
-function groupOffices(rows) {
+export function groupOffices(rows) {
   const unique = new Map(rows.map((l) => [l.id, l]));
   const offices = new Map();
   const keys = new Map();
@@ -41,6 +42,29 @@ function groupOffices(rows) {
     groups.push([...group]);
   }
   return groups;
+}
+
+// Recompute office groups when returning to skipped listings so the "1 of N"
+// office counter only reflects programs still in the skipped queue.
+export function recomputeSkippedGroups(groups, skipped) {
+  const skippedSet = new Set(skipped);
+  const nextGroups = [];
+  const seen = new Set();
+  for (const g of Array.isArray(groups) ? groups : []) {
+    if (!Array.isArray(g)) continue;
+    const kept = g.filter((id) => skippedSet.has(id) && !seen.has(id));
+    if (kept.length) {
+      for (const id of kept) seen.add(id);
+      nextGroups.push(kept);
+    }
+  }
+  for (const id of skipped) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      nextGroups.push([id]);
+    }
+  }
+  return nextGroups;
 }
 
 // Store only IDs and unsaved input in this tab. An uncertain POST keeps
@@ -83,13 +107,13 @@ export function recentEvents(rows = [], inSession = false) {
     callback ? el('p', { class: 'callout' }, `Callback on ${formatDate(callback.callback_on)}`, callback.note ? ` · ${callback.note}` : '') : null,
     rows.length ? el('details', { open: !inSession }, el('summary', {}, `Saved events (${rows.length})`),
       el('ul', {}, rows.map((event) => el('li', {},
-        [formatDateTime(event.created_at), event.method.replaceAll('_', ' '),
-          event.outcome === 'online_checked' ? 'Checked online' : outcomes[event.outcome],
+        [formatDateTime(event.created_at), event.method ? event.method.replaceAll('_', ' ') : '',
+          event.outcome === 'online_checked' ? 'Checked online' : (Object.hasOwn(outcomes, event.outcome) ? outcomes[event.outcome] : event.outcome),
           formatDate(event.callback_on), event.note, event.actor].filter(Boolean).join(' · ')))))
       : el('p', { class: 'hint' }, 'No verification events yet.'));
 }
 
-const backLink = () => el('a', { href: '#/recheck' }, 'Back to re-checks');
+const backLink = () => el('p', { class: 'back-link' }, el('a', { href: '#/recheck' }, 'Back to re-checks'));
 
 // The router already began a view. Advancing or retrying starts a new one.
 export async function viewCalls(plans, gen = beginView()) {
@@ -100,7 +124,9 @@ export async function viewCalls(plans, gen = beginView()) {
   const { queue, index, skipped, groups, drafts } = active;
   if (index === queue.length) {
     const again = skipped.length ? el('button', { type: 'button', onclick: () => {
-      active.queue = skipped;
+      const nextGroups = recomputeSkippedGroups(active.groups, skipped);
+      active.groups = nextGroups;
+      active.queue = nextGroups.flat();
       active.index = 0;
       active.skipped = [];
       persist();
@@ -125,17 +151,22 @@ export async function viewCalls(plans, gen = beginView()) {
   try {
     const detail = await api(path + '?limit=1');
     if (gen !== viewGen || !loading.isConnected || location.hash !== '#/calls') return;
-    const group = groups.find((ids) => ids.includes(id));
+    const group = (Array.isArray(groups) ? groups.find((ids) => Array.isArray(ids) && ids.includes(id)) : null) || [id];
     const l = detail.listing;
     const href = telHref(l.phone);
     const form = callForm(detail, plans, drafts, path, advance);
+    const metaText = [l.organization, l.town, l.category].filter(Boolean).join(' · ');
+    const badgeNodes = badges(l).filter(Boolean);
     show(pageHead('Call session', backLink()),
       el('div', { class: 'call-progress' },
         el('strong', {}, `${index + 1} of ${queue.length}`),
         el('progress', { max: queue.length, value: index + 1, 'aria-label': 'Call session position' }),
         group.length > 1 ? `Same organization or phone · ${group.indexOf(id) + 1} of ${group.length} programs` : null),
       el('div', { class: 'call-head' },
-        el('div', {}, el('h2', {}, l.name), [l.organization, l.town, l.category].filter(Boolean).join(' · '), badges(l)),
+        el('div', {},
+          el('h2', {}, l.name),
+          metaText ? el('p', { class: 'meta-line' }, metaText) : null,
+          badgeNodes.length ? el('p', { class: 'edit-badges' }, badgeNodes) : null),
         href ? el('a', { class: 'button call-phone', href }, `Call ${l.phone}`) : l.phone || 'No phone listed'),
       l.address ? el('p', {}, l.address) : null,
       el('p', { class: 'meta-line' }, [
@@ -146,9 +177,11 @@ export async function viewCalls(plans, gen = beginView()) {
     form.closest('main').scrollIntoView({ block: 'start' });
   } catch (err) {
     if (gen !== viewGen) return;
-    if (loading.isConnected) loading.replaceWith(el('div', { role: 'alert' }, el('p', {}, err.message),
-      el('button', { type: 'button', onclick: () => viewCalls(plans) }, 'Retry loading'),
-      el('button', { type: 'button', class: 'secondary', onclick: () => advance(true) }, 'Skip')));
+    if (loading.isConnected) {
+      loading.replaceWith(el('div', { role: 'alert' }, el('p', {}, err.message),
+        el('button', { type: 'button', onclick: () => viewCalls(plans) }, 'Retry loading'),
+        el('button', { type: 'button', class: 'secondary', onclick: () => advance(true) }, 'Skip')));
+    }
   }
 }
 
@@ -169,12 +202,12 @@ function callForm({ listing: l, open_reports: reports, review_items: items }, pl
     textField('medicaid_notes', 'Insurance notes', 'text', '', l.medicaid_notes),
     textField('website', 'Website', 'url', '', l.website),
     textField('private_notes', 'Private listing notes', 'textarea', 'Never enter client information or shelter locations.', l.private_notes, { rows: 2 }));
-  const controls = [...edits.querySelectorAll('[data-field]')].map(wrap => {
+  const controls = [...edits.querySelectorAll('[data-field]')].map((wrap) => {
     const key = wrap.dataset.field;
     const inputs = [...wrap.querySelectorAll('input, select, textarea')];
-    const read = () => Array.isArray(l[key])
-      ? inputs.filter(input => input.checked).map(input => input.value)
-      : inputs[0].value;
+    const read = () => (Array.isArray(l[key])
+      ? inputs.filter((input) => input.checked).map((input) => input.value)
+      : inputs[0].value);
     const baseline = read();
     if (saved && Object.hasOwn(saved.changes, key)) {
       const value = saved.changes[key];
@@ -184,6 +217,11 @@ function callForm({ listing: l, open_reports: reports, review_items: items }, pl
     }
     return { key, read, baseline };
   });
+  function readControlValues() {
+    const values = {};
+    for (const { key, read } of controls) values[key] = read();
+    return values;
+  }
   function changes() {
     const result = {};
     for (const { key, read, baseline } of controls) {
@@ -208,8 +246,8 @@ function callForm({ listing: l, open_reports: reports, review_items: items }, pl
   });
   const reviewArea = questions.map(({ item, box }) => el('fieldset', {},
     el('legend', {}, item.title), item.detail ? el('p', { class: 'review-detail' }, item.detail) : null, box));
-  const note = el('textarea', { id: 'call-note', maxlength: 500, rows: 3, value: saved?.note });
-  const date = el('input', { type: 'date', name: 'callback_on', value: draft?.date });
+  const note = el('textarea', { id: 'call-note', maxlength: 500, rows: 3, value: saved?.note ?? '' });
+  const date = el('input', { type: 'date', name: 'callback_on', value: draft?.date ?? '' });
   const retire = el('input', { type: 'checkbox', name: 'confirm_retire', checked: draft?.pending && saved.confirm_retire });
   const callback = el('label', {}, 'Callback date', date);
   const closed = el('div', { class: 'checks' }, el('label', {}, retire, 'I confirm this program is closed. Retire this listing and hide it from the public site.'));
@@ -231,7 +269,12 @@ function callForm({ listing: l, open_reports: reports, review_items: items }, pl
     persist();
     viewCalls(plans);
   } }, 'Discard draft');
-  const status = el('div', { role: 'status', tabindex: '-1' });
+
+  // Keep conflict comparisons and transient/memory-only notes in separate slots
+  // so keep() never wipes the conflict comparison list.
+  const statusCompare = el('div');
+  const statusNote = el('div');
+  const status = el('div', { role: 'status', tabindex: '-1' }, statusCompare, statusNote);
   const form = el('form', { class: 'call-form', autocomplete: 'off' }, status, discard, panel,
     el('div', { class: 'actions-bar' }, el('div', { class: 'actions-inner' }, save, skip,
       el('span', { class: 'actions-note' }, 'Ctrl + Enter to save · Return to skipped listings at the end'))));
@@ -258,8 +301,8 @@ function callForm({ listing: l, open_reports: reports, review_items: items }, pl
       confirm_retire: outcome === 'closed' && retire.checked,
       resolve_report_ids: boxes.filter((b) => b.checked).map((b) => Number(b.value)),
       report_disposition: disposition.value || 'unconfirmed',
-      review_answers: [...missing, ...questions.flatMap(({ item, read }) => {
-        const answer = read();
+      review_answers: [...missing, ...questions.flatMap(({ item, read: readAnswer }) => {
+        const answer = readAnswer();
         return answer.status === item.status && answer.note === item.owner_note ? [] : [answer];
       })],
     };
@@ -267,13 +310,49 @@ function callForm({ listing: l, open_reports: reports, review_items: items }, pl
 
   let pending = draft?.pending ? saved : null;
   let busy = false;
-  let rejected = draft?.rejected || false;
+  let draftLock = draft?.lock || (draft?.rejected ? { kind: 'safety', fields: [], snapshot: {} } : null);
+  let rejected = Boolean(draftLock);
+  let endSessionBtn = null;
+
+  function endStuckSession() {
+    if (busy) return;
+    if (!confirm('A previous save attempt may have already gone through on the server. Discarding this pending call will clear all unsaved call drafts and end this call session. Continue?')) {
+      return;
+    }
+    session = null;
+    persist();
+    form.removeAttribute('data-unsaved');
+    toast('Call session ended. Check this listing to see whether the last save went through.', { long: true });
+    location.hash = '#/recheck';
+  }
+
+  function renderPendingNotice(message) {
+    endSessionBtn = el('button', { type: 'button', class: 'danger', disabled: busy, onclick: endStuckSession }, 'Discard & end session');
+    statusNote.replaceChildren(
+      el('p', { class: 'inline-warn' }, message),
+      el('p', {}, endSessionBtn),
+    );
+  }
+
   function keep() {
-    drafts[l.id] = { payload: pending || read(), date: date.value, disposition: disposition.value, pending: !!pending, rejected };
+    drafts[l.id] = {
+      payload: pending || read(),
+      date: date.value,
+      disposition: disposition.value,
+      pending: !!pending,
+      rejected,
+      lock: draftLock,
+    };
     discard.hidden = !!pending;
-    if (!persist() || rejected) {
+    const savedToStorage = persist();
+    if (!savedToStorage || rejected) {
       form.setAttribute('data-unsaved', '');
-      status.textContent = 'Draft held in memory only. Keep this page open.';
+      if (!pending) {
+        statusNote.replaceChildren(el('p', { class: 'inline-warn' }, 'Draft held in memory only. Keep this page open.'));
+      }
+    } else if (!pending) {
+      form.removeAttribute('data-unsaved');
+      statusNote.replaceChildren();
     }
   }
   function lock() {
@@ -281,30 +360,36 @@ function callForm({ listing: l, open_reports: reports, review_items: items }, pl
     discard.hidden = !drafts[l.id] || !!pending;
     skip.disabled = busy;
     save.disabled = busy;
+    if (endSessionBtn) endSessionBtn.disabled = busy;
     save.textContent = busy ? 'Saving…' : pending ? 'Retry Save & Next' : 'Save & Next';
   }
 
   update();
   lock();
   if (pending) {
-    status.append(el('p', { class: 'inline-warn' }, 'Save unconfirmed. Retry the same call before making further edits.'));
+    renderPendingNotice('Save unconfirmed. Retry the same call before making further edits.');
   } else if (saved) {
     const changed = l.version !== saved.expected_version || saved.review_answers.some((a) =>
       !items.some((i) => i.id === a.id && i.version === a.expected_version));
     if (changed) {
-      const display = val => (Array.isArray(val) ? val.join(', ') : val) || '(empty)';
+      const displayVal = (val) => (Array.isArray(val) ? val.join(', ') : val) || '(empty)';
       const comparisons = Object.keys(saved.changes).map((key) =>
-        el('li', {}, `${key.replaceAll('_', ' ')} · ${display(l[key])}`));
+        el('li', {}, `${key.replaceAll('_', ' ')} · ${displayVal(l[key])}`));
       for (const answer of saved.review_answers) {
         const item = items.find((i) => i.id === answer.id);
-        if (item && item.version !== answer.expected_version) comparisons.push(el('li', {},
-          `${item.title} · ${item.status} · ${item.owner_note}`));
+        if (item && item.version !== answer.expected_version) {
+          comparisons.push(el('li', {}, `${item.title} · ${item.status} · ${item.owner_note}`));
+        }
       }
-      if (comparisons.length) status.append(el('strong', {}, 'Latest saved values'), el('ul', {}, comparisons));
+      if (comparisons.length) statusCompare.append(el('strong', {}, 'Latest saved values'), el('ul', {}, comparisons));
     }
-    status.append(el('p', { class: 'callout' }, changed
+    statusCompare.append(el('p', { class: 'callout' }, changed
       ? 'The listing or questions changed. Your draft is back. Check each field and answer before saving.'
       : 'Your call draft is back. Check your answers before saving.'));
+    if (rejected) {
+      form.setAttribute('data-unsaved', '');
+      statusNote.replaceChildren(el('p', { class: 'inline-warn' }, 'Draft held in memory only. Keep this page open.'));
+    }
     if (missing.length) {
       const acknowledge = el('input', { type: 'checkbox', required: true, onchange: () => {
         missing = acknowledge.checked ? [] : unavailable;
@@ -313,13 +398,14 @@ function callForm({ listing: l, open_reports: reports, review_items: items }, pl
       panel.prepend(el('div', { class: 'callout' },
         el('p', {}, 'These questions are no longer open. Copy any needed answers into your call note.'),
         missing.map((a) => el('p', {}, `#${a.id} · ${a.status} · ${a.note}`)),
-        el('label', {}, acknowledge, 'I have kept what I need. Omit these answers.')));
+        el('div', { class: 'checks' }, el('label', {}, acknowledge, 'I have kept what I need. Omit these answers.'))));
     }
   }
 
   async function submit(confirmWarnings = false) {
     const gen = viewGen;
     if (busy || (!pending && !form.reportValidity())) return;
+    const submittedControls = readControlValues();
     if (!pending) {
       const payload = read();
       if (payload.outcome === 'confirmed' && Object.keys(payload.changes).length) {
@@ -343,36 +429,50 @@ function callForm({ listing: l, open_reports: reports, review_items: items }, pl
       form.removeAttribute('aria-busy');
       if (err.status >= 400 && err.status < 500 && err.status !== 401 && err.status !== 403 && err.status !== 408) {
         pending = null;
-        if (err.status === 422 && (!err.data?.warnings?.length || Object.keys(err.data.errors || {}).length)) {
-          rejected = true;
+        if (classify422(err).kind !== 'none') {
+          draftLock = nextDraftLock(draftLock, err, submittedControls);
+          rejected = Boolean(draftLock);
         }
         keep();
         lock();
         showProblems(form, err.data || { error: err.message }, () => submit(true));
-        if (err.status === 409) form.querySelector('.summary').append(
-          el('button', { type: 'button', onclick: () => viewCalls(plans) }, 'Reload latest and keep draft'));
+        if (err.status === 409) {
+          form.querySelector('.summary')?.append(
+            el('button', { type: 'button', onclick: () => viewCalls(plans) }, 'Reload latest and keep draft'));
+        }
       } else {
         lock();
-        status.replaceChildren(el('p', { class: 'inline-warn' }, `${err.message} Retry to confirm the same save. Your notes are preserved.`));
+        renderPendingNotice(`${err.message} Retry to confirm the same save. Your notes are preserved.`);
         status.focus();
       }
       return;
     }
+    draftLock = null;
+    rejected = false;
     delete drafts[l.id];
     persist();
+    form.removeAttribute('data-unsaved');
     form.removeAttribute('aria-busy');
     if (!form.isConnected || location.hash !== '#/calls') return;
     toast(`${l.name} · Call saved`);
     advance(false);
   }
 
-  form.addEventListener('input', () => {
-    if (busy || pending) return;
+  function handleFormEdit() {
     update();
+    if (busy || pending) return;
     form.querySelector('.summary.warn')?.remove();
+    // Never unlock Rule 1/2 safety rejections on input; structural field-level
+    // 422s unlock only once every flagged field changes from its rejected value.
+    if (draftLock && isDraftLockCleared(draftLock, readControlValues())) {
+      draftLock = null;
+      rejected = false;
+    }
     keep();
-  });
-  form.addEventListener('change', update);
+  }
+
+  form.addEventListener('input', handleFormEdit);
+  form.addEventListener('change', handleFormEdit);
   form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
   form.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); }

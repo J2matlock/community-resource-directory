@@ -49,7 +49,9 @@ describe('Barrier reports', () => {
   });
 
   it('quietly drops robots that fill in the trap field, and refuses a failed human check', async () => {
-    expect((await report({ nickname: 'bot' })).res.status).toBe(200);
+    const trap = await report({ nickname: 'bot' });
+    expect(trap.res.status).toBe(201);
+    expect(await trap.res.json()).toEqual({ ok: true });
     expect((await report({ turnstile_token: 'fail-token' })).res.status).toBe(403);
     expect(await countRows('barrier_reports')).toBe(0);
   });

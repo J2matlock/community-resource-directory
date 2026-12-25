@@ -13,8 +13,15 @@ describe('Rule 1: no client information', () => {
 
   const examples = {
     'a Social Security number': { private_notes: 'Client SSN 123-45-6789' },
+    'a space-separated Social Security number': { private_notes: 'Client SSN 123 45 6789' },
     'a date of birth': { private_notes: 'DOB: 4/12/1961' },
+    'a DOB phrased with "is"': { private_notes: 'DOB is 4/12/1961' },
+    'a D.O.B. phrased with "was"': { private_notes: 'D.O.B. was 1980-05-01' },
     'a written-out date of birth': { description: 'date of birth 1961-04-12' },
+    'a "born on" numeric date': { private_notes: 'Client born on 4/12/1961' },
+    'a "born on" ISO date': { private_notes: 'Client born on 1961-04-12' },
+    'a "born on" month-name date': { private_notes: 'Client born on April 12, 1961' },
+    'a "born on" abbreviated month date': { description: 'born on Jan. 5' },
     'a medical record number': { private_notes: 'MRN 00123456' },
     'a Medicaid ID': { private_notes: 'Medicaid AB12345C' },
   };
@@ -36,9 +43,11 @@ describe('Rule 1: no client information', () => {
     expect(res.status).toBe(422);
   });
 
-  it('allows fill-in-the-blank templates like [XX/XX/XXXX]', () => {
+  it('allows fill-in-the-blank templates like [XX/XX/XXXX] and non-date "born on" prose', () => {
     const { errors } = validateListing(validListing({
-      private_notes: 'Script: Last four of his social is [XXXX], date of birth [XX/XX/XXXX].',
+      private_notes: 'Script: Last four of his social is [XXXX], date of birth [XX/XX/XXXX], DOB [XX/XX/XXXX].',
+      eligibility: 'For adults born on or before 1960.',
+      description: 'Reference code 123\n45\n6789 split across lines.',
     }), lists);
     expect(errors).toEqual({});
   });

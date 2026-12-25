@@ -43,7 +43,7 @@ window.SADKNeutralId = function (id) {
       };
     }
   } catch (err) { /* storage may be disabled */ }
-  if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost')) return;
+  if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) return;
   function registerOffline() {
     setTimeout(function () {
       if (window.sadkOfflineDisabled) return;

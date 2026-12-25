@@ -20,13 +20,14 @@ export async function handleListingReport(request, env, url) {
   const { value, errors } = validateListingReport(input);
   if (!value) return json({ error: 'Could not send that report.', errors }, 422);
   const db = env.DB;
-  // Only public, active listings take reports. Anything else gets the same
-  // "thanks" so the reply never reveals whether a hidden listing exists.
-  const listing = await resolvePublicTarget(db, value.listing_id);
-  if (!listing) return json({ ok: true }, 200);
   if (!(await takeHourlySlot(db, 'report_rate', hashes, PER_SENDER_PER_HOUR, ALL_PER_HOUR))) {
     return json({ error: 'We\'ve had a lot of reports in the last hour. Please try again later.' }, 429);
   }
+  // Only public, active listings take reports. Anything else gets the same
+  // "thanks" (and uses the same hourly slot) so the reply never reveals
+  // whether a hidden listing exists.
+  const listing = await resolvePublicTarget(db, value.listing_id);
+  if (!listing) return json({ ok: true }, 201);
   // At most a few per listing per hour, so one listing can't be flooded. Extra
   // reports get the same thanks but aren't stored.
   const hourAgo = new Date(Date.now() - 3600_000).toISOString();

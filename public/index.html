@@ -11,7 +11,7 @@
   <script defer src="/js/nav.js"></script>
   <script defer src="/js/safety.js"></script>
   <script defer src="/js/search.js"></script>
-  <script defer src="/js/directory.js"></script>
+  <script type="module" src="/js/directory.js"></script>
 </head>
 <body data-site-name="Southern ADK Help" data-domain="southernadkhelp.org" data-fallback="call 211 or search 211neny.org">
   <a class="skip-link" id="skip-main" href="#q">Skip to search</a>
@@ -65,11 +65,12 @@
           <label for="q">Search for help</label>
           <div class="search-row">
             <input id="q" type="search" autocomplete="off" spellcheck="false" maxlength="400"
-                   placeholder="Try: food, dentist, rent" aria-describedby="search-hint">
+                   placeholder="Food, rent, care" aria-describedby="search-hint">
             <button type="submit">Search</button>
           </div>
           <p id="search-hint" class="hint">Search names, services and towns. Small typos are OK.</p>
         </form>
+        <div id="search-alert" class="search-note search-alert" role="alert"></div>
         <div id="search-note" class="search-note" aria-live="polite" hidden></div>
         <section id="local-events" aria-labelledby="events-title" hidden></section>
       </div>
@@ -155,7 +156,7 @@
     <p id="list-live" class="visually-hidden" aria-live="polite"></p>
 
     <aside class="fallback" aria-label="More help">
-      <p><strong>Can't find it?</strong> <span data-region="fallbackLinks">Call <a href="tel:211">211</a> or search <a href="https://www.211neny.org/">211neny.org</a></span>.</p>
+      <p><strong>Can't find it?</strong> <span data-region="fallbackLinks">Call <a href="tel:211">211</a> or search <a href="https://www.211neny.org/" rel="noopener noreferrer">211neny.org</a></span>.</p>
     </aside>
 
     <p id="handout-live" class="visually-hidden" aria-live="polite"></p>
@@ -182,6 +183,7 @@
       </div>
       <p class="hint">Discreet shows contact numbers without names or links. Turn off browser headers and footers when printing for privacy.</p>
       <p id="review-live" role="status" aria-live="polite"></p>
+      <div id="review-copy-fallback" class="copy-fallback"></div>
       <div id="preview" class="handout"></div>
       <div class="review-actions">
         <button type="button" id="handout-print">Print handout</button>

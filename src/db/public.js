@@ -2,9 +2,9 @@
 // Internal and retired listings in SQL. Never add private_notes, visibility
 // or retired to this file, and never filter private data in the browser.
 
-import { COUNTIES, AGE_GROUPS, COSTS, PUBLIC_FIELDS, JSON_COLUMNS, classifySensitiveListing, isHttpUrl } from '../lib/listing-rules.js';
+import { COUNTIES, AGE_GROUPS, COSTS, PUBLIC_FIELDS, JSON_COLUMNS, EMAIL_PATTERN, classifySensitiveListing, isHttpUrl } from '../lib/listing-rules.js';
 import { legacyNeutralId } from '../lib/neutral-id.js';
-import { cleanSources, decodeURIComponentSafe, safeEventContent, unsafeStoredText } from '../validate.js';
+import { cleanSources, dvSourceAllowed, safeEventContent } from '../validate.js';
 import { REGION } from '../region.js';
 
 const PUBLIC_COLUMNS = [...PUBLIC_FIELDS];
@@ -70,39 +70,20 @@ function publicIdentity(row) {
   return { id: is_sensitive ? public_id : row.id, is_sensitive, public_id };
 }
 
-const MAP_HOSTS = /(^|\.)(maps\.google\.[a-z.]+|google\.[a-z.]+|goo\.gl|g\.co|maps\.app\.goo\.gl|openstreetmap\.org|waze\.com|bing\.com|mapquest\.com|apple\.com|here\.com)$/i;
-const STREET_WORDS = /\b\d{1,5}\s+([a-z]+\s+){1,3}(st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|boulevard|way|pl|place|ct|court|hwy|route|rte)\b/i;
-
-function hostOf(url) {
-  try {
-    return isHttpUrl(url) ? new URL(url).hostname.replace(/^www\./, '').toLowerCase() : '';
-  } catch {
-    return '';
-  }
-}
-
-function isAllowedSensitiveSource(source, website) {
-  const h = hostOf(source.url);
-  const own = hostOf(website);
-  const ownSite = Boolean(own && (h === own || h.endsWith(`.${own}`)));
-  const gov = /(\.gov|\.ny\.us)$/.test(h);
-  if (!ownSite && !gov) return false;
-  if (MAP_HOSTS.test(h) || /[?&]q=/i.test(decodeURIComponentSafe(source.url))) return false;
-  const text = `${source.label} ${decodeURIComponentSafe(source.url).replace(/[-_+/?&=.#]+/g, ' ')}`;
-  return !unsafeStoredText(`${source.label} ${source.url}`, { dv: true }) && !STREET_WORDS.test(text);
-}
-
 function parsePublicRow(row) {
   const identity = publicIdentity(row);
   const out = {};
   for (const col of PUBLIC_COLUMNS) {
     if (col === 'website' && !isHttpUrl(row.website)) {
       out.website = '';
+    } else if (col === 'email') {
+      const raw = typeof row.email === 'string' ? row.email.trim() : '';
+      out.email = raw && EMAIL_PATTERN.test(raw) ? raw : '';
     } else if (col === 'sources') {
       // Clean separately so a malformed element cannot hide valid sources.
       out.sources = parseList(row.sources)
-        .flatMap((source) => cleanSources([source], { dv: identity.is_sensitive, website: row.website }))
-        .filter((source) => !identity.is_sensitive || isAllowedSensitiveSource(source, row.website))
+        .flatMap((source) => cleanSources([source], {}))
+        .filter((source) => !identity.is_sensitive || dvSourceAllowed(source, row.website))
         .slice(0, 3);
     } else if (JSON_COLUMNS.includes(col)) {
       out[col] = parseList(row[col]).filter((item) => typeof item === 'string');

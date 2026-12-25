@@ -25,9 +25,11 @@ const destination = resolve(values.out ?? positionals[0] ?? '../resource-directo
 // connector must not become public just because of where it was saved.
 const under = (dir, files) => files.trim().split(/\s+/).map(name => dir + '/' + name);
 const templates = ['README.md', 'LICENSE', 'SETUP.md', 'OPERATIONS.md', 'SECURITY.md', 'CONTRIBUTING.md', 'wrangler.jsonc'];
+const EXTRA_TEMPLATES = { 'open-source/ci.yml': '.github/workflows/ci.yml' };
 const COPY = [
   'package.json', 'package-lock.json', 'vitest.config.js', '.gitignore',
   ...templates.map(name => 'open-source/' + name),
+  ...Object.keys(EXTRA_TEMPLATES),
   ...under('migrations', `
     0001_initial.sql 0002_request_rate.sql 0003_barrier_reports.sql 0004_help_suggestions.sql
     0005_site_notice.sql 0006_checked_online.sql 0007_sources.sql 0008_review_items.sql
@@ -40,7 +42,8 @@ const COPY = [
   ...under('public/admin', `
     admin.css admin.js index.html`),
   ...under('public/admin/modules', `
-    automation.js calls.js health.js reports.js review.js ui.js`),
+    automation.js barriers.js calls.js drafts.js editor.js health.js history.js listings.js lists.js
+    notice.js recheck.js reports.js requests.js review.js state.js ui.js`),
   ...under('public/content', `
     facts.json help.json learn.json needs.json words.json`),
   ...under('public/css', `
@@ -50,6 +53,8 @@ const COPY = [
   ...under('public/js', `
     directory.js flyer.js help.js learn.js nav.js needs.js paused.js qr.js request.js safety.js
     search.js turnstile.js`),
+  ...under('public/js/directory', `
+    cards.js dom.js events.js format.js handout.js search-ui.js url-state.js`),
   ...under('scripts', `
     add-live.mjs apply-region.mjs backup-to-sql.mjs backup.mjs content-check.mjs facts-api-check.mjs
     init-region.mjs link-check.mjs live-check.mjs local-db-drift.mjs mco-evidence-lib.mjs
@@ -76,9 +81,10 @@ const COPY = [
   ...under('src/routes', `
     admin-api.js barriers.js error-pages.js listing-reports.js pages.js paused.js provider-form.js`),
   ...under('test-node', `
-    backup-restore-roundtrip.test.mjs content-integrity.test.mjs fictional-region.test.mjs
-    migration-upgrade.test.mjs monitor-upgrade.test.mjs monitor.test.mjs open-data-apis.test.mjs
-    publish-public.test.mjs refresh-workflow.test.mjs scripts-integration.test.mjs`),
+    admin-modules.test.mjs backup-restore-roundtrip.test.mjs content-integrity.test.mjs
+    directory-modules.test.mjs fictional-region.test.mjs migration-upgrade.test.mjs
+    monitor-upgrade.test.mjs monitor.test.mjs open-data-apis.test.mjs publish-public.test.mjs
+    refresh-workflow.test.mjs scripts-integration.test.mjs`),
   ...under('test', `
     admin-saves.test.js automation.test.js backup.test.js barriers.test.js error-pages.test.js
     helpers.js listing-reports.test.js listings-cache.test.js mco-evidence-lib.test.js
@@ -88,11 +94,15 @@ const COPY = [
     rule4-private-data-never-public.test.js rule5-untrusted-input.test.js search.test.js setup.js
     shared-rules.test.js sources.test.js suggestions.test.js verification-events.test.js`),
   ...under('test/e2e', `
-    smoke.mjs`),
+    admin-workflows.mjs dv-safety.mjs helpers.mjs mobile-a11y.mjs public-core.mjs
+    service-worker.mjs smoke.mjs`),
   ...under('test/fixtures', `
     sample-listings.js`),
 ];
-const FROM_TEMPLATE = Object.fromEntries(templates.map(name => ['open-source/' + name, name]));
+const FROM_TEMPLATE = {
+  ...Object.fromEntries(templates.map(name => ['open-source/' + name, name])),
+  ...EXTRA_TEMPLATES,
+};
 
 const marker = '.public-export-marker';
 const source = realpathSync('.');
@@ -173,6 +183,7 @@ function build(target) {
 export const INTERNAL_TERMS = [];
 `);
   const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  pkg.name = 'community-resource-directory';
   // Keep public scripts aligned with the source package.
   for (const [name, command] of Object.entries(pkg.scripts)) {
     const file = command.match(/^node (scripts\/[^ ]+)/)?.[1];
@@ -183,6 +194,8 @@ export const INTERNAL_TERMS = [];
   // npm deprecation messages can include an individual maintainer's email.
   // Retain the warning and every dependency version and integrity hash.
   const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+  lock.name = 'community-resource-directory';
+  if (lock.packages?.['']) lock.packages[''].name = 'community-resource-directory';
   for (const dep of Object.values(lock.packages)) {
     if (dep.deprecated?.includes('@')) dep.deprecated = dep.deprecated.replace(/[\w.+-]+@[\w.-]+/g, '[contact removed]');
   }
@@ -220,6 +233,7 @@ const q =`).replace(/const kind = real .+;/, "const kind = 'practice listings';"
       if (lstatSync(p).isDirectory()) { walk(p); continue; }
       const rel = p.slice(target.length + 1);
       if (/(^|\/)(data|backups|\.claude|\.env[^/]*|\.dev\.vars[^/]*)(\/|$)|LIVE-REMEDIATION-PLAYBOOK\.md/.test(rel)) problems.push(`${rel}: private folder or file`);
+      if (/\.(png|jpe?g|gif|webp|ico|woff2?|xlsx|zip|pdf)$/i.test(rel)) continue;
       const text = readFileSync(p, 'utf8');
       for (const s of secrets) if (text.toLowerCase().includes(s.toLowerCase())) problems.push(`${rel}: contains a private setting or secret`);
       for (const re of BANNED) if (re.test(text)) problems.push(`${rel}: contains private terminology`);

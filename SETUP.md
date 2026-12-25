@@ -19,6 +19,16 @@ npm run init-region -- --config community.json --out-dir ../practice
 npm run validate-region -- --file ../practice/src/region.js
 ```
 
+### Sample ZIP codes and optional connector settings
+
+`npm run init-region` does **not** write a `zips` map into `src/region.js`. If you plan to run `npm run facts:check` (for USAC Lifeline sample ZIP checks) or the `npi` discovery connector outside New York, add one representative 5-digit ZIP code per county by hand inside `REGION`:
+
+```js
+zips: { "12345": "CountyName" },
+```
+
+Use your exact county names from `counties` as the values. For HRSA shortage-area checks outside New York, you can also add a `countyFips` object mapping each county name to its 5-digit county FIPS code.
+
 In your working site, run the following after every settings change.
 
 ```sh
@@ -28,9 +38,11 @@ npm run validate-region
 
 Open the home page, emergency page, printed flyer, and pause screen. Compare tap targets and printed digits. The validator checks format and page agreement. Only a person can confirm service area, opening hours and accuracy.
 
-## 3. Replace the example content
+## 3. Replace the example content and review connector defaults
 
-Review every page, sharing image, icon, mail link, privacy statement, help topic, safety note, donation link and source in `public/content/`. Replace state-specific eligibility, benefits, numbers, insurance descriptions and search terms. Check browser labels and local examples in tests too. Some tests and connectors cover the original jurisdiction. Adapt those expectations to verified local facts while retaining the privacy assertions. Run `npm run check` and resolve failures. Keep all real listings out of Git.
+Review every page, sharing image, icon, mail link, privacy statement, help topic, safety note, donation link and source in `public/content/` (`facts.json`, `help.json`, `learn.json`, `needs.json`, `words.json`). Replace state-specific eligibility, benefits, numbers, insurance descriptions and search terms. The interface uses zero-build vanilla JavaScript modules in `public/js/directory/` and `public/admin/modules/`, so edits take effect without a build step.
+
+Check browser labels and local examples in tests too. Several bundled open-data connectors (`nys_socrata`, `oasas`, `hrsa`, `npi`, `cms`, `hud`) and `facts:check` default to `NY` / US federal datasets when `stateCode` is omitted or set to `NY`. The New York-specific connectors (`nys_socrata` and `oasas`) return empty outside `NY`. Outside New York, set `stateCode` in `src/region.js`, add `zips` (and optionally `countyFips`), and replace the sample feed URLs in `scripts/monitor/connectors/local-feeds.mjs` before enabling local discovery feeds. Adapt jurisdiction-specific test expectations to verified local facts while keeping all privacy assertions intact. Run `npm run check` and resolve failures. Keep all real listings out of Git.
 
 ## 4. Connect the hosting account
 
@@ -41,7 +53,7 @@ Review every page, sharing image, icon, mail link, privacy statement, help topic
 
 ## 5. Build the database and make a private first deployment
 
-Confirm the account, empty database and domain again. The following [migrations](https://developers.cloudflare.com/d1/reference/migrations/) create the tables on Cloudflare. Leave `SITE_PUBLIC` set to `"false"`. Static files can be served independently of the Worker, so keep the whole-host Access rule in place.
+Confirm the account, empty database and domain again. The project includes **15 numbered SQL [migrations](https://developers.cloudflare.com/d1/reference/migrations/) (`0001`–`0015`)** under `migrations/`: core tables and safety integrity (`0001`–`0012`), verification events, report dispositions, review history and daily barrier totals (`0013`), structured access fields, field protections, local events and tiered-autonomy monitoring tables (`0014`), and stable category slugs with behavior flags (`0015`). Leave `SITE_PUBLIC` set to `"false"`. Static files can be served independently of the Worker, so keep the whole-host Access rule in place.
 
 ```sh
 npx wrangler d1 migrations apply DB --remote
@@ -56,8 +68,12 @@ Enter each value only at its prompt. Use the Access email, verified backup inbox
 
 Sign in at `/admin/`. Add categories and plans first, then verified listings. Check the public preview, a private entry, a correction and the Pause switch. Confirm the owner inbox receives notifications.
 
-## 6. Launch and verify
+## 6. Continuous checks (CI)
 
-Set `SITE_PUBLIC` to `"true"`, run the checks, then `npm run deploy`. Narrow the Access application to `/admin`, `/admin/*`, `/api/admin` and `/api/admin/*`. Confirm both paths use the expected audience. In a signed-out browser check the home page and both emergency paths. Admin pages and API data must still be denied. Run `npm run live-check -- https://your-domain.org --launched` with your hostname. Review any failure before announcing the site. The example probe expects 988 on public pages.
+If you host your repository on GitHub, the included workflow at `.github/workflows/ci.yml` runs automatically on pushes to `main` and pull requests. It installs dependencies with `npm ci` and runs `npm run check` (region validation, Worker tests, Node tests, content checks and privacy checks) using Node.js 22, pinned action versions, `permissions: { contents: read }`, and zero secrets or deployment steps.
+
+## 7. Launch and verify
+
+Set `SITE_PUBLIC` to `"true"`, run `npm run check`, then `npm run deploy`. Narrow the Access application to `/admin`, `/admin/*`, `/api/admin` and `/api/admin/*`. Confirm both paths use the expected audience. In a signed-out browser check the home page and both emergency paths. Admin pages and API data must still be denied. Run `npm run live-check -- https://your-domain.org --launched` with your hostname. Review any failure before announcing the site. The example probe expects 988 on public pages.
 
 Schedule your first [backup and review](OPERATIONS.md).

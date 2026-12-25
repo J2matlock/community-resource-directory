@@ -35,7 +35,7 @@ export function renderPage(before, name, r, admin = false, applying = false) {
   const area = esc(new Intl.ListFormat('en-GB').format(r.counties) + ' ' + areaLabel(r));
   const { phone, url, label } = r.fallback24h;
   const fallbackText = esc(`call ${phone} or search ${label}`);
-  const fallbackLinks = `Call <a href="tel:${esc(phone)}">${esc(phone)}</a> or search <a href="${esc(url)}">${esc(label)}</a>`;
+  const fallbackLinks = `Call <a href="tel:${esc(phone)}">${esc(phone)}</a> or search <a href="${esc(url)}" rel="noopener noreferrer">${esc(label)}</a>`;
   const values = {
     siteName: site, tagline: esc(r.tagline), fallbackText, fallbackLinks, countyNames,
     mobileCrisis: `<a href="${esc(r.mobileCrisis.href)}">Call ${esc(r.mobileCrisis.number)}</a>`,

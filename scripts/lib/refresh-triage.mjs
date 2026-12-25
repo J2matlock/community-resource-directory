@@ -13,6 +13,7 @@ import { legacyNeutralId } from '../../src/lib/neutral-id.js';
 import { isDvListing, isRealDate, REPORT_REASONS, unsafeStoredText } from '../../src/validate.js';
 import { normalizeName } from '../monitor/dedup-and-score.mjs';
 import { buildSiblingGraph, loadOwnerProtections, openSnapshot, sqliteAsD1 } from './refresh-snapshot.mjs';
+import { activeCalendarTriggers } from '../content-check.mjs';
 
 export const TRIAGE_MODES = ['due', 'urgent', 'answers', 'category', 'page', 'full'];
 export const TRIAGE_PAGES = ['learn', 'needs', 'help', 'words', 'facts'];
@@ -44,9 +45,9 @@ const SEASONAL_WINDOWS = [
   {
     id: 'jan_1_cliff',
     start: '12-15',
-    end: '01-15',
+    end: '01-31',
     label: 'Jan 1 cliff (SSI/SSDI COLA & SGA, Medicare Part B/Extra Help, Emergency HEAP, NY min wage)',
-    triggers: ['jan-1', 'jan-4-2027'],
+    triggers: ['jan-1', 'jan-4-2027', 'nov-heap'],
     categories: ['Rent, Utility and Emergency Help', 'Senior Centers and Social', 'Social Services', 'Disability Services'],
     pages: ['facts', 'learn', 'words'],
   },
@@ -55,13 +56,13 @@ const SEASONAL_WINDOWS = [
     start: '01-15',
     end: '03-31',
     label: 'FPL / NY DOH Medicaid GIS updates, VITA free tax prep, and Mar 31 2027 NYS 1115 Waiver check',
-    triggers: ['feb-gis'],
+    triggers: ['feb-gis', 'nov-heap'],
     categories: ['Social Services', 'Navigation and Advocacy', 'Senior Centers and Social'],
     pages: ['facts', 'learn', 'needs'],
   },
   {
     id: 'spring_transitions',
-    start: '04-15',
+    start: '04-01',
     end: '06-30',
     label: 'Spring transitions (HEFPA Apr 15 end, VITA/Code Blue close, CCAP, FMNP/SNAP markets, SUN Meals)',
     triggers: ['nov-heap'],
@@ -79,7 +80,7 @@ const SEASONAL_WINDOWS = [
   },
   {
     id: 'fall_cliff',
-    start: '10-01',
+    start: '09-15',
     end: '11-15',
     label: 'Fall cliff & winter prep (Oct 1 SNAP/VA COLA, Medicare Open Enrollment/HIICAP, Nov 1 HEFPA/Code Blue, Regular HEAP, Clean Slate)',
     triggers: ['oct-1', 'nov-heap'],
@@ -108,6 +109,7 @@ function normalizeUrl(url) {
 
 export function activeSeasonalWindows(asOf) {
   const mmdd = asOf.slice(5);
+  const liveTriggers = new Set(activeCalendarTriggers(asOf));
   return SEASONAL_WINDOWS.filter((w) => inMonthDayWindow(mmdd, w.start, w.end)).map((w) => {
     const milestones = [];
     if (w.id === 'fpl_gis_waiver' && asOf.slice(0, 4) === '2027') {
@@ -119,7 +121,7 @@ export function activeSeasonalWindows(asOf) {
     if (w.id === 'fall_cliff' && asOf.slice(0, 4) === '2027') {
       milestones.push('2027-11-16 NY Clean Slate Act record-sealing deadline milestone');
     }
-    return { ...w, milestones };
+    return { ...w, triggers: w.triggers.filter((t) => liveTriggers.has(t)), milestones };
   });
 }
 
@@ -289,7 +291,7 @@ function checkContentFiles(publicRoot, asOf, days, activeWindows, activePublicId
     return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null;
   };
   const soonCutoff = addDays(asOf, days);
-  const activeTriggers = new Set(activeWindows.flatMap((w) => w.triggers));
+  const activeTriggers = new Set(activeCalendarTriggers(asOf));
   const referencedUrls = new Set();
 
   // facts.json

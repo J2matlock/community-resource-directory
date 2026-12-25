@@ -68,8 +68,22 @@ describe('One-tap listing reports', () => {
 
   it('takes nothing for hidden or retired listings, without saying so', async () => {
     const res = await report({ listing_id: 'sample-retired-shelter' });
-    expect(res.status).toBe(200);
-    expect((await report({ listing_id: 'no-such-listing' })).status).toBe(200);
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ ok: true });
+    const missing = await report({ listing_id: 'no-such-listing' });
+    expect(missing.status).toBe(201);
+    expect(await missing.json()).toEqual({ ok: true });
+    expect(await countRows('listing_reports')).toBe(0);
+  });
+
+  it('consumes rate-limit slots for missing, hidden and retired listings so status cannot be probed', async () => {
+    const ip = '203.0.113.61';
+    for (const listing_id of ['no-such-a', 'sample-retired-shelter', 'sample-internal-contacts', 'no-such-b', 'no-such-c']) {
+      const res = await report({ listing_id }, { ip });
+      expect(res.status, listing_id).toBe(201);
+      expect(await res.json()).toEqual({ ok: true });
+    }
+    expect((await report({ listing_id: 'sample-food-pantry' }, { ip })).status).toBe(429);
     expect(await countRows('listing_reports')).toBe(0);
   });
 

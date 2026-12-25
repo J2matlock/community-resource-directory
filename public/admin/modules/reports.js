@@ -1,4 +1,4 @@
-import { el, api, runAction, formatDateTime } from './ui.js';
+import { el, api, runAction, formatDateTime, viewGen } from './ui.js';
 
 const reasons = {
   phone: "The phone number didn't work",
@@ -20,12 +20,15 @@ const dispositions = {
 };
 
 export function reportSummary(counts) {
-  return Object.entries(reasons).filter(([key]) => counts[key])
+  if (!counts || typeof counts !== 'object') return '';
+  return Object.entries(reasons)
+    .filter(([key]) => Object.hasOwn(counts, key) && counts[key])
     .map(([key, label]) => `${label} (${counts[key]})`).join(', ');
 }
 
 export function reportLabel(report) {
-  return `#${report.id} · ${reasons[report.reason] || report.reason} · ${formatDateTime(report.created_at)}`;
+  const reason = Object.hasOwn(reasons, report.reason) ? reasons[report.reason] : report.reason;
+  return `#${report.id} · ${reason} · ${formatDateTime(report.created_at)}`;
 }
 
 export function dispositionSelect(label) {
@@ -35,6 +38,7 @@ export function dispositionSelect(label) {
 }
 
 export function reportControl(report) {
+  const gen = viewGen;
   const select = dispositionSelect(`Disposition for report #${report.id}`);
   const row = el('li', { class: 'attention-item' }, el('strong', {}, reportLabel(report)),
     el('div', { class: 'row report-actions' }, select,
@@ -44,11 +48,15 @@ export function reportControl(report) {
           const disposition = select.value;
           select.disabled = true;
           try {
-            await api(`/reports/${report.id}/disposition`, { method: 'POST', body: { disposition } });
-            const saved = el('p', { role: 'status', tabindex: '-1' }, `Report #${report.id} resolved · ${dispositions[disposition]}`);
+            await api(`/reports/${encodeURIComponent(report.id)}/disposition`, { method: 'POST', body: { disposition } });
+            if (gen !== viewGen || !row.isConnected) return;
+            const label = Object.hasOwn(dispositions, disposition) ? dispositions[disposition] : disposition;
+            const saved = el('p', { role: 'status', tabindex: '-1' }, `Report #${report.id} resolved · ${label}`);
             row.replaceChildren(saved);
             saved.focus({ preventScroll: true });
-          } finally { select.disabled = false; }
+          } finally {
+            if (gen === viewGen && select.isConnected) select.disabled = false;
+          }
         });
       } }, 'Resolve', el('span', { class: 'visually-hidden' }, ` report #${report.id}`))));
   return row;

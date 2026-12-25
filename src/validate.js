@@ -37,9 +37,11 @@ export function isRealDate(s) {
 }
 
 // Rule 1: things that are real client details, not templates.
+const MONTHS = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 const CLIENT_INFO = [
-  { re: /\b\d{3}-\d{2}-\d{4}\b/, what: 'a Social Security number' },
-  { re: /\b(DOB|D\.O\.B\.?|date of birth)\s*[:\-]?\s*\d/i, what: 'a date of birth' },
+  { re: /\b\d{3}[ -]\d{2}[ -]\d{4}\b/, what: 'a Social Security number' },
+  { re: /\b(DOB|D\.O\.B\.?|date of birth)\s*(?:is|was|[:\-])?\s*\d/i, what: 'a date of birth' },
+  { re: new RegExp(`\\bborn\\s+on\\s+(?:\\d{1,4}[\\/\\-]\\d{1,2}[\\/\\-]\\d{1,4}|${MONTHS}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b)`, 'i'), what: 'a date of birth' },
   { re: /\b(MRN|medical record (no|number|#))\s*[:#]?\s*\d/i, what: 'a medical record number' },
   { re: /\b[A-Z]{2}\d{5}[A-Z]\b/i, what: 'a Medicaid ID number' },
 ];
@@ -49,17 +51,18 @@ const DIRECTIONS = /\b(?:turn\s+(?:left|right)|in\s+the\s+[\w -]{1,40}\s+neighbo
 const SHELTER_IN = /\b(?:shelter|safe[- ]?(?:house|home)|refuge)\b[^.\n]{0,40}\b(?:in|at|by|outside|downtown|within)\s+\S/i;
 // Wording that gives where a shelter or safe house is.
 const SHELTER_LOCATION = /\b(shelter|safe ?house|safehouse|safe ?home)\b[^.\n]{0,40}(\b(located|location|address|is at|is on|on [A-Z0-9]|at \d)|\b\d{1,5}\s+[A-Z])/i;
-const STREET_ADDRESS = /\b\d{1,5}\s+([A-Z][a-z]+\s+){1,3}(St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Way|Pl|Place|Ct|Court|Hwy|Route|Rte)\b/;
+const STREET_ADDRESS = /\b\d{1,5}[A-Za-z]?(?:-\d{1,5}[A-Za-z]?)?\s+([A-Z][a-z]+\s+){1,3}(St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Way|Pl|Place|Ct|Court|Hwy|Route|Rte|Pkwy|Parkway|Turnpike|Tpke|Cir|Circle|Ter|Terrace|Trl|Trail|Sq|Square|Bypass|Pike)\b/;
 // Also wording that places a home ("the house is located on Ridge Rd", but not
 // "keep your home address private") and a
 // street address typed in any case ("22 maple ave"), for domestic violence text.
 const HOME_LOCATION = /\b(house|home|residence|apartment)\b[^.\n]{0,30}\b(is|are) located\b/i;
-// Lowercase street addresses; "court", "way", "place" and "route" are left out
-// here, since "1 family court" or "3 counties along route 9" are ordinary wording.
-const STREET_ANY_CASE = /\b\d{1,5}\s+([a-z]+\s+){1,3}(st|street|ave|avenue|rd|road|drive|ln|lane|blvd|boulevard|hwy)\b/i;
+// Lowercase street addresses; ambiguous English words ("court", "way", "place",
+// "route", "circle", "terrace", "trail", "square", "bypass", "pike") stay
+// capitalized-only in STREET_ADDRESS above.
+const STREET_ANY_CASE = /\b\d{1,5}[a-z]?(?:-\d{1,5}[a-z]?)?\s+([a-z]+\s+){1,3}(st|street|ave|avenue|rd|road|drive|ln|lane|blvd|boulevard|hwy|pkwy|parkway|turnpike|tpke|cir|ter|trl|sq)\b/i;
 // Route addresses in any case ("1092 state route 9", "55 county rte 4"): a house
 // number, then route and a route number. "3 counties along route 9" has no route right after the number.
-const ROUTE_ANY_CASE = /\b\d{1,5}\s+((state|county|us|[a-z]{2}|old)\s+)?(route|rte)\s+\d+/i;
+const ROUTE_ANY_CASE = /\b\d{1,5}[a-z]?(?:-\d{1,5}[a-z]?)?\s+((state|county|us|[a-z]{2}|old)\s+)?(route|rte)\s+\d+/i;
 function shelterLocation(text) {
   const line = text.replace(/\s+/g, ' ');
   return /\b(?:shelter|safe[- ]?(?:house|home)|refuge)\s*[:–—-]\s*\S/i.test(line) ||
@@ -102,6 +105,7 @@ function cleanList(v, allowed, field, errors, { max = 30, itemMax = 60 } = {}) {
 }
 
 export function decodeURIComponentSafe(s) {
+  s = String(s ?? '');
   for (let i = 0; i < 3 && s.includes('%'); i++) {
     const decoded = s.replace(/(?:%[\da-f]{2})+/gi, (part) => {
       try { return decodeURIComponent(part); } catch { return part; }
@@ -112,14 +116,25 @@ export function decodeURIComponentSafe(s) {
   return s;
 }
 
+export function hasResidualEncoding(s) {
+  const input = String(s ?? '');
+  if (!input.includes('%')) return false;
+  const decoded = decodeURIComponentSafe(input);
+  if (/%(?:25)+[\da-f]{2}/i.test(decoded)) return true;
+  if (!/%[\da-f]{2}/i.test(decoded)) return false;
+  return decoded.replace(/(?:%[\da-f]{2})+/gi, (part) => {
+    try { return decodeURIComponent(part); } catch { return part; }
+  }) !== decoded;
+}
+
 // A web address read as words: "/shelter/12-elm-street" -> "shelter 12 elm street".
 function urlAsText(url) {
   return decodeURIComponentSafe(String(url || '')).replace(/[-_+/?&=.#]+/g, ' ');
 }
 
-const MAP_HOSTS = /(^|\.)(maps\.google\.[a-z.]+|google\.[a-z.]+|goo\.gl|g\.co|maps\.app\.goo\.gl|openstreetmap\.org|waze\.com|bing\.com|mapquest\.com|apple\.com|here\.com)$/i;
-const STREET_WORDS = /\b\d{1,5}\s+([a-z]+\s+){1,3}(st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|boulevard|way|pl|place|ct|court|hwy|route|rte)\b/i;
-const ORDINAL_ADDRESS = /\b\d{1,5}\s+(?:[a-z]+\s+)?\d+(?:st|nd|rd|th)\s+(?:st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|boulevard|way|pl|place|ct|court|hwy|route|rte)\b/i;
+export const MAP_HOSTS = /(^|\.)(maps\.google\.[a-z.]+|google\.[a-z.]+|goo\.gl|g\.co|maps\.app\.goo\.gl|openstreetmap\.org|waze\.com|bing\.com|mapquest\.com|apple\.com|here\.com)$/i;
+export const STREET_WORDS = /\b\d{1,5}[a-z]?(?:-\d{1,5}[a-z]?)?\s+([a-z]+\s+){1,3}(st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|boulevard|way|pl|place|ct|court|hwy|route|rte|pkwy|parkway|turnpike|tpke|cir|circle|ter|terrace|trl|trail|sq|square|bypass|pike)\b/i;
+const ORDINAL_ADDRESS = /\b\d{1,5}[a-z]?(?:-\d{1,5}[a-z]?)?\s+(?:[a-z]+\s+)?\d+(?:st|nd|rd|th)\s+(?:st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|boulevard|way|pl|place|ct|court|hwy|route|rte|pkwy|parkway|turnpike|tpke|cir|circle|ter|terrace|trl|trail|sq|square|bypass|pike)\b/i;
 const COORDS = /[+-]?\d{1,3}\.\d+(?:\s*[,;]\s*|\s+)[+-]?\d{1,3}\.\d+|[?&](?:ll|mlat|mlon|lat|lon|lng)=/i;
 const MAP_LINK = /\b(?:maps\.(?:google|apple)|maps\.app\.goo\.gl|goo\.gl\/maps|openstreetmap\.org|waze\.com|google\.[a-z.]+\/maps)\b|\/maps?\b/i;
 
@@ -128,15 +143,21 @@ function mapLocation(text) {
 }
 
 function hostOf(url) {
-  try { return new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; }
+  try {
+    return isHttpUrl(url) ? new URL(url).hostname.replace(/^www\./, '').toLowerCase() : '';
+  } catch {
+    return '';
+  }
 }
 
 // Rule 2 for sources: a DV program's sources may only be its own website or a
 // government site, and never point to or name a place.
-function dvSourceAllowed(s, website) {
+export function dvSourceAllowed(s, website) {
+  if (!s || typeof s.url !== 'string' || typeof s.label !== 'string') return false;
+  if (hasResidualEncoding(s.url) || hasResidualEncoding(s.label)) return false;
   const h = hostOf(s.url);
   const own = hostOf(website);
-  const ownSite = own && (h === own || h.endsWith(`.${own}`));
+  const ownSite = Boolean(own && (h === own || h.endsWith(`.${own}`)));
   const gov = /(\.gov|\.ny\.us)$/.test(h);
   if (!ownSite && !gov) return false;
   if (MAP_HOSTS.test(h) || /[?&]q=/i.test(decodeURIComponentSafe(s.url))) return false;
@@ -163,7 +184,7 @@ export function cleanSources(raw, errors, today = new Date().toISOString().slice
     if (!parsed || parsed.protocol !== 'https:' || parsed.username || parsed.password) {
       errors.sources = `"${url || label}" needs a full web address starting with https://`; return [];
     }
-    if (unsafeStoredText(decodeURIComponentSafe(u))) { errors.sources = 'Do not include private details in links.'; return []; }
+    if (hasResidualEncoding(u) || hasResidualEncoding(label) || unsafeStoredText(u)) { errors.sources = 'Do not include private details in links.'; return []; }
     if (seen && (!isRealDate(seen) || seen > today)) { errors.sources = 'Use a date like 2026-10-11 for when you saw a source.'; return []; }
     out.push({ url: u, label, seen });
   }
@@ -336,7 +357,9 @@ export function validateReviewAnswer(kind, input, { dv = false } = {}) {
  * returns why it can't be stored, or ''. `dv` also refuses street addresses.
  */
 export function unsafeStoredText(text, { dv = false, anyShelter = false } = {}) {
-  text = decodeURIComponentSafe(String(text || ''));
+  const raw = String(text || '');
+  if (hasResidualEncoding(raw)) return 'Do not include repeatedly encoded text or links.';
+  text = decodeURIComponentSafe(raw);
   const words = urlAsText(text);
   for (const c of CLIENT_INFO) {
     if (c.re.test(text) || c.re.test(words)) return `This looks like ${c.what}. Client information must never be stored.`;

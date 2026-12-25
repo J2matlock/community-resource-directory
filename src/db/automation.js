@@ -1,5 +1,5 @@
 // All writes are owner-authenticated. Treat monitor output as untrusted data.
-import { UserError, cleanText, unsafeStoredText, isDvListing, safeEventContent, decodeURIComponentSafe, isRealDate } from '../validate.js';
+import { UserError, cleanText, unsafeStoredText, isDvListing, safeEventContent, decodeURIComponentSafe, hasResidualEncoding, isRealDate } from '../validate.js';
 import {
   COUNTIES, AGE_GROUPS, COSTS, INTAKE_METHODS, ACCEPTING_STATUSES, SERVICE_MODES,
   isHttpUrl, privateTextHits, isDonationUrl, isRestrictedListing, RESEARCH_FIELDS,
@@ -48,23 +48,88 @@ function boundedJson(value) {
   return json;
 }
 
-// Inspect nested values, including stringified JSON and URL-encoded text.
-// Combine values so a DV reference and an address in separate fields are checked together.
+// Inspect nested values, including bounded stringified JSON, \uXXXX escapes
+// and URL-encoded text. Combine values so a DV reference and an address in
+// separate fields are checked together.
+const MAX_SCREEN_NODES = 2000;
+const MAX_SCREEN_TEXT_BYTES = 256 * 1024;
+const MAX_JSON_UNWRAP_DEPTH = 3;
+const MAX_UNICODE_DECODE_PASSES = 3;
+const encoder = new TextEncoder();
+
+function decodeUnicodeEscapesSafe(s) {
+  let cur = String(s ?? '');
+  for (let i = 0; i < MAX_UNICODE_DECODE_PASSES && /\\u[\da-f]{4}/i.test(cur); i++) {
+    const next = cur.replace(/\\u([\da-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+    if (next === cur) break;
+    cur = next;
+  }
+  return cur;
+}
+
+function tryParseNestedJson(str) {
+  const trimmed = str.trim();
+  if (!trimmed || (trimmed[0] !== '{' && trimmed[0] !== '[' && trimmed[0] !== '"')) return null;
+  if (encoder.encode(trimmed).length > MAX_JSON_FIELD_BYTES * 2) return null;
+  try {
+    const value = JSON.parse(trimmed);
+    return (value !== null && (typeof value === 'object' || typeof value === 'string')) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 function screen(item, listing) {
   const parts = [], keys = [];
-  function collect(value, depth = 0) {
+  let nodes = 0;
+  let totalBytes = 0;
+  function pushText(target, value) {
+    const s = cleanText(value, Infinity);
+    if (!s) return;
+    totalBytes += encoder.encode(s).length;
+    requireValue(totalBytes <= MAX_SCREEN_TEXT_BYTES, 'Monitor data is too large to screen.');
+    target.push(s);
+  }
+  function collect(value, depth = 0, jsonDepth = 0) {
     requireValue(depth <= 32, 'Monitor data is too deeply nested.');
+    requireValue(++nodes <= MAX_SCREEN_NODES, 'Monitor data has too many fields.');
     if (typeof value === 'string') {
-      parts.push(decodeURIComponentSafe(cleanText(value, Infinity)));
+      const cleaned = cleanText(value, Infinity);
+      if (cleaned === null || !cleaned) return;
+      requireValue(!hasResidualEncoding(cleaned), 'Omit private details and sensitive locations.');
+      const decodedUrl = decodeURIComponentSafe(cleaned);
+      const decodedUni = decodeUnicodeEscapesSafe(decodedUrl);
+      requireValue(!/\\u[\da-f]{4}/i.test(decodedUni) && !hasResidualEncoding(decodedUni),
+        'Omit private details and sensitive locations.');
+      const decodedUniUrl = decodeURIComponentSafe(decodedUni);
+      pushText(parts, decodedUrl);
+      if (decodedUni !== decodedUrl) pushText(parts, decodedUni);
+      if (decodedUniUrl !== decodedUni && decodedUniUrl !== decodedUrl) pushText(parts, decodedUniUrl);
+      const candidates = [...new Set([cleaned, decodedUni, decodedUniUrl])];
+      for (const candidate of candidates) {
+        const nested = tryParseNestedJson(candidate);
+        if (nested !== null) {
+          requireValue(jsonDepth < MAX_JSON_UNWRAP_DEPTH, 'Monitor data is too deeply nested.');
+          collect(nested, depth + 1, jsonDepth + 1);
+          break;
+        }
+      }
     } else if (typeof value === 'number') {
-      parts.push(String(value));
+      pushText(parts, String(value));
     } else if (value && typeof value === 'object') {
       for (const [key, child] of Object.entries(value)) {
         if (!Array.isArray(value)) {
+          requireValue(!hasResidualEncoding(key), 'Omit private details and sensitive locations.');
           const name = decodeURIComponentSafe(key);
-          keys.push(typeof child === 'number' ? name + ' ' + child : name);
+          const nameUni = decodeUnicodeEscapesSafe(name);
+          requireValue(!/\\u[\da-f]{4}/i.test(nameUni) && !hasResidualEncoding(nameUni),
+            'Omit private details and sensitive locations.');
+          const nameUniUrl = decodeURIComponentSafe(nameUni);
+          pushText(keys, typeof child === 'number' ? name + ' ' + child : name);
+          if (nameUni !== name) pushText(keys, typeof child === 'number' ? nameUni + ' ' + child : nameUni);
+          if (nameUniUrl !== nameUni && nameUniUrl !== name) pushText(keys, typeof child === 'number' ? nameUniUrl + ' ' + child : nameUniUrl);
         }
-        collect(child, depth + 1);
+        collect(child, depth + 1, jsonDepth);
       }
     }
   }
@@ -585,13 +650,13 @@ export function discoveryPrefill(rawPayload, allowedPlans = []) {
       if (!url || !/^https:\/\//i.test(url)) continue;
       let parsedUrl = null;
       try { parsedUrl = new URL(url); } catch { parsedUrl = null; }
-      if (!parsedUrl || parsedUrl.protocol !== 'https:' || parsedUrl.username || parsedUrl.password) continue;
+      if (!parsedUrl || parsedUrl.protocol !== 'https:' || parsedUrl.username || parsedUrl.password || parsedUrl.href.length > 500) continue;
       if (seenUrls.has(parsedUrl.href)) continue;
       seenUrls.add(parsedUrl.href);
       const label = cleanText(item.label, 120) || '';
       const rawSeen = cleanText(item.seen, 10) || '';
       const seen = rawSeen && isRealDate(rawSeen) && rawSeen <= today ? rawSeen : '';
-      sources.push({ url, label, seen });
+      sources.push({ url: parsedUrl.href, label, seen });
       if (sources.length >= 3) break;
     }
     if (sources.length) out.sources = sources;

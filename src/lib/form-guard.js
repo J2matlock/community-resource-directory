@@ -72,7 +72,7 @@ export async function readAnonymousForm(request, env, url, maxBytes, action) {
   let input;
   try { input = JSON.parse(text); } catch { return { response: json({ error: 'Could not read the form.' }, 400) }; }
   if (!input || typeof input !== 'object' || Array.isArray(input)) return { response: json({ error: 'Could not read the form.' }, 400) };
-  if (typeof input.nickname === 'string' && input.nickname.trim() !== '') return { response: json({ ok: true }, 200) };
+  if (typeof input.nickname === 'string' && input.nickname.trim() !== '') return { response: json({ ok: true }, 201) };
   if (!env.IP_SALT) {
     console.error('ERR_INTERNAL');
     return { response: json({ error: 'The form is not available right now. Please try again later.' }, 503) };
