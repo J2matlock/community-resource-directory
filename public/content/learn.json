@@ -1,7 +1,8 @@
 {
- "updated": "2026-12-01",
+ "updated": "2026-12-18",
  "sections": [
   {
+   "id": "getting-started",
    "title": "Getting started",
    "entries": [
     {
@@ -40,6 +41,15 @@
       "Social Services",
       "Navigation and Advocacy",
       "Crisis Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "who-does-what-agencies",
+      "papers-to-apply",
+      "eviction-lockout"
      ]
     },
     {
@@ -90,11 +100,20 @@
      "related_categories": [
       "Social Services",
       "Navigation and Advocacy"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "health-home",
+      "hospital-discharge"
      ]
     }
    ]
   },
   {
+   "id": "applying-for-help",
    "title": "Applying for help",
    "entries": [
     {
@@ -129,6 +148,18 @@
        "label": "HealthCare.gov: Who to include in your household",
        "url": "https://www.healthcare.gov/income-and-household-information/household-size/"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Social Services",
+      "Navigation and Advocacy"
+     ],
+     "related_answers": [
+      "papers-to-apply",
+      "snap"
      ]
     },
     {
@@ -148,16 +179,16 @@
        "url": "https://www.warrencountyny.gov/socserv/bring"
       },
       {
-       "label": "NY OTDA: SNAP Frequently Asked Questions (archived Feb. 2026)",
-       "url": "https://web.archive.org/web/20260218191558/https://otda.ny.gov/programs/snap/qanda.asp"
+       "label": "Hunger Solutions New York: NYS SNAP Eligibility Prescreening Guide – Verification and Documentation",
+       "url": "https://snapguideny.org/applying-for-snap/verification-documentation/"
       },
       {
-       "label": "NY OTDA: SNAP Recertification FAQ, proof you may need (archived Feb. 2026)",
-       "url": "https://web.archive.org/web/20260211041808/https://otda.ny.gov/programs/snap/recertification-faqs.asp"
+       "label": "Saratoga County DSS: Supplemental Nutrition Assistance Program (SNAP), applying and submitting documents",
+       "url": "https://www.saratogacountyny.gov/departments/social-services/snap/"
       },
       {
-       "label": "NY OTDA: NYDocSubmit app and participating counties (archived Oct. 2025)",
-       "url": "https://web.archive.org/web/20251031072719/https://otda.ny.gov/programs/nydocsubmit/default.asp"
+       "label": "Warren County DSS: Submit Documents Electronically (NYDocSubmit)",
+       "url": "https://www.warrencountyny.gov/SocServ/Submit"
       },
       {
        "label": "eCFR: 7 CFR 273.2, SNAP application processing (current)",
@@ -167,6 +198,20 @@
        "label": "USDA Food and Nutrition Service: SNAP Eligibility (household, gross and net income, deductions; Oct. 2026 to Sept. 2027)",
        "url": "https://www.fns.usda.gov/snap/recipient/eligibility"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "IDs and Documents",
+      "Social Services"
+     ],
+     "related_answers": [
+      "who-does-what-agencies",
+      "ny-id",
+      "replace-birth-certificate-ss-card",
+      "income-limits-fpl"
      ]
     },
     {
@@ -182,8 +227,8 @@
      "keywords": "DSS social services department county welfare office OTDA NY State of Health NYSOH marketplace Social Security office SSA who to call which agency Lake George Fort Edward Ballston Spa",
      "sources": [
       {
-       "label": "NY OTDA: Local Departments of Social Services, addresses and phones (archived Feb. 2026)",
-       "url": "https://web.archive.org/web/20260216234639/https://otda.ny.gov/workingfamilies/dss.asp"
+       "label": "NY Department of Health: New York State Local Departments of Social Services (LDSS), addresses and phones",
+       "url": "https://www.health.ny.gov/health_care/medicaid/ldss.htm"
       },
       {
        "label": "NY Department of Health: Local Department of Social Services Offices",
@@ -194,8 +239,8 @@
        "url": "https://web.archive.org/web/20260216180224/https://otda.ny.gov/about/"
       },
       {
-       "label": "NY OTDA: SNAP Frequently Asked Questions (archived Feb. 2026)",
-       "url": "https://web.archive.org/web/20260218191558/https://otda.ny.gov/programs/snap/qanda.asp"
+       "label": "Saratoga County DSS: Social Services programs and office contact",
+       "url": "https://www.saratogacountyny.gov/departments/social-services/"
       },
       {
        "label": "NY OTDA: myBenefits.ny.gov (apply for SNAP, HEAP, cash assistance) (2026)",
@@ -217,11 +262,25 @@
        "label": "Social Security Administration: Field Office Locator",
        "url": "https://www.ssa.gov/locator/"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Social Services",
+      "Navigation and Advocacy"
+     ],
+     "related_answers": [
+      "where-to-start",
+      "medicaid-basics",
+      "temporary-assistance"
      ]
     }
    ]
   },
   {
+   "id": "medicaid",
    "title": "Medicaid",
    "entries": [
     {
@@ -248,7 +307,7 @@
        "url": "https://nystateofhealth.ny.gov/"
       },
       {
-       "label": "NY State of Health: Changes to Medicaid Coverage (published Oct. 6, 2026)",
+       "label": "NY State of Health: Changes to Medicaid Coverage (updated Dec. 16, 2026)",
        "url": "https://info.nystateofhealth.ny.gov/stay-covered"
       },
       {
@@ -259,6 +318,15 @@
      "related_categories": [
       "Medical",
       "Social Services"
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "medicaid-renewal",
+      "managed-medicaid",
+      "essential-plan"
      ]
     },
     {
@@ -302,6 +370,14 @@
       "Optometrists",
       "Ophthalmology",
       "Medical"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "managed-medicaid",
+      "medicaid-basics"
      ]
     },
     {
@@ -345,6 +421,15 @@
       "Dental",
       "Optometrists",
       "Ophthalmology"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "straight-medicaid",
+      "medicaid-transportation",
+      "medicaid-dental-vision-hearing"
      ]
     },
     {
@@ -354,13 +439,17 @@
       "A 2025 federal law (H.R. 1) is changing some Medicaid rules in New York.",
       "Starting October 1, 2026, some immigrants (such as refugees, asylees, parolees, and survivors of domestic violence or trafficking) may move from Medicaid to the Essential Plan. New York says their benefits will not change. Coverage for children and pregnant people is not changing.",
       "Starting January 1, 2027, some adults ages 19 to 64 will need to show they work, go to school, are in job training, or volunteer. They can meet the rule by earning at least $580 a month, doing 80 hours a month of these activities, or a mix of both. Many people are excused, including people who are pregnant or recently gave birth, people with a disability or a health condition that makes it hard to work, people with Medicare, American Indians and Alaska Natives, and parents or caregivers of a child under 14 or of a person with a disability.",
-      "Also starting January 1, 2027, some adults 19 to 64 will need to renew Medicaid every 6 months instead of once a year. And Medicaid will pay fewer past medical bills: 1 month back for adults 19 to 64 and 2 months back for others, instead of 3 months now. Apply as soon as you think you qualify.",
+      "Starting January 1, 2027, some adults will need to renew Medicaid every 6 months. For applications made on or after that date, coverage for past bills depends on your eligibility group. Medicaid can cover up to 1 month before the month you apply if you qualify through the adult expansion group, or up to 2 months for most other groups. You must have qualified when you got the care. Apply as soon as you can and ask which group applies to you.",
       "What to do now: make sure NY State of Health or your county Department of Social Services has your current address, phone and email, and open every notice you get. Details may change as the state writes its rules."
      ],
      "keywords": "H.R.1, One Big Beautiful Bill, work requirements, Medicaid work rules, 80 hours, renewal, recertification, 6 month renewal, retroactive coverage, immigrants, Medicaid changes",
      "sources": [
       {
-       "label": "NY State of Health: Changes to Medicaid Coverage (published Oct. 6, 2026)",
+       "label": "CMS guidance on Medicaid retroactive coverage, section 71112 (PDF)",
+       "url": "https://www.medicaid.gov/federal-policy-guidance/downloads/cib111826.pdf"
+      },
+      {
+       "label": "NY State of Health: Changes to Medicaid Coverage (updated Dec. 16, 2026)",
        "url": "https://info.nystateofhealth.ny.gov/stay-covered"
       },
       {
@@ -384,6 +473,14 @@
       "Medical",
       "Social Services",
       "Legal Help"
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "medicaid-renewal",
+      "immigrant-health-coverage"
      ]
     },
     {
@@ -412,8 +509,8 @@
        "url": "https://www.lawny.org/node/20/medicaid-spend-down"
       },
       {
-       "label": "NY Health Access (NYLAG): Special Medicaid Income Rules That May Eliminate Your Spend-down (archived June 2026)",
-       "url": "https://web.archive.org/web/20260611064648/https://nyhealthaccess.org/entry/222/"
+       "label": "NY Department of Health: Medicaid Reference Guide – Income ($20 disregard, health insurance premiums, excess income, PDF)",
+       "url": "https://www.health.ny.gov/health_care/medicaid/reference/mrg/income.pdf"
       },
       {
        "label": "NY Department of Health: How to Apply for NY Medicaid (revised May 2026)",
@@ -427,6 +524,14 @@
      "related_categories": [
       "Social Services",
       "Medical"
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "pooled-income-trust",
+      "medicaid-basics"
      ]
     },
     {
@@ -451,12 +556,12 @@
        "url": "https://health.ny.gov/health_care/medicaid/publications/docs/inf/05inf-01.pdf"
       },
       {
-       "label": "NY Health Access (NYLAG): List of Pooled Supplemental Needs Trusts in New York State, including NYSARC fees (updated Apr. 2026; archived May 2026)",
-       "url": "https://web.archive.org/web/20260518091356/https://nyhealthaccess.org/entry/4/"
+       "label": "NYSARC Trust Services: Community Trust II (pooled supplemental needs trust, phone and fee schedule)",
+       "url": "https://www.nysarctrustservices.org/nysarc-trusts/pooled-trusts/community-trust-ii/"
       },
       {
-       "label": "NY Health Access (NYLAG): Special Medicaid Income Rules That May Eliminate Your Spend-down (archived June 2026)",
-       "url": "https://web.archive.org/web/20260611064648/https://nyhealthaccess.org/entry/222/"
+       "label": "Legal Assistance of Western New York (LawNY): Medicaid with a Spend-Down (including pooled trusts)",
+       "url": "https://www.lawny.org/node/20/medicaid-spend-down"
       },
       {
        "label": "NY Department of Health: How to Apply for NY Medicaid (revised May 2026)",
@@ -471,6 +576,14 @@
       "Disability Services",
       "Legal Help",
       "Social Services"
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "spend-down",
+      "ssi-savings-trusts"
      ]
     },
     {
@@ -509,6 +622,15 @@
       "Social Services",
       "Mental Health",
       "Navigation and Advocacy"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "social-care-network",
+      "spoa",
+      "hospital-discharge"
      ]
     },
     {
@@ -523,7 +645,7 @@
      "keywords": "Medicaid transportation, Medicaid cab, ride, MAS, Medical Answering Services, ambulette, mileage reimbursement, NEMT, medical transportation",
      "sources": [
       {
-       "label": "NY Department of Health: Medicaid Transportation (revised February 2026)",
+       "label": "NY Department of Health: Medicaid Transportation (revised December 2026)",
        "url": "https://www.health.ny.gov/health_care/medicaid/members/medtrans_overview.htm"
       },
       {
@@ -546,6 +668,14 @@
      "related_categories": [
       "Transportation",
       "Medical"
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "rides-without-a-car",
+      "medicaid-basics"
      ]
     },
     {
@@ -588,6 +718,15 @@
       "Home Care",
       "Senior Living and Nursing Homes",
       "Hospice and Caregiver Support"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "nyia-assessment",
+      "cdpap",
+      "family-caregiver"
      ]
     },
     {
@@ -597,9 +736,9 @@
       "CDPAP (Consumer Directed Personal Assistance Program) is a Medicaid program that lets people who qualify for home care choose and hire their own caregiver, called a personal assistant.",
       "The assistant can be a friend or family member, but not your spouse, your designated representative, or (for someone under 21) a parent.",
       "To qualify, you need Medicaid, a stable medical condition, and an assessment showing you need home care. Adults 21 and older who are newly assessed on or after September 1, 2025 must also meet the state’s minimum needs rule; people already getting services before then keep the old rules. You must be able to direct your own care, or have a designated representative who can.",
-      "Since 2025, every CDPAP member must use one statewide company, Public Partnership LLC (PPL), to handle the assistant’s payroll."
+      "Since 2025, every CDPAP member must use one statewide company, Public Partnerships LLC (PPL), to handle the assistant’s payroll."
      ],
-     "keywords": "CDPAP, CDPAS, consumer directed, paid family caregiver, personal assistant, PPL, Public Partnership, fiscal intermediary, home care, get paid to care for parent",
+     "keywords": "CDPAP, CDPAS, consumer directed, paid family caregiver, personal assistant, PPL, Public Partnerships LLC, fiscal intermediary, home care, get paid to care for parent",
      "sources": [
       {
        "label": "NY Department of Health: Consumer Directed Personal Assistance Program (CDPAP) (revised May 2026)",
@@ -626,6 +765,15 @@
       "Home Care",
       "Hospice and Caregiver Support",
       "Disability Services"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "nyia-assessment",
+      "mltc",
+      "family-caregiver"
      ]
     },
     {
@@ -666,11 +814,20 @@
      "related_categories": [
       "Home Care",
       "Disability Services"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "mltc",
+      "cdpap"
      ]
     }
    ]
   },
   {
+   "id": "health-costs",
    "title": "Health insurance words and medical bills",
    "entries": [
     {
@@ -725,6 +882,18 @@
        "label": "HealthCare.gov: Getting emergency care",
        "url": "https://www.healthcare.gov/using-marketplace-coverage/getting-emergency-care/"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Navigation and Advocacy",
+      "Medical"
+     ],
+     "related_answers": [
+      "surprise-bills",
+      "medical-bills"
      ]
     },
     {
@@ -740,7 +909,7 @@
      "keywords": "medicaid renewal renew recertification recert recertify redetermination lost medicaid coverage ended closed letter notice keep medicaid 90 days reapply nystateofhealth",
      "sources": [
       {
-       "label": "NY State of Health: Changes to Medicaid Coverage (renewals, published October 6, 2026)",
+       "label": "NY State of Health: Changes to Medicaid Coverage (renewals, updated December 16, 2026)",
        "url": "https://info.nystateofhealth.ny.gov/stay-covered"
       },
       {
@@ -763,6 +932,25 @@
        "label": "Community Service Society (Benefits Plus): Ending of NYS Medicaid easements, late renewals within 90 days (July 2025)",
        "url": "https://bplc.cssny.org/blog/ending-of-nys-medicaid-easements-expiration-of-e14-waivers"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Social Services",
+      "Navigation and Advocacy"
+     ],
+     "related_answers": [
+      "medicaid-changes-2026",
+      "fair-hearing",
+      "benefits-cut-off"
+     ],
+     "quick_steps": [
+      "Open your renewal letter. Mark the due date.",
+      "Check which office sent it. Update your address there.",
+      "Send any forms it asks for on time. Keep a copy.",
+      "If coverage may stop, ask about an appeal today."
      ]
     },
     {
@@ -804,7 +992,30 @@
       {
        "label": "Community Health Advocates (Community Service Society): Helpline",
        "url": "https://www.communityhealthadvocates.org/"
+      },
+      {
+       "label": "NY Attorney General • Hospital financial assistance",
+       "url": "https://ag.ny.gov/resources/individuals/health-care-insurance/hospital-financial-assistance"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Hospitals",
+      "Navigation and Advocacy"
+     ],
+     "related_answers": [
+      "medical-bills",
+      "surprise-bills",
+      "hospital-discharge"
+     ],
+     "quick_steps": [
+      "Call hospital billing. Ask for the state aid form.",
+      "Send the form and proof of income. Keep copies.",
+      "Ask for the decision in writing.",
+      "For free help, call 1-888-614-5400."
      ]
     },
     {
@@ -839,6 +1050,18 @@
        "label": "NY Attorney General: Surprise medical billing and the No Surprises Act",
        "url": "https://ag.ny.gov/resources/individuals/health-care-insurance/surprise-billing"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Navigation and Advocacy",
+      "Legal Help"
+     ],
+     "related_answers": [
+      "medical-bills",
+      "hospital-financial-assistance"
      ]
     },
     {
@@ -873,6 +1096,19 @@
        "label": "NYS Medicaid: Hearing Aid Policy Manual (effective July 1, 2026, PDF)",
        "url": "https://www.emedny.org/ProviderManuals/HearingAid/PDFS/HearingAid_Policy_Guidelines.pdf"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Dental",
+      "Optometrists",
+      "Medical"
+     ],
+     "related_answers": [
+      "straight-medicaid",
+      "managed-medicaid"
      ]
     },
     {
@@ -906,6 +1142,18 @@
        "label": "Hudson Headwaters Health Network: Financial services and Sliding Fee Program (2026 schedule)",
        "url": "https://www.hhhn.org/resource-hub/financial-services/"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Medical",
+      "Dental"
+     ],
+     "related_answers": [
+      "medical-bills",
+      "medicaid-basics"
      ]
     },
     {
@@ -939,7 +1187,28 @@
       {
        "label": "CMS: Medicare Part D exceptions (coverage determinations and prescriber supporting statement)",
        "url": "https://www.cms.gov/medicare/appeals-grievances/prescription-drug/exceptions"
+      },
+      {
+       "label": "NY Medicaid • Emergency prescriptions and prior approval",
+       "url": "https://www.health.ny.gov/health_care/medicaid/program/update/2023/docs/mu_no12_jul23_pr.pdf#page=11"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Medical",
+      "Navigation and Advocacy"
+     ],
+     "related_answers": [
+      "hospital-discharge",
+      "extra-help"
+     ],
+     "quick_steps": [
+      "Ask the pharmacy why the drug was denied.",
+      "Call your doctor about approval or a covered drug.",
+      "If you need it now, ask about an emergency supply."
      ]
     },
     {
@@ -955,7 +1224,7 @@
      "keywords": "immigrant immigrants undocumented green card refugee asylee asylum parolee DACA emergency medicaid noncitizen non-citizen PRUCOL essential plan child health plus pregnant immigration status medicaid",
      "sources": [
       {
-       "label": "NY State of Health: Changes to Medicaid Coverage, immigration changes (published October 6, 2026)",
+       "label": "NY State of Health: Changes to Medicaid Coverage, immigration changes (updated December 16, 2026)",
        "url": "https://info.nystateofhealth.ny.gov/stay-covered"
       },
       {
@@ -971,8 +1240,8 @@
        "url": "https://info.nystateofhealth.ny.gov/sites/default/files/Medicaid%20for%20Undocumented%20Immigrants%20Age%2065%20and%20Older%20Fact%20Sheet.pdf"
       },
       {
-       "label": "NY Health Access (NYLAG / Empire Justice): Immigrant eligibility for Medicaid and other benefits (updated January 2026; archived June 2026)",
-       "url": "https://web.archive.org/web/20260611063848/https://nyhealthaccess.org/entry/25/"
+       "label": "KFF: Implementation of Medicaid Immigrant Eligibility Restrictions Under the 2025 Reconciliation Law (Sept. 2026)",
+       "url": "https://www.kff.org/immigrant-health/implementation-of-medicaid-immigrant-eligibility-restrictions-under-the-2025-reconciliation-law-issues-to-consider/"
       },
       {
        "label": "KFF: State health coverage for immigrants (May 2026, updated June 2026)",
@@ -980,8 +1249,21 @@
       },
       {
        "label": "NY Department of State: Office for New Americans hotline flyer (updated March 2026)",
-       "url": "https://dos.ny.gov/do-you-need-immigration-assistance"
+       "url": "https://dos.ny.gov/system/files/documents/2026/11/2026-03-10-ona-immigrant-assistance-flyer-en-english.pdf"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Navigation and Advocacy",
+      "Legal Help"
+     ],
+     "related_answers": [
+      "public-charge",
+      "essential-plan",
+      "child-health-plus"
      ]
     },
     {
@@ -1018,13 +1300,26 @@
       },
       {
        "label": "NY Department of State: Office for New Americans hotline flyer (updated March 2026)",
-       "url": "https://dos.ny.gov/do-you-need-immigration-assistance"
+       "url": "https://dos.ny.gov/system/files/documents/2026/11/2026-03-10-ona-immigrant-assistance-flyer-en-english.pdf"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Legal Help",
+      "Navigation and Advocacy"
+     ],
+     "related_answers": [
+      "immigrant-health-coverage",
+      "free-legal-help"
      ]
     }
    ]
   },
   {
+   "id": "other-coverage",
    "title": "Other health coverage",
    "entries": [
     {
@@ -1033,7 +1328,7 @@
      "a": [
       "The Essential Plan is low-cost health insurance from NY State of Health for adults 19 to 64 who live in New York, are lawfully present, and are not eligible for Medicaid, Child Health Plus, or job-based or other coverage.",
       "It has a $0 monthly premium and no deductible. It covers dental and vision, hospital care, prescriptions, and free preventive care. Some members with higher incomes pay small copays for some visits and medicines. You can enroll any time of year.",
-      "Income limits changed on July 1, 2026. For 2026, the most you can make is $31,920 for one person, $43,280 for two, $54,640 for three, and $66,000 for four. These amounts usually change each year. People who earned a bit more (between 200% and 250% of the poverty level) lost the Essential Plan and may be able to buy a Qualified Health Plan with financial help instead.",
+      "The income limit changed to 200% of the federal poverty level on July 1, 2026. For 2026, the most you can make is $31,920 for one person, $43,280 for two, $54,640 for three, and $66,000 for four. These amounts usually change each year. People who earned a bit more (between 200% and 250% of the poverty level) lost the Essential Plan and may be able to buy a Qualified Health Plan with financial help instead.",
       "Apply online at NY State of Health, call 1-855-355-5777 (TTY 1-800-662-1220), or get free help from a certified enrollment assistor."
      ],
      "keywords": "Essential Plan, EP, NY State of Health, marketplace, low cost insurance, $0 premium, 200% FPL, Basic Health Program, qualified health plan",
@@ -1061,10 +1356,22 @@
       {
        "label": "Medicaid.gov: Basic Health Program",
        "url": "https://www.medicaid.gov/basic-health-program"
+      },
+      {
+       "label": "NY Comptroller • Essential Plan eligibility changes",
+       "url": "https://www.osc.ny.gov/files/reports/pdf/rising-health-insurance-costs.pdf#page=11"
       }
      ],
      "related_categories": [
       "Medical"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "medicaid-basics",
+      "immigrant-health-coverage"
      ]
     },
     {
@@ -1106,6 +1413,14 @@
       "Medical",
       "Pregnancy and Young Children",
       "Youth Programs"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "medicaid-basics",
+      "wic"
      ]
     },
     {
@@ -1144,11 +1459,20 @@
      "related_categories": [
       "Veterans",
       "Medical"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "medicare-who",
+      "who-does-what-agencies"
      ]
     }
    ]
   },
   {
+   "id": "medicare",
    "title": "Medicare",
    "entries": [
     {
@@ -1187,6 +1511,14 @@
      "related_categories": [
       "Medical",
       "Senior Centers and Social"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "medicare-parts",
+      "medicare-enrollment"
      ]
     },
     {
@@ -1236,6 +1568,14 @@
      ],
      "related_categories": [
       "Medical"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "medicare-who",
+      "medicare-advantage-vs-medigap"
      ]
     },
     {
@@ -1273,6 +1613,14 @@
      ],
      "related_categories": [
       "Medical"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "hiicap",
+      "medicare-advantage-vs-medigap"
      ]
     },
     {
@@ -1292,7 +1640,7 @@
        "url": "https://www.health.ny.gov/health_care/medicaid/program/update/savingsprogram/"
       },
       {
-       "label": "NY Department of Health: Medicare Savings Program 2026 (revised March 2026)",
+       "label": "NY Department of Health: Medicare Savings Program 2026 (revised May 2026)",
        "url": "https://www.health.ny.gov/health_care/medicaid/program/update/savingsprogram/medicaresavingsprogram.htm"
       },
       {
@@ -1315,6 +1663,14 @@
      "related_categories": [
       "Social Services",
       "Medical"
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "extra-help",
+      "dual-eligible"
      ]
     },
     {
@@ -1356,6 +1712,14 @@
      "related_categories": [
       "Medical",
       "Social Services"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "medicare-savings-programs",
+      "epic"
      ]
     },
     {
@@ -1396,6 +1760,14 @@
      "related_categories": [
       "Senior Centers and Social",
       "Medical"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "extra-help",
+      "hiicap"
      ]
     },
     {
@@ -1440,6 +1812,14 @@
      "related_categories": [
       "Senior Centers and Social",
       "Navigation and Advocacy"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "medicare-advantage-vs-medigap",
+      "medicare-enrollment"
      ]
     },
     {
@@ -1482,6 +1862,18 @@
        "label": "NYS Office for the Aging: HIICAP",
        "url": "https://aging.ny.gov/health-insurance-information-counseling-and-assistance-program-hiicap"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Senior Centers and Social",
+      "Navigation and Advocacy"
+     ],
+     "related_answers": [
+      "medicare-parts",
+      "hiicap"
      ]
     },
     {
@@ -1516,6 +1908,18 @@
        "label": "Medicare.gov: Medicare Hospital Benefits fact sheet (December 2025, PDF)",
        "url": "https://www.medicare.gov/publications/11435-medicare-hospital-benefits.pdf"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Hospitals",
+      "Senior Living and Nursing Homes"
+     ],
+     "related_answers": [
+      "who-pays-long-term-care",
+      "hospital-discharge"
      ]
     },
     {
@@ -1554,11 +1958,24 @@
        "label": "Medicare.gov: Special Enrollment Periods",
        "url": "https://www.medicare.gov/basics/get-started-with-medicare/get-more-coverage/joining-a-plan/special-enrollment-periods"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Navigation and Advocacy",
+      "Senior Centers and Social"
+     ],
+     "related_answers": [
+      "medicare-savings-programs",
+      "mltc"
      ]
     }
    ]
   },
   {
+   "id": "social-security",
    "title": "Social Security, SSI and disability income",
    "entries": [
     {
@@ -1618,6 +2035,15 @@
       "Social Services",
       "Disability Services",
       "Legal Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "ssi",
+      "ssdi",
+      "social-security-retirement"
      ]
     },
     {
@@ -1644,7 +2070,7 @@
        "url": "https://www.ssa.gov/ssi/text-resources-ussi.htm"
       },
       {
-       "label": "Social Security: SSI Federal Payment Amounts for 2026",
+       "label": "Social Security: SSI Federal Payment Amounts for 2027 (2026 and 2027 amounts)",
        "url": "https://www.ssa.gov/oact/cola/SSI.html"
       },
       {
@@ -1671,6 +2097,20 @@
      "related_categories": [
       "Social Services",
       "Disability Services"
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "disability-appeals",
+      "ssi-savings-trusts",
+      "working-on-ssi-ssdi"
+     ],
+     "quick_steps": [
+      "Call Social Security at 1-800-772-1213 to apply.",
+      "Gather proof of income and what you own.",
+      "If denied, ask for a review right away."
      ]
     },
     {
@@ -1702,7 +2142,7 @@
        "url": "https://www.ssa.gov/pubs/EN-05-10029.pdf"
       },
       {
-       "label": "Social Security: Substantial Gainful Activity amounts (2026)",
+       "label": "Social Security: Substantial Gainful Activity amounts (2026 and 2027)",
        "url": "https://www.ssa.gov/oact/cola/sga.html"
       },
       {
@@ -1721,6 +2161,20 @@
      "related_categories": [
       "Disability Services",
       "Legal Help"
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "disability-appeals",
+      "working-on-ssi-ssdi",
+      "medicare-who"
+     ],
+     "quick_steps": [
+      "List your past jobs and the doctors you see.",
+      "Start a claim with Social Security. Keep a copy.",
+      "If denied, check the appeal date on the letter."
      ]
     },
     {
@@ -1761,6 +2215,14 @@
      ],
      "related_categories": [
       "Senior Centers and Social"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "medicare-who",
+      "ssi-ssdi-retirement"
      ]
     },
     {
@@ -1803,6 +2265,14 @@
       "Social Services",
       "Disability Services",
       "Legal Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "guardianship-poa-proxy",
+      "adult-protective-services"
      ]
     },
     {
@@ -1812,7 +2282,7 @@
       "An ABLE account is a tax-advantaged savings account for a person with a disability. The money can pay for disability-related costs like housing, transportation, health care, education and basic living expenses.",
       "Starting January 1, 2026, the disability must have begun before age 46 (it used to be age 26). People on SSI or SSDI because of a disability that started before 46 can qualify, and others can qualify with a signed disability certification.",
       "For SSI, the first $100,000 in an ABLE account does not count toward the $2,000 resource limit. If the balance goes over that, SSI checks may pause, but Medicaid continues. When the owner dies, money left in the account may have to pay back Medicaid.",
-      "Anyone can put money in. The yearly limit for all deposits together is $20,000 in 2026 (it can change each year). Some people who work can add more from their own pay. A person can have only one ABLE account."
+      "Anyone can put money in. The yearly limit for all deposits together is $20,000 in 2026 and stays $20,000 in 2027 (it can change each year). Some people who work can add more from their own pay. A person can have only one ABLE account."
      ],
      "keywords": "ABLE account, ABLE NY, disability savings, save money on SSI, resource limit, special needs savings",
      "sources": [
@@ -1839,11 +2309,23 @@
       {
        "label": "Social Security: Disability Benefits (Publication 05-10029, July 2026)",
        "url": "https://www.ssa.gov/pubs/EN-05-10029.pdf"
+      },
+      {
+       "label": "IRS: Revenue Procedure 2026-35 (2027 inflation adjustments, section 529A ABLE limit)",
+       "url": "https://www.irs.gov/pub/irs-drop/rp-26-35.pdf"
       }
      ],
      "related_categories": [
       "Disability Services",
       "Legal Help"
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "ssi-savings-trusts",
+      "ssi"
      ]
     },
     {
@@ -1867,11 +2349,11 @@
        "url": "https://www.ssa.gov/ssi/text-income-ussi.htm"
       },
       {
-       "label": "Social Security: Trial Work Period amounts (2026)",
+       "label": "Social Security: Trial Work Period amounts (2026 and 2027)",
        "url": "https://www.ssa.gov/oact/cola/twp.html"
       },
       {
-       "label": "Social Security: Substantial Gainful Activity amounts (2026)",
+       "label": "Social Security: Substantial Gainful Activity amounts (2026 and 2027)",
        "url": "https://www.ssa.gov/oact/cola/sga.html"
       },
       {
@@ -1890,6 +2372,18 @@
        "label": "Social Security: 2027 Cost-of-Living Adjustment (COLA) Fact Sheet (Oct. 2026)",
        "url": "https://www.ssa.gov/news/en/cola/factsheets/2027.html"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Employment",
+      "Disability Services"
+     ],
+     "related_answers": [
+      "ssi",
+      "ssdi"
      ]
     },
     {
@@ -1932,6 +2426,24 @@
        "label": "Empire Justice Center: Default Withholding for T2 Overpayments Now 50 Percent (Apr. 2025)",
        "url": "https://empirejustice.org/resources_post/default-withholding-for-t2-overpayments-now-50-percent/"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Social Services",
+      "Legal Help"
+     ],
+     "related_answers": [
+      "disability-appeals",
+      "free-legal-help"
+     ],
+     "quick_steps": [
+      "Read the letter now. Keep the envelope.",
+      "If the amount is wrong, ask for a review.",
+      "If you cannot pay and were not at fault, ask for a waiver.",
+      "Act within 30 days to pause collection."
      ]
     },
     {
@@ -1966,11 +2478,76 @@
        "label": "NY Department of Health: Explanation of the Effect of Trusts on Medicaid Eligibility (OHIP-0119, rev. Feb 2020)",
        "url": "https://www.health.ny.gov/health_care/medicaid/publications/docs/gis/20ma03_att_1.pdf"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Disability Services",
+      "Legal Help"
+     ],
+     "related_answers": [
+      "able-accounts",
+      "pooled-income-trust"
+     ]
+    },
+    {
+     "id": "disability-appeals",
+     "q": "Social Security denied my SSI or SSDI claim. How do I appeal?",
+     "quick_steps": [
+      "Check the date you got the letter.",
+      "Ask Social Security for a review right away.",
+      "Save proof that you filed. Send new records as soon as you can."
+     ],
+     "a": [
+      "For most first denials, ask Social Security for reconsideration. This means a new person reviews the claim. You usually have 60 days after you receive the decision. If you are late, explain why and ask for more time. Call 1-800-772-1213 if you need help filing.",
+      "If Social Security says your disability has ended, act now. You may have only 10 days after you get the letter to appeal and ask in writing to keep checks coming. You may owe money back if you lose. Ask Legal Aid for help.",
+      "If reconsideration is denied, read the next notice about asking for a hearing before a judge. Follow Social Security’s appeal process for these benefits. County DSS cannot decide an SSI or SSDI appeal."
+     ],
+     "keywords": "disability denied SSI SSDI reconsideration appeal termination medical cessation stopped checks",
+     "related_categories": [
+      "Disability Services",
+      "Legal Help",
+      "Social Services"
+     ],
+     "related_answers": [
+      "ssi",
+      "ssdi",
+      "ssa-overpayment",
+      "free-legal-help"
+     ],
+     "review": {
+      "as_of": "2026-12-17",
+      "granularity": "item"
+     },
+     "sources": [
+      {
+       "label": "Social Security • Request reconsideration",
+       "url": "https://www.ssa.gov/apply/appeal-decision-we-made/request-reconsideration"
+      },
+      {
+       "label": "Social Security • Appeal a decision",
+       "url": "https://www.ssa.gov/apply/appeal-decision-we-made"
+      },
+      {
+       "label": "Social Security • SSI appeals and payments during review",
+       "url": "https://www.ssa.gov/ssi/text-appeals-ussi.htm"
+      },
+      {
+       "label": "Social Security Administration: Contact Social Security by phone",
+       "url": "https://www.ssa.gov/agency/contact/phone.html"
+      },
+      {
+       "label": "Legal Aid Society of Northeastern New York: Get Help",
+       "url": "https://www.lasnny.org/get-help"
+      }
      ]
     }
    ]
   },
   {
+   "id": "work-and-money",
    "title": "Work, taxes and family money",
    "entries": [
     {
@@ -2008,6 +2585,18 @@
        "label": "NY Department of Taxation and Finance: Earned income credit (New York State) (updated Sept. 2026)",
        "url": "https://www.tax.ny.gov/pit/credits/earned_income_credit.htm"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Social Services",
+      "Navigation and Advocacy"
+     ],
+     "related_answers": [
+      "free-tax-help",
+      "child-support"
      ]
     },
     {
@@ -2049,6 +2638,18 @@
        "label": "Nextgov/FCW: Direct File won't happen in 2026, IRS tells states (Nov. 2025)",
        "url": "https://www.nextgov.com/digital-government/2025/11/direct-file-wont-happen-2026-irs-tells-states/409309/"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Navigation and Advocacy",
+      "Social Services"
+     ],
+     "related_answers": [
+      "tax-credits-refunds",
+      "scam-social-security-irs"
      ]
     },
     {
@@ -2057,7 +2658,7 @@
      "a": [
       "Unemployment Insurance (UI) pays weekly benefits to people who lost their job or had their hours cut, and who are ready, willing and able to work. You need enough recent wages from work. For claims starting in 2026, you generally need at least $3,500 in wages in your best calendar quarter (a 3-month period), plus wages in at least one other quarter. If you quit or were fired, apply anyway. The Department of Labor (DOL) will review your claim.",
       "File in your first week out of work, because waiting can cost you benefits. Apply online at unemployment.labor.ny.gov (best between 7:30 a.m. and 7:30 p.m.). Or call the Telephone Claim Center at 1-888-209-8124, Monday to Friday, 8 a.m. to 5 p.m. Interpreters are available by phone. The first week is an unpaid waiting week. The first payment usually comes 2 to 3 weeks after your claim is processed.",
-      "How much and how long: your weekly amount is based on your past wages. As of late 2025, the most anyone could get was $869 a week; this can change each October. You can get up to 26 weeks of benefits. To estimate your amount, use the DOL Benefit Rate Calculator.",
+      "How much and how long: your weekly amount is based on your past wages. As of late 2026, the most anyone can get is $869 a week (set in October 2025); this can change each October. You can get up to 26 weeks of benefits. To estimate your amount, use the DOL Benefit Rate Calculator.",
       "\"Certifying\" means asking for each week's payment. You must do it every week you are out of work. Weeks run Monday to Sunday. Certify for the past week any time from that Sunday through the next Saturday, online or by phone at 1-888-581-5812. Report any work you did, even if it was only an hour. You must also do at least 3 work search activities each week, or follow an official work search plan.",
       "If you are denied, you have 30 days from the date of the decision to ask for a hearing."
      ],
@@ -2072,7 +2673,7 @@
        "url": "https://dol.ny.gov/services/ui/pfg/certify"
       },
       {
-       "label": "NY Department of Labor: Unemployment Insurance Benefits – An Employer's Guide (IA 318.2, Dec. 2025)",
+       "label": "NY Department of Labor: Unemployment Insurance Benefits – An Employer's Guide (IA 318.2, rev. Nov. 2026)",
        "url": "https://forms.labor.ny.gov/UI/IA318.2.pdf"
       },
       {
@@ -2083,6 +2684,18 @@
        "label": "NY Department of Labor: Unemployment Insurance (hearings, work search, calculators)",
        "url": "https://dol.ny.gov/unemployment"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Employment",
+      "Social Services"
+     ],
+     "related_answers": [
+      "temporary-assistance",
+      "free-legal-help"
      ]
     },
     {
@@ -2129,11 +2742,24 @@
        "label": "Chemung County, NY: Child Support (helpline hours, TTY, online enrollment)",
        "url": "https://www.chemungcountyny.gov/314/Child-Support"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Legal Help",
+      "Social Services"
+     ],
+     "related_answers": [
+      "temporary-assistance",
+      "free-legal-help"
      ]
     }
    ]
   },
   {
+   "id": "food-cash-utilities",
    "title": "Food, cash and utility help",
    "entries": [
     {
@@ -2141,6 +2767,7 @@
      "q": "What is SNAP (food stamps), and what are the work rules?",
      "a": [
       "SNAP gives monthly benefits on an EBT card to buy food at approved stores. It helps low-income working people, older adults, people with disabilities and others. Eligibility depends on household size, income and other factors, and most households do not have a savings (resource) test.",
+      "For October 2026 through September 2027, the regular federal gross income test for one person is $1,729 a month (130% of poverty). New York uses higher limits for some homes, including many with earnings. Ask DSS to check even if you earn more. If you have little money or high rent and utility costs, ask for expedited SNAP. If eligible, you generally get food benefits within 7 calendar days after you file.",
       "From October 1, 2026 to September 30, 2027, the most a household can get is $306 a month for one person and $1,023 for four people. Most households get less. These amounts change every October. Apply at myBenefits.ny.gov or at your county Department of Social Services. OTDA Hotline: 1-800-342-3009.",
       "Work rules: adults 18 to 64 who are able to work and do not live with a child under 14 (called ABAWDs) can get SNAP for only 3 months in 3 years, unless they work, train or volunteer at least 80 hours a month. Many people are excused, for example people 65 or older, households with a child under 14, people who are pregnant, people who get disability benefits, and people who cannot work 80 hours a month because of a physical or mental health reason.",
       "New York's 3-year clock for this time limit started over on October 1, 2026 (the new period runs to September 30, 2029). If you lost SNAP because of the work rules before then, you can reapply, or ask to be added back to your household's case. Call your county DSS if you think you should be excused.",
@@ -2179,11 +2806,30 @@
       {
        "label": "myBenefits.ny.gov (apply online for SNAP, HEAP and more)",
        "url": "https://mybenefits.ny.gov/"
+      },
+      {
+       "label": "NY OTDA • SNAP processing times and interviews",
+       "url": "https://otda.ny.gov/programs/snap/SNAPSB.pdf#page=64"
       }
      ],
      "related_categories": [
       "Food",
       "Social Services"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "snap-interview-renewal-theft",
+      "benefits-cut-off",
+      "wic"
+     ],
+     "quick_steps": [
+      "Apply today at your county DSS or myBenefits.ny.gov.",
+      "Low on food or cash? Ask for fast SNAP today.",
+      "Give your income, rent and heat costs.",
+      "Complete the interview and ask when to expect your card."
      ]
     },
     {
@@ -2225,6 +2871,14 @@
      "related_categories": [
       "Food",
       "Pregnancy and Young Children"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "snap",
+      "head-start-pre-k"
      ]
     },
     {
@@ -2262,6 +2916,16 @@
      "related_categories": [
       "Rent, Utility and Emergency Help",
       "Social Services"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "fair-hearing",
+      "eviction-lockout",
+      "benefits-cut-off",
+      "unemployment-insurance"
      ]
     },
     {
@@ -2303,11 +2967,30 @@
       {
        "label": "myBenefits.ny.gov (apply online for SNAP, HEAP and more)",
        "url": "https://mybenefits.ny.gov/"
+      },
+      {
+       "label": "Madison County • State Emergency HEAP opening date",
+       "url": "https://www.madisoncounty.ny.gov/292/HEAP-Emergency-Benefit"
       }
      ],
      "related_categories": [
       "Rent, Utility and Emergency Help",
       "Home Repair"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "winter-heat",
+      "utility-shutoff-protections",
+      "liheap-vs-weatherization"
+     ],
+     "quick_steps": [
+      "No heat or low fuel? Call county DSS now.",
+      "Ask for emergency help even if HEAP is closed.",
+      "Give the shutoff date or the fuel left in your tank.",
+      "Call your supplier to ask for a payment plan."
      ]
     },
     {
@@ -2317,7 +3000,7 @@
       "LIHEAP is the federal program that funds help with home energy costs. It does not give grants directly to people, and it never charges a fee for a benefit. If someone offers you a \"LIHEAP grant\" or asks for a fee, it is a scam. To get help with heating bills in New York, apply for HEAP (see the HEAP question).",
       "HEAP helps pay heating bills, fuel and energy emergencies. Weatherization is different: it makes your home more energy efficient, so it costs less to heat and stays safer over time. Work can include sealing air leaks, insulation, and heating system repairs.",
       "In New York, your household is usually automatically eligible for weatherization if someone in your home gets SSI, Public Assistance, or HEAP. Otherwise, you may qualify if your household income is at or below 60% of the state median income.",
-      "Homeowners and renters pay nothing for weatherization services; owners of rental buildings must pay part of the cost. Priority goes to older adults, families with children, and people with disabilities. To apply, contact your local provider and ask if funds are available now. On the state's March 2026 list: Warren and Washington counties, Warren-Hamilton Counties Action Committee for Economic Opportunity, (518) 793-0636; Saratoga County, LifeWorks Community Action, (518) 288-3206 ext. 115. The state weatherization office is at (518) 474-5700."
+      "Homeowners and renters pay nothing for weatherization services; owners of rental buildings must pay part of the cost. Priority goes to older adults, families with children, and people with disabilities. To apply, contact your local provider and ask if funds are available now. The state's March 2026 list names Warren-Hamilton Counties Action Committee for Economic Opportunity for both Warren and Washington counties. If you live in Washington County, call (518) 793-0636 to confirm that Warren-Hamilton currently serves your address. In Saratoga County, call LifeWorks Community Action at (518) 288-3206 ext. 115. The state weatherization office is at (518) 474-5700."
      ],
      "keywords": "LIHEAP, HEAP, weatherization, WAP, insulation, energy efficiency, lower heating bills, EmPower, home energy",
      "sources": [
@@ -2335,11 +3018,11 @@
       },
       {
        "label": "NYS Homes and Community Renewal: The Weatherization Assistance Program brochure (3/12/2026)",
-       "url": "https://hcr.ny.gov/weatherization-brochure-english"
+       "url": "https://hcr.ny.gov/system/files/documents/2026/03/weatherization-brochure_english_3_12_2026.pdf"
       },
       {
        "label": "NYS Homes and Community Renewal: NYS Weatherization Assistance Providers (updated March 2026)",
-       "url": "https://hcr.ny.gov/wap-provider-list"
+       "url": "https://hcr.ny.gov/system/files/documents/2026/03/wap-provider-list-3_11_26.pdf"
       },
       {
        "label": "NY OTDA: Home Energy Assistance Program (HEAP) (archived Feb 2026)",
@@ -2349,6 +3032,14 @@
      "related_categories": [
       "Home Repair",
       "Rent, Utility and Emergency Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "heap",
+      "utility-shutoff-protections"
      ]
     },
     {
@@ -2391,6 +3082,14 @@
      "related_categories": [
       "Social Services",
       "Libraries and Computers"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "scam-real-help-is-free",
+      "domestic-violence-safety"
      ]
     },
     {
@@ -2429,13 +3128,21 @@
        "url": "https://www.warrencountyny.gov/SocServ"
       },
       {
-       "label": "Southern Adirondack Child Care Network",
-       "url": "http://www.saccn.org/"
+       "label": "NY Office of Children and Family Services • Child care resource directory",
+       "url": "https://ccf.ny.gov/wp-content/uploads/2024/11/10-CCRR_Directory_2021.pdf#page=10"
       }
      ],
      "related_categories": [
       "Child Care",
       "Pregnancy and Young Children"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "head-start-pre-k",
+      "temporary-assistance"
      ]
     },
     {
@@ -2472,19 +3179,38 @@
       {
        "label": "Legal Aid Society of Northeastern New York: Services",
        "url": "https://www.lasnny.org/what-we-do/services/"
+      },
+      {
+       "label": "NY OTDA • How to request a hearing",
+       "url": "https://otda.ny.gov/programs/applications/4826A-LP.pdf#page=23"
       }
      ],
      "related_categories": [
       "Legal Help",
       "Social Services"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "benefits-cut-off",
+      "medicaid-renewal",
+      "snap-interview-renewal-theft"
+     ],
+     "quick_steps": [
+      "Read the notice. Mark the date of the cut.",
+      "Call OTDA at 1-800-342-3334 before that date.",
+      "Ask for a fair hearing and aid continuing.",
+      "Save proof of your request and get legal help."
      ]
     },
     {
      "id": "snap-interview-renewal-theft",
      "q": "How do SNAP interviews and renewals work, and what if my EBT benefits are stolen?",
      "a": [
-      "After you apply for SNAP, you must do an eligibility interview, by phone or in person. You should get a decision within 30 days. If you have little or no money, ask to be checked for \"expedited\" (fast) SNAP. If you qualify, you get your first benefits within 7 days.",
-      "Renewing (recertification): about two months before your benefits end, you get a packet in the mail with a form and a phone interview time. Send in the form before the interview date, at myBenefits.ny.gov or by mail, fax or in person. You can also ask for a face-to-face interview. If your form arrives after the interview date, it is up to you to reschedule before your benefits end.",
+      "After you apply for SNAP, you must do an eligibility interview, by phone or in person. You should get a decision within 30 days. If you have little or no money, ask to be checked for \"expedited\" (fast) SNAP. If you qualify, you get your first benefits within 7 calendar days after filing.",
+      "Check the end date on your SNAP notice. Stable households without cash assistance may get up to 12 months. Some older adults qualify for a longer period of 36 months. You may get a renewal packet about two months before your benefits end. Follow the date on it. Send the form before any interview, online at myBenefits.ny.gov or by mail, fax or in person. Some households do not need a renewal interview. If you miss one, call to reschedule right away.",
       "Reporting changes: your notice tells you what to report. Under New York's usual rules, you must report if your household's total monthly income before taxes goes over the limit on your notice. Report it within 10 days after the end of that month. If you are approved for more than 6 months, you may also get a Periodic Report form partway through. Return it by the due date on the form, or your SNAP may stop. If you don't report, you may have to pay benefits back.",
       "Stolen benefits: thieves can copy EBT cards with hidden \"skimmers\" on card readers, or trick you with fake texts and calls. Stolen SNAP benefits can no longer be replaced. Stolen cash assistance (TA) may be replaced once per federal year (October to September) if you apply within 30 days of finding the theft. Either way, call EBT Customer Service at 1-888-328-6399 right away for a new card.",
       "Protect your card: use the ebtEDGE app or ebtEDGE.com to freeze your card between uses, change your PIN often, and block out-of-state and online purchases. Never give your PIN to anyone who calls or texts you."
@@ -2530,7 +3256,38 @@
       {
        "label": "myBenefits.ny.gov (stolen benefit notice, recertify online)",
        "url": "https://mybenefits.ny.gov/"
+      },
+      {
+       "label": "NY OTDA • SNAP processing times and interviews",
+       "url": "https://otda.ny.gov/programs/snap/SNAPSB.pdf#page=64"
+      },
+      {
+       "label": "NY OTDA • SNAP certification periods",
+       "url": "https://otda.ny.gov/programs/snap/SNAPSB.pdf#page=437"
+      },
+      {
+       "label": "NY State • Simplified SNAP renewal for eligible older adults",
+       "url": "https://www.governor.ny.gov/news/governor-hochul-announces-actions-increase-access-food-assistance-older-adults-and-disabled"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Food",
+      "Social Services"
+     ],
+     "related_answers": [
+      "snap",
+      "scam-ebt-skimming-texts",
+      "benefits-cut-off"
+     ],
+     "quick_steps": [
+      "Ask DSS for fast SNAP if food is running low.",
+      "Send your renewal form before the interview.",
+      "Call DSS right away if you miss the call.",
+      "For a stolen card, call 1-888-328-6399 now."
      ]
     },
     {
@@ -2568,7 +3325,30 @@
       {
        "label": "NY OTDA: Temporary Assistance, emergency help with utility shut-offs (archived Feb 2026)",
        "url": "https://otda.ny.gov/programs/temporary-assistance/"
+      },
+      {
+       "label": "NY Department of Public Service • Customer rights and emergency hotline",
+       "url": "https://dps.ny.gov/your-rights-residential-gas-electric-or-steam-customer-under-hefpa"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Rent, Utility and Emergency Help",
+      "Legal Help"
+     ],
+     "related_answers": [
+      "winter-heat",
+      "heap",
+      "scam-utility-impostor"
+     ],
+     "quick_steps": [
+      "Call the utility at the number on your bill.",
+      "Tell them if loss of heat or power could harm you.",
+      "Ask for a plan you can pay.",
+      "If shutoff is close, call 1-800-342-3355 for help."
      ]
     },
     {
@@ -2618,11 +3398,24 @@
        "label": "NY Department of Health: Local Department of Social Services offices",
        "url": "https://www.health.ny.gov/health_care/child_health_plus/local_dss.htm"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Social Services",
+      "Hospice and Caregiver Support"
+     ],
+     "related_answers": [
+      "temporary-assistance",
+      "va-health-care"
      ]
     }
    ]
   },
   {
+   "id": "housing",
    "title": "Housing",
    "entries": [
     {
@@ -2664,6 +3457,14 @@
      ],
      "related_categories": [
       "Housing and Shelter"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "scam-section-8-rental",
+      "renters-rights"
      ]
     },
     {
@@ -2706,6 +3507,14 @@
      "related_categories": [
       "Housing and Shelter",
       "Crisis Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "coordinated-entry",
+      "nowhere-to-sleep-tonight"
      ]
     },
     {
@@ -2747,6 +3556,15 @@
      "related_categories": [
       "Housing and Shelter",
       "Crisis Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "nowhere-to-sleep-tonight",
+      "eviction-lockout",
+      "homeless-definition"
      ]
     },
     {
@@ -2754,9 +3572,9 @@
      "q": "How does an eviction work in New York, and what should I do at each step?",
      "a": [
       "In New York, a landlord must go to court to evict you. Only a sheriff, marshal or constable can remove you, and only with a court order called a warrant of eviction. Changing the locks, shutting off your electric or water, taking your things, or keeping you out without that order is an illegal eviction, and it is a crime. If it happens, call the police, then call a free legal aid office.",
-      "In a case about unpaid rent, the landlord should first send a late notice by certified mail if rent is more than 5 days late. Then the landlord must give you a written 14-day rent demand. If you do not pay within those 14 days, the landlord can start a court case. The court papers (a notice of petition and a petition) must be delivered 10 to 17 days before the court date. If the landlord just wants to end or not renew your tenancy, the landlord must give you 30, 60 or 90 days' written notice, depending on how long you have lived there.",
+      "If the landlord has not received rent within 5 days of the due date, they must send a late notice by certified mail. To start a nonpayment case, the landlord must first serve a written demand giving you at least 14 days to pay the rent or move out. Court papers must be delivered 10 to 17 days before the court date. If the landlord plans not to renew your tenancy, the usual written notice depends on the longer of your lease term and the time you have lived there. Generally, you get at least 30 days for less than a year, 60 days for a year to under 2 years, or 90 days for 2 years or more. Some tenants have extra protections.",
       "Do not ignore court papers. If you do not go to court, you can lose the case without being heard. At your first court date, you can ask the judge to postpone (adjourn) the case, for example to get a lawyer, and the next date will be at least 14 days later. Bring your lease, rent receipts, letters, and photos of any repair problems. Problems like needed repairs can be a defense.",
-      "If the landlord wins, the judge signs a warrant of eviction. A sheriff, marshal or constable must then give you a written notice at least 14 days before the eviction, and evictions happen only on business days, in daylight. In a case about unpaid rent, paying everything you owe before the eviction is carried out should stop it. If you get a 14-day notice, act right away. To ask the court for more time or to stop the eviction, you usually need to file papers called an order to show cause. The court clerk or a legal aid office can help.",
+      "If the landlord wins, the judge signs a warrant of eviction. A sheriff, marshal or constable must then give you a written notice at least 14 days before the eviction, and evictions happen only on business days, in daylight. In a nonpayment case, if you offer the full rent due or deposit it with the court before the eviction is carried out, the court must cancel the warrant unless the landlord proves you withheld rent in bad faith. Contact the court right away and keep proof of payment. If you get a 14-day notice, act right away. To ask the court for more time or to stop the eviction, you usually need to file papers called an order to show cause. The court clerk or a legal aid office can help.",
       "Get free help as early as you can. Outside New York City, apply online through EvictionDefenderNY on LawHelpNY, or call the Legal Aid Society of Northeastern New York at (833) 628-0087. Its Saratoga Springs office serves Warren, Washington and Saratoga Counties. For help paying back rent, ask your county Department of Social Services (DSS) about emergency assistance, or call 211. A free legal aid office can help with your situation."
      ],
      "keywords": "eviction evicted evict evicion eviciton landlord tenant court rent demand 14 day notice petition notice of petition warrant of eviction marshal sheriff constable order to show cause OTSC lockout locked out illegal eviction changed locks back rent nonpayment holdover housing court city court town court justice court EvictionDefenderNY",
@@ -2790,7 +3608,11 @@
        "url": "https://www.nysenate.gov/legislation/laws/RPA/768"
       },
       {
-       "label": "NY Senate: RPAPL 711 and 733 (14-day rent demand; serving court papers 10 to 17 days ahead)",
+       "label": "NY Senate RPAPL §711 (14-day rent demand)",
+       "url": "https://www.nysenate.gov/legislation/laws/RPA/711"
+      },
+      {
+       "label": "NY Senate RPAPL §733 (serving court papers 10 to 17 days ahead)",
        "url": "https://www.nysenate.gov/legislation/laws/RPA/733"
       },
       {
@@ -2818,6 +3640,21 @@
       "Legal Help",
       "Housing and Shelter",
       "Rent, Utility and Emergency Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "eviction-lockout",
+      "renters-rights",
+      "free-legal-help"
+     ],
+     "quick_steps": [
+      "Save each notice. Mark your court date.",
+      "Call Legal Aid at 1-833-628-0087 today.",
+      "Ask DSS for rent help. Keep your receipts.",
+      "Go to court even if help is still pending."
      ]
     },
     {
@@ -2825,7 +3662,7 @@
      "q": "What are my basic rights as a renter in New York (deposits, repairs, Section 8)?",
      "a": [
       "Security deposit: a landlord cannot ask for more than one month's rent as a deposit, and cannot ask for last month's rent on top of it. After you move out, the landlord has 14 days to return the deposit, or to give you an itemized list of what was taken out for damage. If the landlord does not send that list within 14 days, they must return the whole deposit. You can ask the landlord to inspect before you move out, so you have a chance to fix problems. (Rent-regulated apartments have different deposit rules.)",
-      "Other money rules: before you sign a lease, the most a landlord can charge for a credit and background check is $20, and they must give you a copy. Rent is not late until it is more than 5 days past due, and a late fee can be no more than $50 or 5% of the monthly rent, whichever is less.",
+      "In most rentals, the total fee for credit and background checks is limited to the actual cost or $20, whichever is less. The landlord must give you a copy of the check and the receipt or invoice. You can avoid the fee by providing a copy of a check done within the past 30 days. Rent is due on the date in your rental agreement. A landlord generally cannot charge a late fee until rent is more than 5 days past due. The fee cannot exceed $50 or 5% of monthly rent, whichever is less.",
       "Repairs: every lease includes a promise that your home will be livable, safe and clean. This is called the \"warranty of habitability.\" Examples of problems are no heat or hot water, or bugs that are not taken care of. Tell the landlord in writing, keep a copy, and take photos. You can also report problems to your local housing or code enforcement office. Be careful about holding back rent: the landlord can sue you for it, although a judge may lower the rent if the landlord did not make repairs. In most rentals, it is illegal for a landlord to punish you, for example by trying to evict you, for a good-faith complaint. (This rule does not cover owner-occupied buildings with fewer than 4 units.)",
       "Section 8 and other income: in New York, a landlord cannot refuse to rent to you, or treat you differently, because you pay with a Section 8 voucher, public assistance, Social Security, child support or any other lawful source of income. This is called source-of-income discrimination. A few small rentals where the owner lives, like a room in the owner's home or a two-family house, may be exempt.",
       "To report discrimination, contact the NYS Division of Human Rights at (844) 697-3471 or use its online form. It is free and you do not need a lawyer. For discrimination on or after February 15, 2024, you have 3 years to report it. For security deposit problems, call the NY Attorney General's office at 1-800-771-7755."
@@ -2856,6 +3693,14 @@
      "related_categories": [
       "Housing and Shelter",
       "Legal Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "eviction-process",
+      "housing-disability-accommodation"
      ]
     },
     {
@@ -2899,6 +3744,14 @@
       "Housing and Shelter",
       "Disability Services",
       "Legal Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "renters-rights",
+      "free-legal-help"
      ]
     },
     {
@@ -2908,7 +3761,7 @@
       "Contact your county Department of Social Services (DSS) as soon as you can. If you are homeless, DSS can give emergency help, including paying for a shelter or a motel stay. You do not have to already get Temporary Assistance (cash assistance) to get emergency help. DSS should interview you and tell you its decision in writing the same day you apply.",
       "After business hours, on weekends and on holidays, each county keeps an emergency number for DSS. Some counties, like Warren County, have it answered by the sheriff's office. Check the DSS listing for your county in this directory for the after-hours number, or call 211.",
       "In winter, New York has \"Code Blue\" rules. When the temperature, with wind chill, is expected to drop below 32 degrees for at least 2 hours in a row, the county must call a Code Blue and take emergency steps to get people who are homeless out of the cold. A Code Blue should last until it warms above 32 degrees, and at least until 7 a.m. the next morning. Our directory lists local Code Blue shelters.",
-      "211 Northeast NY covers Warren, Washington and Saratoga Counties. Dial 2-1-1, or (888) 366-3211, to find shelter and other help. If you are in danger, call 911. If you are fleeing abuse, call a 24-hour domestic violence hotline (in the crisis bar at the top of this site). They can help you get to a safe place, and they keep shelter locations private for safety."
+      "211 Northeast NY covers Warren, Washington and Saratoga Counties. Dial 2-1-1, or (888) 366-3211, to find a place to stay and other help. If you are in danger, call 911. If you are fleeing abuse, call a 24-hour domestic violence hotline (in the crisis bar at the top of this site). They can help you get to a safe place, and they keep shelter locations private for safety."
      ],
      "keywords": "homeless nowhere to sleep nowhere to go shelter emergency shelter emergency housing motel hotel temporary housing assistance THA DSS after hours code blue cold weather warming 211 kicked out evicted sleeping in car living in car couch surfing",
      "sources": [
@@ -2937,11 +3790,26 @@
       "Housing and Shelter",
       "Crisis Help",
       "Social Services"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "eviction-lockout",
+      "coordinated-entry",
+      "temporary-assistance"
+     ],
+     "quick_steps": [
+      "Call 911 if you are in danger.",
+      "Call county DSS and ask for emergency housing.",
+      "After hours, call 211 for the local emergency number."
      ]
     }
    ]
   },
   {
+   "id": "legal-and-safety",
    "title": "Legal help, rights and safety",
    "entries": [
     {
@@ -2985,7 +3853,15 @@
       "Crisis Help",
       "Legal Help"
      ],
-     "safety": true
+     "safety": true,
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "safety-planning",
+      "domestic-violence-safety"
+     ]
     },
     {
      "id": "domestic-violence-safety",
@@ -3033,15 +3909,25 @@
       "Legal Help",
       "Housing and Shelter"
      ],
-     "safety": true
+     "safety": true,
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "safety-planning",
+      "orders-of-protection",
+      "use-this-site-safely",
+      "lifeline"
+     ]
     },
     {
      "id": "use-this-site-safely",
      "q": "How can I use this site safely if someone checks my phone or computer?",
      "a": [
-      "If someone may be watching what you do online, be careful. The \"Leave this site\" button (or pressing Esc twice) jumps to a weather page right away and replaces this page in the tab's history. It cannot erase the history of other pages you visited, and it cannot protect you from spying apps on your phone.",
+      "If someone checks your device, the “Leave this site” button or two presses of Escape hide this page and try to open a weather page in its place. The weather page may not load offline. Leaving cannot erase earlier history or protect you from monitoring apps.",
       "Safer choices: use a phone or computer the other person has never been able to get to, like a library computer or a friend's phone. A private or incognito window saves less history, but it does not hide everything; close it when you're done. Don't add this site to your home screen.",
-      "This site can save a copy of itself on your phone so it works without a signal, and it remembers your handout list. Use the button below to remove everything this site saved on this device. If it is safe to do so, also clear this site from your browser history.",
+      "This browser may save a directory copy for offline use and keep handout selections for this tab. The button below tries to remove the saved copy, public directory settings and lists, and asks other open tabs to do the same. Some data may remain, and later visits may save a new copy. This does not clear browser history, messages, downloads or an installed home screen icon. Only change your browser history if doing so is safe for you.",
       "The domestic violence hotlines in the red bar answer 24 hours a day, and conversations are confidential. If you are in danger right now, call 911."
      ],
      "keywords": "safety, safe, privacy, history, delete history, clear history, incognito, private browsing, spyware, stalkerware, someone checks my phone, abuser, quick exit, leave site, hide",
@@ -3072,6 +3958,18 @@
        "label": "NYS Office for the Prevention of Domestic Violence: Survivors and Victims (hotline)",
        "url": "https://opdv.ny.gov/survivors-victims"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Domestic Violence",
+      "Crisis Help"
+     ],
+     "related_answers": [
+      "safety-planning",
+      "domestic-violence-safety"
      ]
     },
     {
@@ -3080,7 +3978,7 @@
      "a": [
       "Yes, you may. The NYS Office of Victim Services (OVS) can pay back some out-of-pocket costs caused by a crime that happened in New York. This is called crime victim compensation. Not every victim qualifies for every kind of help. Usually you must have been physically hurt, but some people qualify without an injury, such as children, people 60 or older, people with disabilities, and victims of some crimes like stalking. OVS pays last, after other sources like health insurance or workers' compensation.",
       "OVS can help with: medical and counseling costs; lost wages or lost support, up to $30,000; funeral and burial, up to $12,000; moving and storage, up to $2,500; repairing or replacing essential personal property, up to $2,500; crime scene cleanup, up to $2,500; rides to crime-related medical appointments and court; and domestic violence shelter costs.",
-      "Rules changed on December 31, 2025. You now have 3 years to file a claim, and OVS can accept a late claim for a good reason, such as not knowing the program existed. Instead of a police report, a victim service program, or a medical or mental health provider who is helping you, can fill out an OVS Crime Verification Form. OVS can decide your claim even if no one was arrested or convicted.",
+      "Rules changed on December 31, 2025. Under NY Executive Law § 625(2), you generally have 3 years from the crime or its discovery. If the victim died because of the crime, the law allows 3 years from death. A separate rule covers a court finding that a lawsuit was frivolous. OVS can extend the deadline for good cause and must do so if you received no required notice and did not know you were eligible. Ask OVS which date applies to you. Instead of a police report, a victim service program, or a medical or mental health provider who is helping you, can fill out an OVS Crime Verification Form. OVS can decide your claim even if no one was arrested or convicted.",
       "To apply, use OVS Compass online or a paper application from ovs.ny.gov. You do not need a lawyer or a Social Security number. A local victim assistance program can help you apply. In Warren, Washington and Saratoga Counties, the Legal Aid Society of Northeastern New York's Crime Victims Attorney Project gives free civil legal help to crime victims at any income: (833) 628-0087. Call OVS at 1-800-247-8035, Monday to Friday, 8 a.m. to 5 p.m."
      ],
      "keywords": "crime victim compensation OVS office of victim services victim assistance crime victims board reimbursement assault robbery medical bills counseling lost wages funeral burial relocation moving crime scene cleanup claim application OVS Compass",
@@ -3112,11 +4010,34 @@
       {
        "label": "Legal Aid Society of Northeastern New York: Special Projects (Crime Victims Attorney Project)",
        "url": "https://www.lasnny.org/what-we-do/special-projects/"
+      },
+      {
+       "label": "NY Executive Law § 625 • Filing deadlines",
+       "url": "https://www.nysenate.gov/legislation/laws/EXC/625"
+      },
+      {
+       "label": "NY Executive Law § 631 • Awards",
+       "url": "https://www.nysenate.gov/legislation/laws/EXC/631"
       }
      ],
      "related_categories": [
       "Crisis Help",
       "Legal Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "safety-planning",
+      "free-legal-help",
+      "funeral-burial-help"
+     ],
+     "quick_steps": [
+      "Call 1-800-247-8035 to check your filing date.",
+      "Ask a victim advocate for help with the claim.",
+      "Save bills and receipts if it is safe to do so.",
+      "File as soon as you can, even if you may be late."
      ]
     },
     {
@@ -3157,6 +4078,15 @@
      ],
      "related_categories": [
       "Legal Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "eviction-process",
+      "fair-hearing",
+      "crime-victim-compensation"
      ]
     },
     {
@@ -3208,6 +4138,14 @@
       "Legal Help",
       "Disability Services",
       "Hospice and Caregiver Support"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "health-care-proxy-molst",
+      "representative-payee"
      ]
     },
     {
@@ -3244,6 +4182,14 @@
      ],
      "related_categories": [
       "Legal Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "returning-home",
+      "free-legal-help"
      ]
     },
     {
@@ -3280,6 +4226,14 @@
      ],
      "related_categories": [
       "IDs and Documents"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "ny-id",
+      "returning-home"
      ]
     },
     {
@@ -3325,11 +4279,20 @@
      ],
      "related_categories": [
       "Legal Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "scam-debt-relief-credit-repair",
+      "medical-bills"
      ]
     }
    ]
   },
   {
+   "id": "scams",
    "title": "Spot a scam",
    "entries": [
     {
@@ -3367,6 +4330,19 @@
        "label": "NY Attorney General: File a complaint",
        "url": "https://ag.ny.gov/file-complaint"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Navigation and Advocacy",
+      "Legal Help"
+     ],
+     "related_answers": [
+      "scam-section-8-rental",
+      "scam-medicare-medicaid",
+      "scam-social-security-irs"
      ]
     },
     {
@@ -3404,6 +4380,18 @@
        "label": "NY Attorney General: File a complaint",
        "url": "https://ag.ny.gov/file-complaint"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Housing and Shelter",
+      "Legal Help"
+     ],
+     "related_answers": [
+      "section-8-vs-public-housing",
+      "renters-rights"
      ]
     },
     {
@@ -3438,6 +4426,18 @@
        "label": "USDA Food and Nutrition: SNAP Retailer Notice, card skimming",
        "url": "https://www.fna.usda.gov/snap/retailer/training/notice/card-skimming"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Social Services",
+      "Food"
+     ],
+     "related_answers": [
+      "snap-interview-renewal-theft",
+      "snap"
      ]
     },
     {
@@ -3471,6 +4471,18 @@
        "label": "FTC: How to avoid a scam (July 2023)",
        "url": "https://consumer.ftc.gov/articles/how-avoid-scam"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Rent, Utility and Emergency Help",
+      "Legal Help"
+     ],
+     "related_answers": [
+      "utility-shutoff-protections",
+      "winter-heat"
      ]
     },
     {
@@ -3508,6 +4520,18 @@
        "label": "NYS Office for the Aging: Health Insurance Information Counseling and Assistance Program (HIICAP)",
        "url": "https://aging.ny.gov/health-insurance-information-counseling-and-assistance-program-hiicap"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Navigation and Advocacy",
+      "Senior Centers and Social"
+     ],
+     "related_answers": [
+      "medicaid-renewal",
+      "hiicap"
      ]
     },
     {
@@ -3541,6 +4565,18 @@
        "label": "NYS OASAS: Latest efforts to prevent treatment fraud and illegal patient brokering (news release, Feb. 2018)",
        "url": "https://apps.cio.ny.gov/apps/mediacontact/public/view.cfm?parm=9DE8EFA6-5056-907F-6FB2D6239E6605D0"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Substance Use and Recovery",
+      "Crisis Help"
+     ],
+     "related_answers": [
+      "hopeline",
+      "overdose-treatment"
      ]
     },
     {
@@ -3578,6 +4614,18 @@
        "label": "FTC: What to do if you were scammed (June 2026)",
        "url": "https://consumer.ftc.gov/articles/what-do-if-you-were-scammed"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Social Services",
+      "Legal Help"
+     ],
+     "related_answers": [
+      "ssa-overpayment",
+      "free-tax-help"
      ]
     },
     {
@@ -3611,11 +4659,24 @@
        "label": "NY Attorney General: File a complaint",
        "url": "https://ag.ny.gov/file-complaint"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Legal Help",
+      "Navigation and Advocacy"
+     ],
+     "related_answers": [
+      "debt-collectors",
+      "free-legal-help"
      ]
     }
    ]
   },
   {
+   "id": "crisis-and-recovery",
    "title": "Crisis and recovery",
    "entries": [
     {
@@ -3653,6 +4714,14 @@
      "related_categories": [
       "Crisis Help",
       "Mental Health"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "psychiatric-emergency-rights",
+      "overdose-treatment"
      ]
     },
     {
@@ -3699,6 +4768,14 @@
      "related_categories": [
       "Crisis Help",
       "Mental Health"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "crisis-988-911-mobile",
+      "spoa"
      ]
     },
     {
@@ -3708,11 +4785,15 @@
       "Naloxone (brand name Narcan) is a medicine that can reverse an opioid overdose. Opioids include heroin, fentanyl and many prescription pain pills. Signs of an overdose: the person can't be woken up, is breathing very slowly or not at all, makes gurgling sounds, or has blue or gray lips. Call 911 right away.",
       "Ways to get naloxone in New York: Narcan nasal spray is sold over the counter, with no prescription. Pharmacies in New York can also give naloxone without a prescription from your own doctor. If you have insurance with drug coverage, the state's N-CAP program can lower or cover the copay at participating pharmacies. Registered community overdose prevention programs give free naloxone kits and free training. OASAS (the state Office of Addiction Services and Supports) also mails free naloxone through an online order form; it takes about two weeks to arrive.",
       "Fentanyl test strips check a drug for fentanyl, a very strong opioid that is often mixed into other drugs. You can order them free through the same OASAS form or get them from a local overdose prevention program.",
-      "New York's 911 Good Samaritan Law protects people of any age who call 911 for an overdose, and the person who overdosed. You can't be charged for having drugs (less than 8 ounces), having marijuana, having drug equipment, sharing drugs, or underage drinking. It does not protect against selling drugs, open warrants, or probation or parole violations. Questions: call 1-800-692-8528.",
+      "Call 911 right away for a suspected overdose. Under New York Penal Law §220.78, a good-faith request for medical care for an overdose or another life-threatening emergency can protect both the person seeking help and the person needing it. The law bars charges and prosecution for certain drug, cannabis, paraphernalia and underage alcohol possession offenses when the items were found because help was sought or received. That protection excludes sales for money or another benefit and class A-I drug felonies. A separate defense may apply to some sales. The law does not clear warrants or protect against unrelated charges.",
       "See the Substance Use and Recovery category in this directory for local programs."
      ],
      "keywords": "narcan narcon naloxone overdose OD opioid fentanyl test strips heroin free narcan pharmacy good samaritan law 911 harm reduction N-CAP",
      "sources": [
+      {
+       "label": "NY Senate Penal Law §220.78 (overdose protections and exceptions)",
+       "url": "https://www.nysenate.gov/legislation/laws/PEN/220.78"
+      },
       {
        "label": "NY Department of Health: 911 Good Samaritan Law (2026)",
        "url": "https://www.health.ny.gov/diseases/aids/general/opioid_overdose_prevention/good_samaritan_law.htm"
@@ -3732,11 +4813,28 @@
       {
        "label": "U.S. FDA: FDA Approves First Over-the-Counter Naloxone Nasal Spray (2023)",
        "url": "https://www.fda.gov/news-events/press-announcements/fda-approves-first-over-counter-naloxone-nasal-spray"
+      },
+      {
+       "label": "CDC • Responding to an opioid overdose",
+       "url": "https://www.cdc.gov/overdose-prevention/reversing-overdose/about-Naloxone.html"
       }
      ],
      "related_categories": [
       "Substance Use and Recovery",
       "Crisis Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "overdose-treatment",
+      "drug-checking-test-strips"
+     ],
+     "quick_steps": [
+      "Call 911 now if you think someone has overdosed.",
+      "Give naloxone if you have it. Follow the kit directions.",
+      "Follow the dispatcher’s instructions. Stay until help comes if safe."
      ]
     },
     {
@@ -3777,6 +4875,14 @@
      ],
      "related_categories": [
       "Substance Use and Recovery"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "naloxone-good-samaritan",
+      "overdose-treatment"
      ]
     },
     {
@@ -3827,6 +4933,14 @@
      "related_categories": [
       "Substance Use and Recovery",
       "Medical"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "overdose-treatment",
+      "hopeline"
      ]
     },
     {
@@ -3876,11 +4990,20 @@
      "related_categories": [
       "Substance Use and Recovery",
       "Mental Health"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "hopeline",
+      "returning-home"
      ]
     }
    ]
   },
   {
+   "id": "disability-and-children",
    "title": "Disability, mental health and young children",
    "entries": [
     {
@@ -3919,6 +5042,14 @@
      "related_categories": [
       "Mental Health",
       "Housing and Shelter"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "health-home",
+      "psychiatric-emergency-rights"
      ]
     },
     {
@@ -3955,6 +5086,14 @@
      ],
      "related_categories": [
       "Disability Services"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "opwdd-care-coordination-life-plan",
+      "early-intervention-vs-cpse"
      ]
     },
     {
@@ -3997,6 +5136,14 @@
       "Pregnancy and Young Children",
       "Disability Services",
       "Youth Programs"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "iep-vs-504",
+      "head-start-pre-k"
      ]
     },
     {
@@ -4038,6 +5185,16 @@
      "related_categories": [
       "Substance Use and Recovery",
       "Crisis Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "overdose-treatment",
+      "opioid-medication-treatment",
+      "peer-support-recovery-coach",
+      "scam-addiction-treatment-brokers"
      ]
     },
     {
@@ -4047,7 +5204,7 @@
       "An IEP (Individualized Education Program) is a written plan for a student with a disability who needs special education. It sets goals and lists services, such as special classes or therapy. In New York, each school district's Committee on Special Education (CSE) decides who qualifies and writes the IEP for school-age students (ages 5 to 21). For younger children, see our entry on Early Intervention and CPSE.",
       "A 504 plan comes from a federal civil rights law called Section 504. It covers students with a physical or mental impairment that substantially limits a major life activity, such as learning, reading or concentrating. The plan lists supports and changes (called accommodations) so the student can learn alongside other students. A student does not have to be failing to qualify. A school's Section 504 team, usually not the CSE, handles 504 plans.",
       "To ask for a special education evaluation, write a letter to the CSE chairperson or your child's principal. Say you think your child may have a disability and ask for an initial evaluation. Date it and keep a copy. The district must ask for your written consent. The evaluation is free and must be done within 60 calendar days after the district gets your consent.",
-      "Parents have rights. You get a copy of the evaluation report. If you disagree with it, you can ask for an independent evaluation (IEE) at the district's cost. You can also ask for free mediation or an impartial hearing. State-funded Family and Community Engagement (FACE) Centers help parents understand the process. A free legal aid office can help with your situation."
+      "Parents have rights. You get a copy of the evaluation report. If you disagree with the district’s evaluation, you can request an independent educational evaluation (IEE) at public expense. Without unnecessary delay, the district must arrange for the IEE at public expense or request a due process hearing to show its evaluation was appropriate. If the hearing officer agrees with the district, you can still get an IEE at your own expense. Ask for the district’s IEE criteria. You can also ask for free mediation or an impartial hearing. State-funded Family and Community Engagement (FACE) Centers help parents understand the process. A free legal aid office can help with your situation."
      ],
      "keywords": "IEP 504 plan special education CSE committee on special education evaluation accommodations learning disability ADHD autism school help parent rights IEE impartial hearing",
      "sources": [
@@ -4075,6 +5232,14 @@
      "related_categories": [
       "Disability Services",
       "Youth Programs"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "early-intervention-vs-cpse",
+      "opwdd-front-door"
      ]
     },
     {
@@ -4098,8 +5263,12 @@
        "url": "https://headstart.gov/how-apply"
       },
       {
-       "label": "eCFR: 45 CFR 1302.12, Determining, Verifying, and Documenting Eligibility (Head Start)",
-       "url": "https://www.ecfr.gov/current/title-45/subtitle-B/chapter-XIII/subchapter-B/part-1302/subpart-A/section-1302.12"
+       "label": "eCFR: 45 CFR 1301.01, Determining Eligibility (Head Start, effective Dec. 11, 2026)",
+       "url": "https://www.ecfr.gov/current/title-45/subtitle-B/chapter-XIII/subchapter-B/part-1301/section-1301.01"
+      },
+      {
+       "label": "Federal Register: Reducing Federal Burden for Head Start Programs (91 FR 81598, Dec. 11, 2026)",
+       "url": "https://www.federalregister.gov/documents/2026/12/11/2026-25172/reducing-federal-burden-for-head-start-programs"
       },
       {
        "label": "NYSED: Prekindergarten in New York State, Family Frequently Asked Questions Answered (PDF)",
@@ -4113,6 +5282,14 @@
      "related_categories": [
       "Pregnancy and Young Children",
       "Child Care"
+     ],
+     "review": {
+      "as_of": "2026-12-18",
+      "granularity": "item"
+     },
+     "related_answers": [
+      "child-care-assistance",
+      "early-intervention-vs-cpse"
      ]
     },
     {
@@ -4150,11 +5327,20 @@
      ],
      "related_categories": [
       "Disability Services"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "opwdd-front-door",
+      "health-home"
      ]
     }
    ]
   },
   {
+   "id": "aging-and-caregiving",
    "title": "Older adults and caregivers",
    "entries": [
     {
@@ -4193,6 +5379,19 @@
        "label": "CMS: 2027 Medicare Parts A & B Premiums and Deductibles (Nov. 2026)",
        "url": "https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles"
       }
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_categories": [
+      "Home Care",
+      "Senior Living and Nursing Homes"
+     ],
+     "related_answers": [
+      "observation-status",
+      "mltc",
+      "family-caregiver"
      ]
     },
     {
@@ -4236,6 +5435,14 @@
       "Senior Centers and Social",
       "Food",
       "Home Care"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "family-caregiver",
+      "caregiver-respite"
      ]
     },
     {
@@ -4274,6 +5481,14 @@
       "Social Services",
       "Senior Centers and Social",
       "Legal Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "family-caregiver",
+      "guardianship-poa-proxy"
      ]
     },
     {
@@ -4316,6 +5531,14 @@
      "related_categories": [
       "Hospice and Caregiver Support",
       "Medical"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "caregiver-respite",
+      "health-care-proxy-molst"
      ]
     },
     {
@@ -4359,11 +5582,20 @@
       "Hospice and Caregiver Support",
       "Senior Centers and Social",
       "Home Care"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "family-caregiver",
+      "cdpap"
      ]
     }
    ]
   },
   {
+   "id": "transportation",
    "title": "Getting around",
    "entries": [
     {
@@ -4410,11 +5642,20 @@
      "related_categories": [
       "Transportation",
       "Senior Centers and Social"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "medicaid-transportation",
+      "office-for-the-aging"
      ]
     }
    ]
   },
   {
+   "id": "planning-and-documents",
    "title": "Planning ahead and papers",
    "entries": [
     {
@@ -4456,6 +5697,14 @@
      "related_categories": [
       "Hospice and Caregiver Support",
       "Legal Help"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "guardianship-poa-proxy",
+      "hospice-vs-palliative"
      ]
     },
     {
@@ -4492,7 +5741,667 @@
      ],
      "related_categories": [
       "IDs and Documents"
+     ],
+     "review": {
+      "as_of": "2026-12-01",
+      "granularity": "batch"
+     },
+     "related_answers": [
+      "replace-birth-certificate-ss-card",
+      "returning-home"
      ]
+    }
+   ]
+  },
+  {
+   "id": "life-situation-guides",
+   "title": "Life-Situation Guides",
+   "entries": [
+    {
+     "id": "hospital-discharge",
+     "q": "Leaving the hospital or ER without safe housing or medication",
+     "quick_steps": [
+      "Tell the nurse what you need before you leave.",
+      "Ask to speak with a social worker now.",
+      "Check where you can sleep and get your next dose.",
+      "Ask for a written plan and a number to call."
+     ],
+     "a": [
+      "You can say, “I have nowhere safe to rest tonight. I can’t get my medicine. Can we make a plan together?” Tell staff if you need a ride, a place to keep medicine cold or help changing a bandage.",
+      "If you were admitted, you have a right to help plan your discharge and to a written plan and notice. If the plan feels unsafe, ask for a patient representative and follow the appeal steps on the notice right away. Deadlines can be short. ER and observation visits have different rules. Ask for written care instructions, warning signs and a follow-up visit.",
+      "Ask staff to call the pharmacy before you go. If a drug needs approval from NYRx, New York’s Medicaid pharmacy program, and the pharmacist can’t reach the prescriber, ask if they can get approval for a 72-hour emergency supply (3 days). Check who will get the rest approved. If you can’t get the next dose, tell your care team now.",
+      "Call your county Department of Social Services (DSS). Warren is (518) 761-6300, Washington is (518) 746-2300 and Saratoga is (518) 884-4140. Ask the social worker to call with you for emergency shelter or a temporary motel placement. DSS checks eligibility and openings. After hours, call 211 for the emergency contact.",
+      "Ask hospital billing for the state financial assistance form, also called charity care. For help after you leave, ask about a Medicaid Health Home care manager who can help with visits, rides and housing."
+     ],
+     "keywords": "hospital discharge ER no place to go homeless medicine prescription bridge social worker care manager housing after ER discharge",
+     "sources": [
+      {
+       "label": "NY Department of Health • Hospital discharge rights",
+       "url": "https://www.health.ny.gov/publications/1449/section_2.htm"
+      },
+      {
+       "label": "NY Medicaid • Emergency prescriptions and prior approval",
+       "url": "https://www.health.ny.gov/health_care/medicaid/program/update/2023/docs/mu_no12_jul23_pr.pdf#page=11"
+      },
+      {
+       "label": "NYRx Pharmacy Manual Policy Guidelines, version 2026-3, September 2026 (PDF)",
+       "url": "https://www.emedny.org/ProviderManuals/Pharmacy/PDFS/Pharmacy_Policy_Guidelines.pdf"
+      },
+      {
+       "label": "NY Attorney General • Hospital financial assistance",
+       "url": "https://ag.ny.gov/resources/individuals/health-care-insurance/hospital-financial-assistance"
+      },
+      {
+       "label": "NY OTDA • Emergency needs and temporary housing",
+       "url": "https://otda.ny.gov/programs/applications/4148C.pdf#page=4"
+      },
+      {
+       "label": "NY State Senate: Social Services Law section 133 (temporary preinvestigation grant)",
+       "url": "https://www.nysenate.gov/legislation/laws/SOS/133"
+      },
+      {
+       "label": "211 Northeast New York: Home page (2026)",
+       "url": "https://www.211neny.org/"
+      },
+      {
+       "label": "NY Medicaid • Health Home care coordination",
+       "url": "https://www.health.ny.gov/health_care/medicaid/program/medicaid_health_homes/provider_qualification_standards.htm"
+      }
+     ],
+     "related_categories": [
+      "Hospitals",
+      "Housing and Shelter",
+      "Case Management",
+      "Medical"
+     ],
+     "related_answers": [
+      "prescriptions-not-covered",
+      "nowhere-to-sleep-tonight",
+      "health-home",
+      "medical-bills",
+      "who-does-what-agencies"
+     ],
+     "review": {
+      "as_of": "2026-12-17",
+      "granularity": "item"
+     }
+    },
+    {
+     "id": "eviction-lockout",
+     "q": "Eviction notice, lockout or losing housing tonight",
+     "quick_steps": [
+      "In danger now? Call 911.",
+      "Locked out by your landlord? Call local police.",
+      "Call Legal Aid at 1-833-628-0087. Save every paper.",
+      "For a bed tonight, call county DSS or 211.",
+      "Go to every court date, even if you applied for rent help."
+     ],
+     "a": [
+      "If you have a lease or have lived there lawfully for at least 30 days, New York generally protects you from a lockout. A landlord cannot force you out by changing locks or cutting power. Show police proof you live there if you have it. Ask Legal Aid about an urgent court order to get back in.",
+      "For unpaid rent, a landlord generally must give you a written rent demand with at least 14 days to pay or move before filing in court. You can stay and seek help. A petition and notice of petition mean a court case has started. Check the date and the city, town or village court listed. Only an authorized officer with a court warrant can carry out an eviction. If an officer serves an eviction notice, call the court and Legal Aid immediately.",
+      "The Legal Aid Society of Northeastern New York serves Warren, Washington and Saratoga counties. Ask if a lawyer can help you. New York City’s Right to Counsel program does not cover these counties. Outside NYC, Good Cause Eviction protections depend on local adoption and whether your rental is covered. Ask about this before you agree to leave.",
+      "Call your county Department of Social Services (DSS). Warren is (518) 761-6300, Washington is (518) 746-2300 and Saratoga is (518) 884-4140. Say, “I need emergency housing tonight” or ask for one-time help with back rent. You may hear the NYC term “One-Shot Deal.” Here, ask for Emergency Assistance. Ask for a written decision. Call 211 after hours.",
+      "For longer-term help, ask DSS for coordinated entry through the Saratoga-North Country Continuum of Care. Ask if a local Solutions to End Homelessness Program (STEHP) provider can help prevent eviction or help you move. Openings and funds vary."
+     ],
+     "keywords": "locked out landlord changed locks rent demand housing court petition eviction warrant no place to sleep homeless one shot deal emergency housing",
+     "sources": [
+      {
+       "label": "NY Senate: RPAPL 768, Unlawful eviction",
+       "url": "https://www.nysenate.gov/legislation/laws/RPA/768"
+      },
+      {
+       "label": "NY Senate RPAPL §711 (14-day rent demand)",
+       "url": "https://www.nysenate.gov/legislation/laws/RPA/711"
+      },
+      {
+       "label": "NY Senate: RPAPL 749, Warrant (14-day notice; paying full rent in nonpayment cases)",
+       "url": "https://www.nysenate.gov/legislation/laws/RPA/749"
+      },
+      {
+       "label": "NY Homes and Community Renewal • Good Cause Eviction coverage (August 2026)",
+       "url": "https://hcr.ny.gov/system/files/documents/2026/08/gce-fact-sheet-august-2026_1.pdf"
+      },
+      {
+       "label": "NYC HRA • City Right to Counsel program",
+       "url": "https://www.nyc.gov/site/hra/help/legal-services-for-tenants.page"
+      },
+      {
+       "label": "Legal Aid Society of Northeastern New York: Get Help",
+       "url": "https://www.lasnny.org/get-help"
+      },
+      {
+       "label": "NY OTDA • Emergency needs and temporary housing",
+       "url": "https://otda.ny.gov/programs/applications/4148C.pdf#page=4"
+      },
+      {
+       "label": "Saratoga North Country Continuum of Care: About",
+       "url": "https://www.snc523.org/about"
+      },
+      {
+       "label": "NY Comptroller • Homeless services and STEHP",
+       "url": "https://www.osc.ny.gov/files/state-agencies/audits/pdf/sga-2027-25s5.pdf#page=8"
+      }
+     ],
+     "related_categories": [
+      "Housing and Shelter",
+      "Legal Help",
+      "Rent, Utility and Emergency Help",
+      "Social Services"
+     ],
+     "related_answers": [
+      "eviction-process",
+      "nowhere-to-sleep-tonight",
+      "coordinated-entry",
+      "renters-rights",
+      "who-does-what-agencies"
+     ],
+     "review": {
+      "as_of": "2026-12-17",
+      "granularity": "item"
+     }
+    },
+    {
+     "id": "winter-heat",
+     "q": "Utility shutoff notice or running out of heating fuel in winter",
+     "quick_steps": [
+      "If the cold puts you in danger, get somewhere warm and call 911.",
+      "Call the number on your bill. Ask to stop the shutoff.",
+      "Tell the utility if anyone needs heat or power for health.",
+      "Call DSS for emergency help now, even if HEAP is closed."
+     ],
+     "a": [
+      "For National Grid or NYSEG, ask for a deferred payment agreement. Say how much you can pay each month. Ask about a bill discount. If service is off or about to stop and the utility cannot help, call the NY Department of Public Service (DPS) at 1-800-342-3355 on business days, 7:30 a.m. to 7:30 p.m.",
+      "New York’s Home Energy Fair Practices Act (HEFPA) gives extra protection from November 1 to April 15. Before shutting off service that affects heat, the utility must check for serious health and safety risks. Shutoffs can still happen in winter.",
+      "If losing service would make an illness worse, ask your doctor or local health department for a medical emergency certificate today. Tell the utility about life support equipment. If you are blind, disabled or 62 or older, ask about special contact rules. The ages and needs of others in your home also matter.",
+      "For oil or propane, call the fuel dealer directly. Tell them how much is left and ask about a small delivery. Utility shutoff rules do not guarantee fuel delivery.",
+      "Call your county Department of Social Services (DSS). Warren is (518) 761-6300, Washington is (518) 746-2300 and Saratoga is (518) 884-4140. Regular HEAP opened November 2, 2026. Emergency HEAP is scheduled to open January 4, 2027. Ask what is available today, including emergency utility or fuel aid. If the furnace broke, ask about repair help. Call 211 for a warm place while you wait."
+     ],
+     "keywords": "no heat shut off shutoff disconnect winter oil tank empty out of propane fuel furnace cold HEAP National Grid NYSEG",
+     "sources": [
+      {
+       "label": "NY Department of Public Service • Customer rights and emergency hotline",
+       "url": "https://dps.ny.gov/your-rights-residential-gas-electric-or-steam-customer-under-hefpa"
+      },
+      {
+       "label": "NY Department of Public Service: Your Rights and Protections as a Residential Energy Customer (HEFPA brochure, rev. 12/25; archived May 2026)",
+       "url": "https://dps.ny.gov/system/files/documents/2026/03/your-rights-and-protections-hefpa-brochure-12-25-rv-cropped.pdf"
+      },
+      {
+       "label": "NY Department of Public Service: Energy Affordability Program",
+       "url": "https://dps.ny.gov/energy-affordability-program"
+      },
+      {
+       "label": "NY State Senate: Public Service Law section 32 (termination of residential utility service)",
+       "url": "https://www.nysenate.gov/legislation/laws/PBS/32"
+      },
+      {
+       "label": "NY OTDA: 2026-2027 HEAP Desk Guide, LDSS-5005 (Rev. 08/26)",
+       "url": "https://events.trainingspace.ny.gov/heap/materials/2026/rest-of-state/forms/HEAP%20Desk%20Guide%20(LDSS-5005).pdf"
+      },
+      {
+       "label": "NY.gov: Apply for Heating Assistance (HEAP)",
+       "url": "https://www.ny.gov/services/apply-heating-assistance-heap"
+      },
+      {
+       "label": "Madison County • State Emergency HEAP opening date",
+       "url": "https://www.madisoncounty.ny.gov/292/HEAP-Emergency-Benefit"
+      },
+      {
+       "label": "NY State Senate: Social Services Law section 133 (temporary preinvestigation grant)",
+       "url": "https://www.nysenate.gov/legislation/laws/SOS/133"
+      }
+     ],
+     "related_categories": [
+      "Rent, Utility and Emergency Help",
+      "Social Services"
+     ],
+     "related_answers": [
+      "heap",
+      "utility-shutoff-protections",
+      "scam-utility-impostor",
+      "liheap-vs-weatherization",
+      "who-does-what-agencies"
+     ],
+     "review": {
+      "as_of": "2026-12-17",
+      "granularity": "item"
+     }
+    },
+    {
+     "id": "benefits-cut-off",
+     "q": "Medicaid, SNAP or cash assistance cut off or denied",
+     "quick_steps": [
+      "Keep the notice. Find the date your benefits change.",
+      "Ask for a hearing before that date if DSS plans a cut.",
+      "Ask for aid continuing. Save your request number.",
+      "If you need food now, ask DSS for fast SNAP today."
+     ],
+     "a": [
+      "If county DSS made the decision, ask New York’s Office of Temporary and Disability Assistance (OTDA) for a fair hearing. Call 1-800-342-3334 or use the online request at otda.ny.gov/hearings/. Say which benefits are at risk and why you disagree. Tell them if the need is urgent. You can still ask for a hearing if you got no notice.",
+      "For a planned cut, ask before the effective date on the notice and meet any earlier deadline listed. Ask for “aid continuing” to keep current help during review. This usually does not cover a new denial or extend an expired SNAP period. You may have to pay benefits back if you lose.",
+      "If NY State of Health sent the notice, call 1-855-355-5777 about an appeal and keeping coverage. For a service denial from a Medicaid plan, follow its appeal instructions right away. Community Health Advocates gives free help at 1-888-614-5400.",
+      "Call your county Department of Social Services (DSS). Warren is (518) 761-6300, Washington is (518) 746-2300 and Saratoga is (518) 884-4140. Ask if you can still renew (recertify) or need to reapply. Send missing papers now and keep proof. A new application or a call to DSS does not replace an appeal.",
+      "If you have little income or cash, or rent and heat cost more than you have, ask for expedited SNAP. Tell DSS about your bills and complete the interview. If you apply without cash assistance, ask for an interview in time to get food benefits within 5 days. The usual deadline for eligible households is 7 calendar days after filing. Call 211 for food today."
+     ],
+     "keywords": "fair hearing aid continuing appeal benefits stopped denied cut off food stamps emergency expedited SNAP renewal recertification reapply",
+     "sources": [
+      {
+       "label": "NY OTDA • Fair hearing request portal",
+       "url": "https://otda.ny.gov/hearings/"
+      },
+      {
+       "label": "NY OTDA • How to request a hearing",
+       "url": "https://otda.ny.gov/programs/applications/4826A-LP.pdf#page=23"
+      },
+      {
+       "label": "NY OTDA • Aid continuing",
+       "url": "https://otda.ny.gov/programs/temporary-assistance/TASB.pdf#page=51"
+      },
+      {
+       "label": "NY OTDA • SNAP processing times and interviews",
+       "url": "https://otda.ny.gov/programs/snap/SNAPSB.pdf#page=64"
+      },
+      {
+       "label": "NY OTDA • Interview scheduling for SNAP without cash assistance",
+       "url": "https://otda.ny.gov/programs/snap/SNAPSB.pdf#page=48"
+      },
+      {
+       "label": "NY State of Health: The Official Health Plan Marketplace (customer service (855) 355-5777)",
+       "url": "https://nystateofhealth.ny.gov/"
+      },
+      {
+       "label": "NY OTDA: myBenefits.ny.gov (apply for SNAP, HEAP, cash assistance) (2026)",
+       "url": "https://mybenefits.ny.gov/"
+      },
+      {
+       "label": "NY Attorney General • Hospital financial assistance",
+       "url": "https://ag.ny.gov/resources/individuals/health-care-insurance/hospital-financial-assistance"
+      },
+      {
+       "label": "NY Medicaid • Health plan appeals",
+       "url": "https://www.health.ny.gov/health_care/managed_care/plans/appeals/best_practices.htm"
+      }
+     ],
+     "related_categories": [
+      "Social Services",
+      "Legal Help",
+      "Navigation and Advocacy",
+      "Food"
+     ],
+     "related_answers": [
+      "fair-hearing",
+      "medicaid-renewal",
+      "snap-interview-renewal-theft",
+      "snap",
+      "temporary-assistance",
+      "who-does-what-agencies"
+     ],
+     "review": {
+      "as_of": "2026-12-17",
+      "granularity": "item"
+     }
+    },
+    {
+     "id": "overdose-treatment",
+     "q": "Overdose, starting treatment or supporting someone using drugs or alcohol",
+     "quick_steps": [
+      "If you suspect an overdose, call 911 now.",
+      "Give naloxone if you have it. Follow the kit directions.",
+      "Follow the dispatcher’s instructions. Stay with the person if safe.",
+      "Even if they wake up, wait for emergency help."
+     ],
+     "a": [
+      "Someone who won’t wake up or is breathing slowly may be overdosing. Tell 911 where you are and what you see. Naloxone (Narcan) can reverse an opioid overdose. Its effect can wear off.",
+      "New York’s 911 Good Samaritan Law can protect both the caller and the person who needs help from certain possession charges when someone seeks care in good faith. It has limits. It does not clear warrants or cover unrelated crimes.",
+      "Order free naloxone and fentanyl test strips from NY OASAS through Harm Reduction Delivered. For supplies today, ask a local harm reduction program. A negative test does not mean a drug is safe.",
+      "For you or someone you care about, call the NY HOPEline at 1-877-846-7369 or text HOPENY to 467369 any time. Give your county and ask about Open Access, crisis stabilization or a safe place to manage withdrawal. Ask which program can see you today, even without insurance.",
+      "For opioids, ask about low-barrier care with medicine (sometimes called MAT). Ask a clinic about starting buprenorphine or a certified opioid treatment program about methadone. If you’re helping someone, ask what they want today. A peer recovery coach can listen and go with them. Ask about recovery centers in Glens Falls or Saratoga Springs."
+     ],
+     "keywords": "narcan naloxone overdose alcohol opioid fentanyl test strips detox buprenorphine MAT methadone harm reduction open access peer harm reduction addiction recovery Warren Washington Saratoga",
+     "sources": [
+      {
+       "label": "CDC • Responding to an opioid overdose",
+       "url": "https://www.cdc.gov/overdose-prevention/reversing-overdose/about-Naloxone.html"
+      },
+      {
+       "label": "NY Senate Penal Law §220.78 (overdose protections and exceptions)",
+       "url": "https://www.nysenate.gov/legislation/laws/PEN/220.78"
+      },
+      {
+       "label": "NY OASAS: Harm Reduction Delivered, free naloxone and test strips by mail (archived Aug 2026)",
+       "url": "https://oasas.ny.gov/harm-reduction-delivered"
+      },
+      {
+       "label": "NY OASAS: HOPEline (archived Oct 2026)",
+       "url": "https://oasas.ny.gov/hopeline"
+      },
+      {
+       "label": "NY OASAS: Medications for the Treatment of Opioid Use Disorder (archived May 2026)",
+       "url": "https://oasas.ny.gov/providers/medications-treatment-opioid-use-disorder"
+      },
+      {
+       "label": "NY OASAS: Support Services, recovery centers and peers (archived June 2026)",
+       "url": "https://oasas.ny.gov/support-services"
+      },
+      {
+       "label": "Council for Prevention: Hope & Healing Recovery Community Center",
+       "url": "https://councilforprevention.org/hope-healing/"
+      },
+      {
+       "label": "Prevention Council of Saratoga County: Healing Springs Recovery Center",
+       "url": "https://preventioncouncil.org/healing-springs/"
+      }
+     ],
+     "related_categories": [
+      "Substance Use and Recovery",
+      "Crisis Help",
+      "Mental Health"
+     ],
+     "related_answers": [
+      "naloxone-good-samaritan",
+      "drug-checking-test-strips",
+      "opioid-medication-treatment",
+      "hopeline",
+      "peer-support-recovery-coach",
+      "crisis-988-911-mobile"
+     ],
+     "review": {
+      "as_of": "2026-12-17",
+      "granularity": "item"
+     }
+    },
+    {
+     "id": "returning-home",
+     "q": "Coming home after jail or prison in the Southern Adirondacks",
+     "quick_steps": [
+      "Before release, ask for your ID, papers and a medicine plan.",
+      "Ask when Medicaid will be active. Check again on release.",
+      "Call DSS for food and a safe place to sleep.",
+      "Call 211 for a local reentry worker or peer."
+     ],
+     "a": [
+      "Ask the jail or prison discharge worker to check your Medicaid case before you leave. Ask which pre-release services are available there, including any under New York’s Medicaid 1115 waiver. Services vary. If coverage was suspended, ask DSS to confirm it restarted and show your release papers if needed. Ask for help applying if you have no case.",
+      "If you are leaving state prison, ask staff about a birth certificate request before release. If you need a copy later, ask the clerk where you were born about a fee waiver or a local group that can pay. Ask DMV what proof to bring for a New York non-driver ID. A standard card is free with proof of Temporary Assistance. Other discounts may apply.",
+      "Call your county Department of Social Services (DSS). Warren is (518) 761-6300, Washington is (518) 746-2300 and Saratoga is (518) 884-4140. Tell staff if you have no food or housing today. Ask for expedited SNAP and Emergency Assistance. Ask what other proof they can take if you are missing papers. Keep appointments with parole or probation and check any housing rules before you sign a lease.",
+      "For work and licenses, New York Correction Law Article 23-A generally requires an individual review of past convictions. A direct link to the work or an unreasonable safety or property risk can matter. Ask about a certificate of relief and help with job searches at a state Career Center.",
+      "Housing has separate rules. In state housing programs covered by the HCR guidance below, ask for an individual review and a chance to correct a record. If a landlord or employer turns you down, save the letter and call Legal Aid at 1-833-628-0087. Ask 211 for a peer who has also come home."
+     ],
+     "keywords": "reentry re entry released prison jail parole probation record conviction jobs ID birth certificate Medicaid SNAP housing peer",
+     "sources": [
+      {
+       "label": "NY Department of Health • Medicaid after incarceration",
+       "url": "https://www.health.ny.gov/health_care/medicaid/redesign/sdh/scn/docs/operations_manual.pdf#page=86"
+      },
+      {
+       "label": "NY Correction Law § 601 • Birth records before release",
+       "url": "https://www.nysenate.gov/legislation/laws/COR/601"
+      },
+      {
+       "label": "NY DMV: Non-Driver ID fees and refunds",
+       "url": "https://dmv.ny.gov/non-driver-id/non-driver-id-fees-and-refunds"
+      },
+      {
+       "label": "NY OTDA: myBenefits.ny.gov (apply for SNAP, HEAP, cash assistance) (2026)",
+       "url": "https://mybenefits.ny.gov/"
+      },
+      {
+       "label": "NY State Senate: Social Services Law section 133 (temporary preinvestigation grant)",
+       "url": "https://www.nysenate.gov/legislation/laws/SOS/133"
+      },
+      {
+       "label": "NY Correction Law § 752 • Employment and licenses",
+       "url": "https://www.nysenate.gov/legislation/laws/COR/752"
+      },
+      {
+       "label": "NY Correction Law § 753 • Factors for review",
+       "url": "https://www.nysenate.gov/legislation/laws/COR/753"
+      },
+      {
+       "label": "NY Homes and Community Renewal • Housing and criminal records",
+       "url": "https://hcr.ny.gov/system/files/documents/2024/04/doc-y-guidance-for-assessing-applicants-with-a-history-of-criminal-legal-system-involvement-20241903-final.pdf"
+      },
+      {
+       "label": "NY Department of Labor • Work after incarceration",
+       "url": "https://dol.ny.gov/individuals-who-are-justice-involved"
+      },
+      {
+       "label": "Legal Aid Society of Northeastern New York: Get Help",
+       "url": "https://www.lasnny.org/get-help"
+      },
+      {
+       "label": "NY Medicaid • Section 1115 waiver and current services",
+       "url": "https://www.health.ny.gov/health_care/medicaid/redesign/1115_waiver"
+      }
+     ],
+     "related_categories": [
+      "IDs and Documents",
+      "Social Services",
+      "Employment",
+      "Legal Help",
+      "Housing and Shelter"
+     ],
+     "related_answers": [
+      "ny-id",
+      "replace-birth-certificate-ss-card",
+      "clean-slate",
+      "temporary-assistance",
+      "peer-support-recovery-coach",
+      "who-does-what-agencies"
+     ],
+     "review": {
+      "as_of": "2026-12-17",
+      "granularity": "item"
+     }
+    },
+    {
+     "id": "safety-planning",
+     "q": "Domestic violence, stalking or leaving an unsafe relationship safely",
+     "safety": true,
+     "quick_steps": [
+      "Call 911 if you are in danger now.",
+      "If someone checks your phone, try to use a safer device.",
+      "Call an advocate when it is safe. You choose what to share.",
+      "Plan your next step together. You can ask for help even if you stay."
+     ],
+     "a": [
+      "You deserve to feel safe. Local advocates answer 24 hours a day. For Warren and Washington counties call (518) 793-9496. For Saratoga County call (518) 584-8188. You can also call the NYS Domestic and Sexual Violence Hotline at 1-800-942-6906 or text 844-997-2121.",
+      "If your device may be tracked, try a trusted friend’s phone. Quick exit cannot clear your history. Changing passwords or turning off location sharing may alert someone. Talk through what feels safe first.",
+      "You can plan a code word with a friend, a ride and a way to get medicine or papers. Ask about children, pets and a safe place to stay. Skip those items if gathering them puts you at risk.",
+      "For a current or former partner or qualifying family member, ask Family Court about a free family offense petition and a temporary order of protection. Ask how to keep your address private before filing. If there are criminal charges, the prosecutor can also ask criminal court for an order. You can have both.",
+      "If you need to move for safety, ask an advocate about emergency relocation and New York’s Address Confidentiality Program (ACP). It can give eligible people a substitute mailing address. Ask the Office of Victim Services (OVS) about crime victim compensation for moving or storage costs. An advocate can help you apply."
+     ],
+     "keywords": "domestic violence stalking partner abuse tracking safety plan leave relationship order of protection hotline ACP moving relocation",
+     "sources": [
+      {
+       "label": "NYS Office for the Prevention of Domestic Violence: Survivors and Victims (hotline)",
+       "url": "https://opdv.ny.gov/survivors-victims"
+      },
+      {
+       "label": "NY Office for the Prevention of Domestic Violence • County helplines",
+       "url": "https://opdv.ny.gov/domestic-and-sexual-violence-service-providers-county"
+      },
+      {
+       "label": "NYS Office for the Prevention of Domestic Violence: Orders of Protection",
+       "url": "https://opdv.ny.gov/orders-protection"
+      },
+      {
+       "label": "NYS Senate: Family Court Act section 812 (who can file; rights notice, revised 2024)",
+       "url": "https://www.nysenate.gov/legislation/laws/FCT/812"
+      },
+      {
+       "label": "NYS Department of State: Address Confidentiality Program",
+       "url": "https://dos.ny.gov/address-confidentiality-program"
+      },
+      {
+       "label": "NYS Office of Victim Services: Victim Compensation",
+       "url": "https://ovs.ny.gov/victim-compensation"
+      },
+      {
+       "label": "NYS Office of Victim Services: Compensation Program Updates for Victims and Survivors",
+       "url": "https://ovs.ny.gov/compensation-program-updates-victims-and-survivors"
+      },
+      {
+       "label": "NY Executive Law § 625 • Filing deadlines",
+       "url": "https://www.nysenate.gov/legislation/laws/EXC/625"
+      }
+     ],
+     "related_categories": [
+      "Domestic Violence",
+      "Crisis Help",
+      "Legal Help"
+     ],
+     "related_answers": [
+      "use-this-site-safely",
+      "domestic-violence-safety",
+      "orders-of-protection",
+      "crime-victim-compensation"
+     ],
+     "review": {
+      "as_of": "2026-12-17",
+      "granularity": "item"
+     }
+    },
+    {
+     "id": "medical-bills",
+     "q": "Medical bills, uninsured care or insurance denied a treatment",
+     "quick_steps": [
+      "Ask the billing office for a list of charges.",
+      "Ask for the hospital aid form before using a credit card.",
+      "For denied care, get the reason and appeal date in writing.",
+      "Call Community Health Advocates at 1-888-614-5400 for free help."
+     ],
+     "a": [
+      "If you need emergency care, call 911. For routine care without insurance, ask a community health center like Hudson Headwaters about fees based on income. For a hospital bill, request the NYS Uniform Hospital Financial Assistance Application. Ask separately about bills from outside doctors.",
+      "New York expanded its Hospital Financial Assistance Law in 2024, drawing on the Ounce of Prevention proposal. Eligible patients with income up to 400% of the federal poverty level can get help. Charges fall on a sliding scale. Ask if you have no insurance, used up your benefits or spent more than 10% of your income on medical costs in the past year. You can apply even if the bill went to collections.",
+      "New York bars medical debt from credit reports. Hospitals and covered health professionals cannot put a lien on your main home or take money from your wages for medical debt. Moving a bill to a regular credit card can cost you these protections.",
+      "Unexpected out-of-network bill after emergency care or a visit to an in-network hospital? Call the plan and provider. Ask them to review it under the Surprise Bill Law and check whether you owe only your usual in-network share.",
+      "If your insurer denies treatment, follow the notice to appeal to the plan. Ask your doctor to explain why you need the care. If waiting could harm you, ask for a fast review now. For eligible denials, such as medical need disputes, New York’s Department of Financial Services (DFS) offers an independent external appeal. Patients usually have 4 months from the final denial. Other plans can have different deadlines. Call DFS at 1-800-342-3736."
+     ],
+     "keywords": "hospital bill medical debt charity care no insurance uninsured financial assistance treatment denied surprise bill external appeal DFS",
+     "sources": [
+      {
+       "label": "NY Attorney General • Hospital financial assistance",
+       "url": "https://ag.ny.gov/resources/individuals/health-care-insurance/hospital-financial-assistance"
+      },
+      {
+       "label": "NY State Senate: Public Health Law section 2807-k (hospital financial aid policies)",
+       "url": "https://www.nysenate.gov/legislation/laws/PBH/2807-K"
+      },
+      {
+       "label": "NY Attorney General: Medical debt, consumer guidance and FAQ (issued May 2026)",
+       "url": "https://ag.ny.gov/resources/individuals/health-care-insurance/Reporting-medical-debt"
+      },
+      {
+       "label": "NY Governor's Office: Governor Hochul signs legislation to protect patients with medical debt (November 2022)",
+       "url": "https://www.governor.ny.gov/news/governor-hochul-signs-legislation-protect-patients-medical-debt"
+      },
+      {
+       "label": "NY Department of Financial Services: Surprise medical bills",
+       "url": "https://www.dfs.ny.gov/consumers/health_insurance/surprise_medical_bills"
+      },
+      {
+       "label": "NY DFS • External appeals and urgent review",
+       "url": "https://www.dfs.ny.gov/complaints/file_external_appeal"
+      },
+      {
+       "label": "HRSA: Find a Health Center",
+       "url": "https://findahealthcenter.hrsa.gov/"
+      }
+     ],
+     "related_categories": [
+      "Hospitals",
+      "Medical",
+      "Navigation and Advocacy",
+      "Legal Help"
+     ],
+     "related_answers": [
+      "hospital-financial-assistance",
+      "surprise-bills",
+      "health-centers-sliding-fee",
+      "insurance-words",
+      "prescriptions-not-covered",
+      "benefits-cut-off"
+     ],
+     "review": {
+      "as_of": "2026-12-17",
+      "granularity": "item"
+     }
+    },
+    {
+     "id": "family-caregiver",
+     "q": "Help for a caregiver supporting an older adult or someone with a disability at home",
+     "quick_steps": [
+      "Ask what help the person wants and when.",
+      "Write down daily tasks that are hard or unsafe.",
+      "Call NY Connects at 1-800-342-9871.",
+      "Ask for respite so you can take a break."
+     ],
+     "a": [
+      "NY Connects helps older adults and people of any age with a disability. Ask about meals, rides, help bathing and a backup plan if an aide misses a shift. You can also call the local Office for the Aging. Warren-Hamilton is (518) 761-6347, Washington is (518) 746-2420 and Saratoga is (518) 884-4100.",
+      "Ask the Medicaid plan or county DSS how to get a home care assessment. Managed Long Term Care (MLTC) plans can arrange ongoing help at home. Tell the assessor what happens on hard days, including falls or the need for someone to watch over meals.",
+      "With CDPAP, eligible Medicaid members can choose and direct an aide, sometimes a family member. A spouse, a designated representative or a parent of a member under 21 cannot be the paid aide. New York moved payroll to Public Partnerships LLC (PPL) in 2025. Ask your plan to check enrollment and approved hours before changing care.",
+      "Ask about caregiver respite at home or in a day program. Ask DSS about HEAP for heating costs. For someone 65 or older with Medicare drug coverage, ask the aging office if EPIC can help pay for prescriptions.",
+      "While the person can choose, talk about a health care proxy for medical decisions and legal advice on a power of attorney for money matters. If an adult cannot protect themselves from abuse, neglect or financial harm, contact county DSS and ask for Adult Protective Services. In immediate danger, call 911."
+     ],
+     "keywords": "caregiver family caregiving respite dementia home care aide aging MLTC CDPAP PPL NY Connects EPIC adult protective services",
+     "sources": [
+      {
+       "label": "Warren County: Office for the Aging (Warren/Hamilton Counties)",
+       "url": "https://www.warrencountyny.gov/ofa"
+      },
+      {
+       "label": "Washington County: Office for Aging and Disabilities Resource Center / NY Connects",
+       "url": "https://www.washingtoncountyny.gov/148/Office-for-Aging"
+      },
+      {
+       "label": "Saratoga County Department of Aging and Youth Services: Senior Services brochure (PDF, Aug 2024)",
+       "url": "https://www.saratogacountyny.gov/wp/wp-content/uploads/2024/08/Aging-SeniorServicesBrochure-2024Aug22.pdf"
+      },
+      {
+       "label": "NY State Office for the Aging: Respite Services",
+       "url": "https://aging.ny.gov/respite-services"
+      },
+      {
+       "label": "NY Department of Health: Managed Long Term Care (MLTC) (revised September 2026)",
+       "url": "https://www.health.ny.gov/health_care/managed_care/mltc/"
+      },
+      {
+       "label": "NY Department of Health: Consumer Directed Personal Assistance Program (CDPAP) (revised May 2026)",
+       "url": "https://www.health.ny.gov/health_care/medicaid/program/longterm/cdpap/"
+      },
+      {
+       "label": "NY Department of Health: EPIC Program",
+       "url": "https://www.health.ny.gov/health_care/epic/"
+      },
+      {
+       "label": "NY Senate: Social Services Law 473, Protective services",
+       "url": "https://www.nysenate.gov/legislation/laws/SOS/473"
+      },
+      {
+       "label": "NY State Senate: Public Health Law section 2981, Appointment of health care agent (revised 2025)",
+       "url": "https://www.nysenate.gov/legislation/laws/PBH/2981"
+      }
+     ],
+     "related_categories": [
+      "Home Care",
+      "Hospice and Caregiver Support",
+      "Disability Services",
+      "Senior Centers and Social"
+     ],
+     "related_answers": [
+      "office-for-the-aging",
+      "caregiver-respite",
+      "mltc",
+      "cdpap",
+      "nyia-assessment",
+      "adult-protective-services",
+      "health-care-proxy-molst",
+      "guardianship-poa-proxy"
+     ],
+     "review": {
+      "as_of": "2026-12-17",
+      "granularity": "item"
+     }
     }
    ]
   }

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title">
+  <title id="title">Sunrise over the Adirondack hills</title>
+  <rect width="96" height="96" rx="21" fill="#f7f3ea"/>
+  <circle cx="63" cy="31" r="14" fill="#dd873c"/>
+  <path fill="#93ab8e" d="M0 52Q12 50 26 35T57 38Q74 52 96 36V73H0Z"/>
+  <path fill="#2b5a3a" d="M0 52Q22 40 54 62Q76 48 96 51V75Q96 96 75 96H21Q0 96 0 75Z"/>
+  <path fill="#1d3f29" d="M0 75Q36 82 65 61L57 62L65 49H60L70 30L80 49H75L83 62L74 61V66L96 65V75Q96 96 75 96H21Q0 96 0 75"/>
+</svg>

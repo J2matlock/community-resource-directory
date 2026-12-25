@@ -4,10 +4,10 @@ import { errorPage } from './routes/error-pages.js';
 
 export const MAX_JSON_BYTES = 100_000;
 
-const CSP = [
+const policy = (admin) => [
   "default-src 'self'",
-  "script-src 'self' https://challenges.cloudflare.com",
-  "frame-src https://challenges.cloudflare.com",
+  admin ? "script-src 'self'" : "script-src 'self' https://challenges.cloudflare.com",
+  admin ? "frame-src 'none'" : "frame-src https://challenges.cloudflare.com",
   "style-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self'",
@@ -18,11 +18,11 @@ const CSP = [
   "frame-ancestors 'none'",
 ].join('; ');
 
-export function withSecurityHeaders(response, { privateResponse }) {
+export function withSecurityHeaders(response, { privateResponse, admin }) {
   const headers = new Headers(response.headers);
-  headers.set('Content-Security-Policy', CSP);
+  headers.set('Content-Security-Policy', policy(admin));
   headers.set('X-Content-Type-Options', 'nosniff');
-  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Referrer-Policy', 'no-referrer');
   headers.set('X-Frame-Options', 'DENY');
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   headers.set('Cross-Origin-Opener-Policy', 'same-origin');
@@ -82,9 +82,12 @@ export function isSameOrigin(request) {
   return origin === new URL(request.url).origin;
 }
 
+export function isJson(request) {
+  return request.headers.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase() === 'application/json';
+}
+
 export async function readJson(request) {
-  const type = request.headers.get('Content-Type') || '';
-  if (!type.toLowerCase().startsWith('application/json')) {
+  if (!isJson(request)) {
     return { error: json({ error: 'Send JSON.' }, 415) };
   }
   const declared = Number(request.headers.get('Content-Length') || 0);

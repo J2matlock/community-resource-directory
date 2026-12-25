@@ -20,13 +20,30 @@
 // missing: `npx playwright install chromium` (free, about 150 MB, ask first).
 
 import { existsSync, readdirSync } from 'node:fs';
+import { isIP } from 'node:net';
 import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { looksLikeChallenge } from './monitor/classify-page.mjs';
+import { assertSafeUrl, isBlockedIp } from './monitor/safe-fetch.mjs';
+
+export { looksLikeChallenge };
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const CHALLENGE = /just a moment|checking your browser|verify you are human|are you a robot|attention required|captcha|access denied|request unsuccessful|ddos protection|bot detection|press (and|&) hold/i;
+export function readablePage(status, text, challenged) {
+  return status >= 200 && status < 400 && !challenged && Boolean(text?.trim());
+}
+
+function isSafeBrowserUrl(rawUrl) {
+  let parsed;
+  try { parsed = new URL(rawUrl); } catch { return false; }
+  if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) return false;
+  const host = parsed.hostname.replace(/^\[|\]$/g, '');
+  if (!host || /(^|\.)(localhost|local|internal)\.?$/i.test(host)) return false;
+  if (isIP(host) && isBlockedIp(host)) return false;
+  return true;
+}
 
 // Path to Playwright's Chromium, or null if it isn't installed.
 export function findChromium() {
@@ -50,12 +67,10 @@ export function findFullChromium() {
   return null;
 }
 
-// A short page whose title or opening text is a bot check, not the real page.
-export const looksLikeChallenge = (title, text) => CHALLENGE.test(`${title}\n${String(text).slice(0, 1500)}`) && String(text).length < 3000;
-
 // Opens one browser for many reads. read(url) returns
 // { ok, status, finalUrl, title, text, challenged, error }.
-export async function openReader({ timeoutMs = 25_000, settleMs = 3_000, challengeWaitMs = 8_000, withMe = false, ownerWaitMs = 120_000 } = {}) {
+export async function openReader(options = {}) {
+  const { withMe = false } = options;
   const executablePath = withMe ? findFullChromium() : findChromium();
   if (!executablePath) throw new Error('No Chromium browser installed (npx playwright install chromium, about 150 MB; ask the owner first).');
   if (withMe && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) throw new Error('--with-me needs a desktop screen to show the browser window.');
@@ -66,13 +81,41 @@ export async function openReader({ timeoutMs = 25_000, settleMs = 3_000, challen
     context = await chromium.launchPersistentContext(`${ROOT}/data/browser-profile`, { headless: false, executablePath, locale: 'en-US', viewport: null });
   } else {
     browser = await chromium.launch({ headless: true, executablePath });
-    context = await browser.newContext({ locale: 'en-US', viewport: { width: 1366, height: 900 } });
+    context = await browser.newContext({ locale: 'en-US', viewport: { width: 1366, height: 900 }, serviceWorkers: 'block' });
   }
+  return { read: readerForContext(context, { ...options, strictDns: true }), close: () => (browser ?? context).close() };
+}
+
+// Keep navigation separate from starting Chromium so an existing browser
+// context can be used, including an offline test double.
+export function readerForContext(context, {
+  timeoutMs = 25_000, settleMs = 3_000, challengeWaitMs = 8_000, withMe = false, ownerWaitMs = 120_000,
+  lookupImpl, strictDns = false,
+} = {}) {
   const readNow = async (page) => [await page.title().catch(() => ''), await page.evaluate(() => document.body?.innerText ?? '').catch(() => '')];
 
-  async function read(url) {
+  return async function read(url) {
+    try {
+      if (!isSafeBrowserUrl(url)) throw new Error('Blocked unsafe URL or IP address');
+      if (lookupImpl || strictDns) await assertSafeUrl(url, { lookupImpl });
+    } catch (err) {
+      return { ok: false, status: 0, finalUrl: String(url), title: '', text: '', challenged: false, error: err.message.split('\n')[0] };
+    }
     const page = await context.newPage();
     try {
+      const checkDns = Boolean(lookupImpl || strictDns || typeof page.context === 'function');
+      if (checkDns && !lookupImpl && !strictDns) await assertSafeUrl(url);
+      if (typeof page.route === 'function') {
+        await page.route('**/*', async (route) => {
+          const reqUrl = route.request().url();
+          if (!isSafeBrowserUrl(reqUrl)) return route.abort();
+          if (checkDns) {
+            try { await assertSafeUrl(reqUrl, { lookupImpl }); }
+            catch { return route.abort(); }
+          }
+          return route.continue();
+        });
+      }
       const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
       await page.waitForTimeout(settleMs);
       let [title, text] = await readNow(page);
@@ -96,16 +139,15 @@ export async function openReader({ timeoutMs = 25_000, settleMs = 3_000, challen
           console.error('  >> Thanks, got it. Carrying on.');
         } else console.error('  >> No luck in time; leaving this site for checking by hand.');
       }
-      const challenged = looksLikeChallenge(title, text);
+      const challenged = looksLikeChallenge(title, text, res?.headers?.());
       const status = res?.status() ?? 0;
-      return { ok: status < 400 && !challenged && text.trim().length > 0, status, finalUrl: page.url(), title, text, challenged };
+      return { ok: readablePage(status, text, challenged), status, finalUrl: page.url(), title, text, challenged };
     } catch (err) {
       return { ok: false, status: 0, finalUrl: url, title: '', text: '', challenged: false, error: /Timeout/i.test(err.message) ? 'timeout' : err.message.split('\n')[0] };
     } finally {
       await page.close().catch(() => {});
     }
-  }
-  return { read, close: () => (browser ?? context).close() };
+  };
 }
 
 // ---- Command line ----
@@ -115,6 +157,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const url = args.find((a, i) => !a.startsWith('--') && !['--find', '--wait'].includes(args[i - 1]));
   if (!url || !/^https?:\/\//.test(url)) {
     console.error("Usage: node scripts/page-text.mjs <url> [--find 'word|other'] [--wait seconds] [--with-me]");
+    process.exit(1);
+  }
+  try { await assertSafeUrl(url); } catch (err) {
+    console.error(err.message);
     process.exit(1);
   }
   const reader = await openReader({ settleMs: (Number(opt('--wait')) || 3) * 1000, withMe: args.includes('--with-me') });

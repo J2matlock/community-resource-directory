@@ -4,7 +4,7 @@
 //   the public listings data and the content files are ever stored.
 // - Never the admin panel, admin data, or anything sent with a form (rule 4).
 // - Fresh copies come first. The saved copy is used when the network fails,
-//   when the server has a fault (500, 502, 504; never the 503 "paused" reply),
+//   when the server has a fault (429, 500, 502, 504; never the 503 "paused" reply),
 //   or when a reply stalls (no answer, or no new data, for a few seconds) and
 //   a saved copy exists. The page says so. The fresh copy keeps coming in the
 //   background and is saved for next time.
@@ -15,11 +15,13 @@
 //   loaded (nav.js waits), re-using what the browser already downloaded.
 //   Other pages and their scripts are saved when someone opens them.
 
-const VERSION = 'sadk-v7';
+const CACHE = 'adk-help-v11';
 const CORE = [
+  '/emergency.html',
   '/', '/css/site.css', '/js/nav.js', '/js/directory.js', '/js/search.js', '/js/safety.js',
-  '/content/words.json', '/api/listings', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png',
+  '/content/words.json', '/api/listings',
 ];
+const OPTIONAL = ['/icons/hills.svg', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png'];
 // How long a reply may stall (no answer, or no new data) before the saved copy
 // is used. Once one reply has stalled, the connection is known to be poor, so
 // the rest of that page load waits less.
@@ -44,60 +46,115 @@ async function stamped(response) {
 }
 
 function storable(res) {
-  return res.ok && res.type === 'basic' && !(res.headers.get('Cache-Control') || '').includes('no-store');
+  return res.ok && res.type === 'basic' && !/\bno-store\b/i.test(res.headers.get('Cache-Control') || '');
+}
+
+let disabled = false;
+let pauseJob;
+const paused = (res) => res.headers.get('X-Site-Paused') === '1';
+async function dropCaches(keep) {
+  const keys = await caches.keys();
+  await Promise.all(keys.filter((key) => (key.startsWith('sadk-') || key.startsWith('adk-help-')) && key !== keep).map((key) => caches.delete(key)));
+}
+
+self.addEventListener('message', (event) => {
+  if (event.data !== 'sadk-forget') return;
+  disabled = true; // an unregistered worker can still control open tabs
+  event.waitUntil(dropCaches());
+});
+
+function goPaused() {
+  disabled = true;
+  if (!pauseJob) pauseJob = (async () => {
+    await Promise.allSettled([dropCaches(), self.registration.unregister()]);
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    await Promise.allSettled(clients.filter((c) => !new URL(c.url).pathname.startsWith('/admin'))
+      .map((c) => c.navigate(c.url)));
+  })();
+  return pauseJob;
 }
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
-    const cache = await caches.open(VERSION);
-    // One by one, so a single failure doesn't stop the rest. "no-cache" asks
-    // the server whether the browser's copy is still current, so files the
-    // page just downloaded aren't downloaded a second time.
-    await Promise.all(CORE.map(async (path) => {
-      try {
-        const res = await fetch(path, { cache: 'no-cache' });
-        if (storable(res)) await cache.put(path, await stamped(res));
-      } catch { /* offline during install: try again next time */ }
-    }));
-    await self.skipWaiting();
+    const cache = await caches.open(CACHE);
+    async function installAsset(path) {
+      const res = await fetch(path, { cache: 'no-cache' });
+      if (paused(res)) await goPaused();
+      if (disabled || res.status !== 200 || !storable(res)) throw new Error('Cannot save ' + path);
+      await cache.put(path, await stamped(res));
+    }
+    // Keep the current worker active if even one required download or write fails.
+    await Promise.all(CORE.map(installAsset));
+    if (disabled) return;
+    await Promise.allSettled(OPTIONAL.map(installAsset));
+    if (!disabled) await self.skipWaiting();
   })());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    // Pages and files saved by an older version are carried over (unless this
-    // version already has them), so an upgrade, or a save that failed on a weak
-    // signal, never leaves a phone with less offline than before.
-    const cache = await caches.open(VERSION);
-    for (const key of await caches.keys()) {
-      if (key === VERSION) continue;
-      if (key.startsWith('sadk-')) {
-        const old = await caches.open(key);
-        for (const req of await old.keys()) {
-          if (new URL(req.url).pathname.startsWith('/listing/')) continue; // never kept
-          if (!(await cache.match(req))) await cache.put(req, await old.match(req));
-        }
-      }
-      await caches.delete(key);
-    }
-    await self.clients.claim();
+    // Never migrate old scripts, HTML or listings into the privacy-fixed cache.
+    await dropCaches(CACHE);
+    if (disabled) return;
+    try {
+      const res = await fetch('/', { cache: 'no-store' });
+      if (paused(res)) return goPaused();
+    } catch { /* offline */ }
+    if (!disabled) await self.clients.claim();
   })());
 });
 
-// The site is paused: forget everything and show the pause on every open page.
-async function goPaused() {
-  for (const key of await caches.keys()) await caches.delete(key);
-  await self.registration.unregister();
-  for (const client of await self.clients.matchAll({ type: 'window' })) client.navigate(client.url).catch(() => {});
+// This cache-only key is excluded from fetch handling by isCacheable.
+// Serialize changes so simultaneous removals cannot overwrite one another.
+const REMOVED = '/api/offline-removed';
+let directoryWrites = Promise.resolve();
+let removalRevision = 0;
+function updateDirectory(change) {
+  const job = directoryWrites.then(change);
+  directoryWrites = job.catch(() => {});
+  return job;
+}
+
+async function removedIds(cache) {
+  const saved = await cache.match(REMOVED);
+  return new Set(saved ? await saved.json() : []);
+}
+
+function invalidateListing(cache, id) {
+  removalRevision++;
+  return updateDirectory(async () => {
+    try {
+      const ids = await removedIds(cache);
+      ids.add(id);
+      await cache.put(REMOVED, new Response(JSON.stringify([...ids])));
+    } catch {
+      // If the removal cannot be saved, discard the stale directory.
+      await cache.delete('/api/listings');
+    }
+  });
 }
 
 // The saved copy, marked so the page can say it is not fresh. A saved page
 // may hold an old notice ("Code Blue open tonight"): it is dropped.
-async function fromSaved(saved) {
+async function fromSaved(saved, key, cache) {
+  let ids;
+  if (key === '/api/listings') {
+    // A different tab can replace the directory and clear its exclusions
+    // while this request stalls. Read the matching pair at fallback time.
+    [saved, ids] = await updateDirectory(() => Promise.all([cache.match(key), removedIds(cache)]));
+    if (!saved || disabled) return Response.error();
+  }
   const headers = new Headers(saved.headers);
   headers.set('X-From-Offline-Copy', '1');
   let body = saved.body;
-  if ((saved.headers.get('Content-Type') || '').includes('text/html')) {
+  if (ids && ids.size) {
+    const data = await saved.json();
+    data.listings = data.listings.filter((l) => !ids.has(l.id) && !ids.has(l.public_id));
+    if (data.events) data.events = data.events.filter((e) => !ids.has(e.listing_id));
+    body = JSON.stringify(data);
+    headers.delete('Content-Length');
+    headers.delete('ETag');
+  } else if ((saved.headers.get('Content-Type') || '').includes('text/html')) {
     body = (await saved.text()).replace(/<div class="site-notice[^"]*"[^>]*>[\s\S]*?<\/div>/, '');
     headers.delete('Content-Length');
   }
@@ -107,7 +164,7 @@ async function fromSaved(saved) {
 // A server fault the saved copy can stand in for. 503 is the owner's
 // emergency pause (or a deliberate "unavailable"), which must always show.
 function serverFault(res) {
-  return res.status >= 500 && res.status !== 503;
+  return res.status === 429 || (res.status >= 500 && res.status !== 503);
 }
 
 // Reads a reply to the end, giving up if no new data arrives for `limit` ms.
@@ -155,35 +212,56 @@ function withBody(res, body) {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (!isCacheable(url, request)) return; // the browser handles it normally
+  if (disabled || !isCacheable(url, request)) return; // the browser handles it normally
   // Listing links are all served by the directory page: offline, use its copy.
   const isListing = /^\/listing\/[a-z0-9-]+$/.test(url.pathname);
-  const key = url.pathname;
+  // Static hosting may redirect the .html URL to its extensionless path.
+  const key = url.pathname === '/emergency' ? '/emergency.html' : url.pathname;
   const navigate = request.mode === 'navigate';
 
   event.respondWith((async () => {
-    const cache = await caches.open(VERSION);
+    const cache = await caches.open(CACHE);
     const saved = (isListing ? null : await cache.match(key)) || (navigate && isListing ? await cache.match('/') : null);
-    const save = (res, body) => {
-      if (!isListing && storable(res)) event.waitUntil(stamped(withBody(res, body)).then((r) => cache.put(key, r)).catch(() => {}));
+    const revision = removalRevision;
+    const store = async (response) => {
+      const copy = await stamped(response);
+      if (key !== '/api/listings') return cache.put(key, copy);
+      return updateDirectory(async () => {
+        // A request started before a 404 cannot clear that removal.
+        if (revision !== removalRevision || disabled) return;
+        await cache.put(key, copy);
+        await cache.delete(REMOVED);
+      });
     };
-    const watchPause = (res) => {
-      if (res.headers.get('X-Site-Paused') === '1') event.waitUntil(goPaused());
+    const save = (res, body) => {
+      if (disabled || isListing || !storable(res)) return;
+      return store(withBody(res, body)).catch(() => {});
+    };
+    // A confirmed removal invalidates a saved asset. If a navigation
+    // already fell back during the stall, replace that view as well.
+    const missing = async (late) => {
+      if (isListing) await invalidateListing(cache, key.slice('/listing/'.length));
+      else await cache.delete(key);
+      if (late && navigate && event.resultingClientId) {
+        const client = await self.clients.get(event.resultingClientId);
+        if (client && client.url === request.url) await client.navigate(client.url);
+      }
     };
 
     // Nothing saved: the network as it comes (nothing better to offer).
     if (!saved) {
       try {
         const res = await fetch(request);
-        watchPause(res);
+        if (paused(res)) { event.waitUntil(goPaused()); return res; }
+        if (isListing && res.status === 404) event.waitUntil(missing(false));
         // Listing pages are never stored: the directory's copy stands in for
         // them, and a saved DV listing page would be a record of the visit.
-        if (!isListing && storable(res)) event.waitUntil(stamped(res.clone()).then((r) => cache.put(key, r)).catch(() => {}));
+        if (!isListing && storable(res)) event.waitUntil(store(res.clone()).catch(() => {}));
         return res;
       } catch {
         // A page never opened on this phone: go to the saved directory, which
         // says it is offline, rather than a browser error page.
-        if (navigate && (await cache.match('/'))) return Response.redirect('/#not-saved', 302);
+        if (!disabled && navigate && (await cache.match('/'))) return Response.redirect('/#not-saved', 302);
         return Response.error();
       }
     }
@@ -197,20 +275,23 @@ self.addEventListener('fetch', (event) => {
     try {
       const res = await Promise.race([network, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('stall')), limit); })]);
       clearTimeout(timer);
-      watchPause(res);
-      // Redirects and anything without a readable body go straight through.
-      if (res.headers.get('X-Site-Paused') === '1' || res.type === 'opaqueredirect' || res.status === 0 || !res.body) return res;
-      if (serverFault(res)) return fromSaved(saved);
+      if (paused(res)) { event.waitUntil(goPaused()); return res; }
+      if (res.status === 404) { event.waitUntil(missing(false)); return res; }
+      if (disabled) return res;
+      if (serverFault(res)) return fromSaved(saved, key, cache);
+      // Never pass a confirmed error (including a stalled 404/503 body)
+      // through the body timeout that can select an offline copy.
+      if (!res.ok || !res.body) return res;
       const { body, done } = readGuarded(res, limit);
       try {
         const all = await body;
-        save(res, all);
+        event.waitUntil(Promise.resolve(save(res, all)));
         return withBody(res, all);
       } catch (err) {
         if (err.message !== 'stall') throw err;
         lastStallAt = Date.now();
         event.waitUntil(done.then((all) => save(res, all)).catch(() => {}));
-        return fromSaved(saved);
+        return disabled ? Response.error() : fromSaved(saved, key, cache);
       }
     } catch (err) {
       clearTimeout(timer);
@@ -218,12 +299,13 @@ self.addEventListener('fetch', (event) => {
         lastStallAt = Date.now();
         // Keep the fresh copy coming, and still notice a pause when it answers.
         event.waitUntil(network.then((res) => {
-          watchPause(res);
-          if (res.headers.get('X-Site-Paused') === '1' || serverFault(res)) return null;
+          if (paused(res)) return goPaused();
+          if (res.status === 404) return missing(true);
+          if (disabled || !res.ok || isListing) return;
           return readGuarded(res, 60000).done.then((all) => save(res, all));
         }).catch(() => {}));
       }
-      return fromSaved(saved);
+      return disabled ? Response.error() : fromSaved(saved, key, cache);
     }
   })());
 });

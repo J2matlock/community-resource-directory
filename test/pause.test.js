@@ -4,7 +4,7 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { env } from 'cloudflare:test';
-import { call, token, resetDb, countRows, validRequest } from './helpers.js';
+import { call, token, resetDb, countRows, validRequest, fakeEmail } from './helpers.js';
 
 async function pause(on) {
   return call('/api/admin/pause', { method: 'PUT', as: await token(), body: { paused: on } });
@@ -31,6 +31,44 @@ describe('Emergency pause', () => {
     const form = await call('/api/requests', { method: 'POST', sitePublic: true, body: validRequest() });
     expect(form.status).toBe(503);
     expect(await countRows('provider_requests')).toBe(0);
+  });
+
+  it('returns a non-cacheable paused 503 when the DB binding is absent', async () => {
+    for (const path of ['/', '/sitemap.xml', '/api/listings']) {
+      const res = await call(path, { sitePublic: true, envExtra: { DB: undefined } });
+      expect(res.status).toBe(503);
+      expect(res.headers.get('X-Site-Paused')).toBe('1');
+      expect(res.headers.get('Cache-Control')).toBe('no-store');
+      if (path.startsWith('/api/')) expect((await res.json()).paused).toBe(true);
+    }
+  });
+
+  it('checks the pause switch again after the rate limit and before storing or sending forms', async () => {
+    const email = fakeEmail();
+    for (const [path, table, body] of [
+      ['/api/requests', 'provider_requests', validRequest()],
+      ['/api/barriers', 'barrier_reports', { county: 'Warren', barriers: ['food'], turnstile_token: 'pass-token:barrier' }],
+      ['/api/listing-reports', 'listing_reports', { listing_id: 'sample-food-pantry', reason: 'phone', turnstile_token: 'pass-token:report' }],
+    ]) {
+      await pause(false);
+      let first = true;
+      const DB = {
+        prepare: (sql) => env.DB.prepare(sql),
+        async batch(statements) {
+          const result = await env.DB.batch(statements);
+          if (first) {
+            first = false;
+            await env.DB.prepare('UPDATE site_notice SET paused=1').run();
+          }
+          return result;
+        },
+      };
+      const res = await call(path, { method: 'POST', sitePublic: true, body, envExtra: { DB, SEND_EMAIL: email.binding } });
+      expect(res.status, path).toBe(503);
+      expect(res.headers.get('X-Site-Paused')).toBe('1');
+      expect(await countRows(table)).toBe(0);
+    }
+    expect(email.sent).toHaveLength(0);
   });
 
   it('keeps the admin panel working while paused, and turns back on', async () => {
@@ -60,5 +98,22 @@ describe('Emergency pause', () => {
     expect((await call('/', { sitePublic: true })).status).toBe(200);
     expect(await (await call('/', { sitePublic: true })).text()).not.toContain('is paused for now');
     expect((await call('/api/admin/pause', { method: 'PUT', as: await token(), body: { paused: 'yes' } })).status).toBe(422);
+  });
+
+  it('fails closed on cold or warm read failures and a missing row', async () => {
+    const broken = { prepare() { throw new Error('unavailable'); } };
+    const as = await token();
+    const read = async (DB) => (await call('/api/admin/pause', { as, envExtra: { DB } })).json();
+    const unknown = { paused: true, state: 'unknown' };
+    expect(await read(broken)).toMatchObject(unknown);
+    expect(await read(env.DB)).toMatchObject({ paused: false, state: 'open' });
+    const on = { sitePublic: true, envExtra: { PUBLIC_CACHE: 'on' } };
+    await (await call('/api/listings', on)).text();
+    expect(await read(broken)).toMatchObject(unknown);
+    expect((await call('/api/listings', { sitePublic: true, envExtra: { ...on.envExtra, DB: broken } })).status).toBe(503);
+    expect(await (await pause(true)).json()).toMatchObject({ paused: true, state: 'paused' });
+    await env.DB.prepare('DELETE FROM site_notice').run();
+    expect(await read(env.DB)).toMatchObject(unknown);
+    expect((await call('/api/listings', on)).status).toBe(503);
   });
 });

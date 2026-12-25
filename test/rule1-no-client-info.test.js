@@ -1,6 +1,7 @@
 // Rule 1: no client information, ever. Saves that look like they contain a
 // client's details are refused, in every field including private notes.
 
+import { env } from 'cloudflare:test';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { call, token, resetDb, countRows, validListing } from './helpers.js';
 import { validateListing } from '../src/validate.js';
@@ -45,5 +46,17 @@ describe('Rule 1: no client information', () => {
   it('allows ordinary phone numbers and dates', () => {
     const { errors } = validateListing(validListing({ phone: '(518) 555-0123 x12', review_by: '2027-01-31', hours: 'Mon–Fri, 9–5' }), lists);
     expect(errors).toEqual({});
+  });
+
+  it('screens tags, encoded websites and handled notes before storing them', async () => {
+    for (const extra of [{ tags: ['MRN 1234'] }, { tags: ['AB12345C'] }, { website: 'https://example.org/DOB%3A%2012' }]) {
+      expect(validateListing(validListing(extra), lists).value).toBeNull();
+    }
+    const as = await token();
+    const row = await env.DB.prepare("INSERT INTO provider_requests (fields) VALUES ('{}') RETURNING id").first();
+    for (const note of ['Client DOB 2/1/1990', 'Shelter in Glens Falls', 123]) {
+      expect((await call(`/api/admin/requests/${row.id}/handled`, { as, method: 'POST', body: { note } })).status).toBe(422);
+    }
+    expect((await env.DB.prepare('SELECT status FROM provider_requests').first()).status).toBe('New');
   });
 });

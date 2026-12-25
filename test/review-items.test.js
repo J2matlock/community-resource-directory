@@ -29,6 +29,29 @@ describe('To review', () => {
     expect((await back.json()).item.status).toBe('open');
   });
 
+  it('filters by workflow and linkage, audits changes and refuses stale answers', async () => {
+    const { k1, k2 } = await seed();
+    const as = await token();
+    const post = (body) => call(`/api/admin/review/${k1}`, { method: 'POST', as, body });
+    const ids = async (filter) => (await (await call('/api/admin/review?' + filter, { as })).json()).items.map((r) => r.id);
+    expect(await ids('workflow=open&linked=yes')).toEqual([k2]);
+    expect((await post({ status: 'later', deferred_until: '2026-02-30' })).status).toBe(422);
+    const deferred = await (await post({ expected_version: 1, status: 'later', deferred_until: '2027-04-01' })).json();
+    expect(deferred.item).toMatchObject({ workflow_state: 'deferred', deferred_until: '2027-04-01', version: 2 });
+    expect(await ids('workflow=deferred&linked=no')).toEqual([k1]);
+    expect((await post({ expected_version: 1, status: 'yes' })).status).toBe(409);
+    await post({ expected_version: 2, status: 'yes', note: 'Keep.' });
+    expect(await ids('workflow=answered')).toEqual([k1]);
+    await post({ workflow_state: 'completed' });
+    expect(await ids('workflow=completed')).toEqual([k1]);
+    const reopened = await (await post({ reopen: true })).json();
+    expect(reopened.item).toMatchObject({ workflow_state: 'open', status: 'open', version: 5, deferred_until: '' });
+    const { results } = await env.DB.prepare('SELECT * FROM review_item_history ORDER BY id').all();
+    expect(results).toHaveLength(4);
+    expect(results[1]).toMatchObject({ old_status: 'later', new_status: 'yes', old_workflow_state: 'deferred',
+      new_workflow_state: 'answered', new_note: 'Keep.', actor: 'owner@example.test' });
+  });
+
   it('only accepts answers that fit the kind of item', async () => {
     const ids = await seed();
     const t = await token();
@@ -72,6 +95,8 @@ describe('To review', () => {
     await env.DB.prepare("UPDATE review_items SET applied_at = '2026-12-01T12:00:00.000Z' WHERE id = ?").bind(ids.k1).run();
     const before = await (await call('/api/admin/review', { as: t })).json();
     expect(before.items.find((i) => i.id === ids.k1).applied_at).toBe('2026-12-01T12:00:00.000Z');
+    const same = await (await call(`/api/admin/review/${ids.k1}`, { method: 'POST', as: t, body: { status: 'yes', note: 'First answer' } })).json();
+    expect(same.item.applied_at).toBe('2026-12-01T12:00:00.000Z');
     const updated = await (await call(`/api/admin/review/${ids.k1}`, { method: 'POST', as: t, body: { status: 'no', note: 'Changed my mind' } })).json();
     expect(updated.item.applied_at).toBe('');
   });

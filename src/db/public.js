@@ -2,20 +2,25 @@
 // Internal and retired listings in SQL. Never add private_notes, visibility
 // or retired to this file, and never filter private data in the browser.
 
-import { COUNTIES, AGE_GROUPS, COSTS } from '../lib/listing-rules.js';
+import { COUNTIES, AGE_GROUPS, COSTS, PUBLIC_FIELDS, JSON_COLUMNS, classifySensitiveListing, isHttpUrl } from '../lib/listing-rules.js';
+import { legacyNeutralId } from '../lib/neutral-id.js';
+import { cleanSources, decodeURIComponentSafe, safeEventContent, unsafeStoredText } from '../validate.js';
 import { REGION } from '../region.js';
 
-const PUBLIC_COLUMNS = [
-  'id', 'name', 'organization', 'category', 'tags', 'phone', 'fax', 'email', 'website',
-  'address', 'town', 'serves_counties', 'hours', 'eligibility', 'age_groups', 'cost',
-  'medicaid_plans', 'medicaid_notes', 'description', 'status', 'review_by', 'last_verified',
-  'last_checked_online', 'sources',
-];
+const PUBLIC_COLUMNS = [...PUBLIC_FIELDS];
 
-const JSON_COLUMNS = ['tags', 'serves_counties', 'age_groups', 'cost', 'medicaid_plans', 'sources'];
+const PUBLIC_EVENTS_SQL = `
+  SELECT e.id, e.listing_id, e.title, e.summary, e.county, e.location_text, e.url,
+         e.starts_at, e.ends_at, e.expires_at
+  FROM resource_events e LEFT JOIN listings l ON l.id = e.listing_id
+  WHERE e.approved = 1 AND e.event_status = 'published' AND e.ends_at > unixepoch() AND e.expires_at > unixepoch()
+    AND (e.listing_id IS NULL OR (l.visibility = 'Public' AND l.retired = 0 AND l.is_sensitive = 0))
+  ORDER BY e.starts_at, e.id`;
 
+// Only used to classify rows. The public projection omits this metadata.
+const CATEGORY_FLAGS = '(SELECT behavior_flags FROM categories WHERE name = listings.category) AS behavior_flags';
 const PUBLIC_LISTINGS_SQL = `
-  SELECT ${PUBLIC_COLUMNS.join(', ')}
+  SELECT ${PUBLIC_COLUMNS.join(', ')}, ${CATEGORY_FLAGS}
   FROM listings
   WHERE visibility = 'Public' AND retired = 0
   ORDER BY name COLLATE NOCASE`;
@@ -23,20 +28,22 @@ const PUBLIC_LISTINGS_SQL = `
 export async function getPublicDirectory(db) {
   // Only names used by at least one public listing, so a category or plan
   // that exists only for Internal or retired listings stays private too.
-  const [listings, categories, plans] = await db.batch([
+  const [listings, categories, plans, events] = await db.batch([
     db.prepare(PUBLIC_LISTINGS_SQL),
-    db.prepare(`SELECT c.name FROM categories c
-      WHERE EXISTS (SELECT 1 FROM listings l WHERE l.category = c.name AND l.visibility = 'Public' AND l.retired = 0)
-      ORDER BY c.name COLLATE NOCASE`),
-    db.prepare(`SELECT p.name FROM medicaid_plans p
-      WHERE EXISTS (SELECT 1 FROM listings l, json_each(l.medicaid_plans) j
-                    WHERE j.value = p.name AND l.visibility = 'Public' AND l.retired = 0)
-      ORDER BY p.name COLLATE NOCASE`),
+    db.prepare('SELECT name FROM categories ORDER BY name COLLATE NOCASE'),
+    db.prepare('SELECT name FROM medicaid_plans ORDER BY name COLLATE NOCASE'),
+    db.prepare(PUBLIC_EVENTS_SQL),
   ]);
+  // Check the original records before replacing sensitive IDs with aliases.
+  const eligible = new Set(listings.results.filter((l) => !classifySensitiveListing(l)).map((l) => l.id));
+  const rows = listings.results.map(parsePublicRow);
+  const usedCategories = new Set(rows.map((r) => r.category));
+  const usedPlans = new Set(rows.flatMap((r) => r.medicaid_plans));
   return {
-    listings: listings.results.map(parsePublicRow),
-    categories: categories.results.map((r) => r.name),
-    medicaid_plans: plans.results.map((r) => r.name),
+    listings: rows,
+    events: events.results.filter((e) => (e.listing_id === null || eligible.has(e.listing_id)) && safeEventContent(e)),
+    categories: categories.results.map((r) => r.name).filter((name) => usedCategories.has(name)),
+    medicaid_plans: plans.results.map((r) => r.name).filter((name) => usedPlans.has(name)),
     counties: COUNTIES,
     age_groups: AGE_GROUPS,
     costs: COSTS,
@@ -48,40 +55,97 @@ export async function getPublicDirectory(db) {
 
 // A list column that isn't a valid list (say, after a hand-made database fix)
 // reads as empty, so one bad row can't take the whole directory down.
-// `where` (listing id and column) goes in the log so the row can be fixed;
-// the value itself is never logged.
-export function parseList(text, where = '') {
+export function parseList(text) {
   try {
     const v = JSON.parse(text || '[]');
     if (Array.isArray(v)) return v;
   } catch { /* logged below */ }
-  console.warn('Not a list, read as empty:', where);
+  console.warn('ERR_DB');
   return [];
 }
 
+function publicIdentity(row) {
+  const is_sensitive = classifySensitiveListing(row);
+  const public_id = row.public_id || (is_sensitive ? legacyNeutralId(row.id) : '');
+  return { id: is_sensitive ? public_id : row.id, is_sensitive, public_id };
+}
+
+const MAP_HOSTS = /(^|\.)(maps\.google\.[a-z.]+|google\.[a-z.]+|goo\.gl|g\.co|maps\.app\.goo\.gl|openstreetmap\.org|waze\.com|bing\.com|mapquest\.com|apple\.com|here\.com)$/i;
+const STREET_WORDS = /\b\d{1,5}\s+([a-z]+\s+){1,3}(st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|boulevard|way|pl|place|ct|court|hwy|route|rte)\b/i;
+
+function hostOf(url) {
+  try {
+    return isHttpUrl(url) ? new URL(url).hostname.replace(/^www\./, '').toLowerCase() : '';
+  } catch {
+    return '';
+  }
+}
+
+function isAllowedSensitiveSource(source, website) {
+  const h = hostOf(source.url);
+  const own = hostOf(website);
+  const ownSite = Boolean(own && (h === own || h.endsWith(`.${own}`)));
+  const gov = /(\.gov|\.ny\.us)$/.test(h);
+  if (!ownSite && !gov) return false;
+  if (MAP_HOSTS.test(h) || /[?&]q=/i.test(decodeURIComponentSafe(source.url))) return false;
+  const text = `${source.label} ${decodeURIComponentSafe(source.url).replace(/[-_+/?&=.#]+/g, ' ')}`;
+  return !unsafeStoredText(`${source.label} ${source.url}`, { dv: true }) && !STREET_WORDS.test(text);
+}
+
 function parsePublicRow(row) {
+  const identity = publicIdentity(row);
   const out = {};
   for (const col of PUBLIC_COLUMNS) {
-    out[col] = JSON_COLUMNS.includes(col) ? parseList(row[col], `${row.id}.${col}`) : row[col] ?? '';
+    if (col === 'website' && !isHttpUrl(row.website)) {
+      out.website = '';
+    } else if (col === 'sources') {
+      // Clean separately so a malformed element cannot hide valid sources.
+      out.sources = parseList(row.sources)
+        .flatMap((source) => cleanSources([source], { dv: identity.is_sensitive, website: row.website }))
+        .filter((source) => !identity.is_sensitive || isAllowedSensitiveSource(source, row.website))
+        .slice(0, 3);
+    } else if (JSON_COLUMNS.includes(col)) {
+      out[col] = parseList(row[col]).filter((item) => typeof item === 'string');
+    } else {
+      out[col] = row[col] ?? '';
+    }
   }
-  return out;
+  return Object.assign(out, identity);
 }
 
 export { PUBLIC_COLUMNS };
 
-// One public listing by id, for the listing page's title and link preview.
-// Same public columns and the same filter as the directory (rule 4).
-export async function getPublicListing(db, id) {
-  const row = await db.prepare(`SELECT ${PUBLIC_COLUMNS.join(', ')} FROM listings
-    WHERE id = ? AND visibility = 'Public' AND retired = 0`).bind(id).first();
+const IDENTITY_COLUMNS = 'id, public_id, is_sensitive, category, name, organization, tags, description, eligibility, transit_access, what_to_bring, accessibility';
+const PUBLIC_FILTER = "visibility = 'Public' AND retired = 0";
+
+// Only the form handlers need the database key. Never serialize this row.
+async function resolveRow(db, id, columns) {
+  if (typeof id !== 'string' || !/^[a-z0-9-]{1,80}$/.test(id)) return null;
+  const row = await db.prepare(`SELECT ${columns}, ${CATEGORY_FLAGS} FROM listings WHERE ${PUBLIC_FILTER}
+    AND (id = ? OR public_id = ? OR id = (SELECT listing_id FROM listing_aliases WHERE alias_id = ?))`)
+    .bind(id, id, id).first();
+  if (row) return row.id === id && classifySensitiveListing(row) ? null : row;
+  // Before the first owner save there may be no persisted alias yet.
+  if (!/^h-[a-z0-9]{1,7}$/.test(id)) return null;
+  const { results } = await db.prepare(`SELECT ${IDENTITY_COLUMNS}, ${CATEGORY_FLAGS} FROM listings WHERE ${PUBLIC_FILTER}`).all();
+  const match = results.find((r) => legacyNeutralId(r.id) === id && classifySensitiveListing(r));
+  if (!match) return null;
+  return db.prepare(`SELECT ${columns}, ${CATEGORY_FLAGS} FROM listings WHERE id = ? AND ${PUBLIC_FILTER}`).bind(match.id).first();
+}
+
+export async function getPublicListingByAnyId(db, id) {
+  const row = await resolveRow(db, id, PUBLIC_COLUMNS.join(', '));
   return row ? parsePublicRow(row) : null;
 }
 
-// Id and category of every public listing, for the sitemap and for finding a
-// sensitive listing by its neutral address.
+export { getPublicListingByAnyId as getPublicListing };
+
 export async function getPublicListingIds(db) {
-  const { results } = await db.prepare(`SELECT id, category FROM listings
-    WHERE visibility = 'Public' AND retired = 0 ORDER BY id`).all();
-  return results;
+  const { results } = await db.prepare(`SELECT ${IDENTITY_COLUMNS}, ${CATEGORY_FLAGS} FROM listings WHERE ${PUBLIC_FILTER} ORDER BY id`).all();
+  return results.map(publicIdentity);
 }
 
+export async function resolvePublicTarget(db, id) {
+  const row = await resolveRow(db, id, IDENTITY_COLUMNS);
+  return row ? { id: row.id, is_sensitive: classifySensitiveListing(row) } : null;
+}

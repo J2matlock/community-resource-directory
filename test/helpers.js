@@ -1,9 +1,11 @@
 // Test helpers: fake Cloudflare Access tokens, a fake key server, and a
 // database reset with the made-up sample listings.
 
-import { forgetPauseMemo, forgetNoticeMemo } from '../src/db/notice.js';
-import { forgetNeutralMemo } from '../src/routes/pages.js';
-import { env } from 'cloudflare:test';
+import { REGION } from '../src/region.js';
+import { defaultBehaviorFlags, slugifyCategory } from '../src/lib/category-registry.js';
+import { forgetNoticeMemo } from '../src/db/notice.js';
+import { RESTORE_DELETE_ORDER } from '../src/lib/backup-tables.js';
+import { env, createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { vi } from 'vitest';
 import { SignJWT, exportJWK, generateKeyPair } from 'jose';
 import worker from '../src/index.js';
@@ -41,8 +43,8 @@ export async function token(email = OWNER, opts = {}) {
     .setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
     .setIssuer(opts.issuer ?? env.TEAM_DOMAIN)
     .setAudience(opts.audience ?? env.POLICY_AUD)
-    .setIssuedAt()
-    .setExpirationTime(opts.expires ?? '1h');
+    .setIssuedAt();
+  if (!opts.omitExp) jwt.setExpirationTime(opts.expires ?? '1h');
   return jwt.sign(opts.wrongKey ? otherKeys.privateKey : ownKeys.privateKey);
 }
 
@@ -51,43 +53,56 @@ export async function call(path, { method = 'GET', body, as = null, origin = ORI
   const h = new Headers(headers);
   if (as) h.set('Cf-Access-Jwt-Assertion', as);
   if (origin && method !== 'GET' && method !== 'HEAD') h.set('Origin', origin);
-  if (body !== undefined) h.set('Content-Type', 'application/json');
+  if (body !== undefined && !h.has('Content-Type')) h.set('Content-Type', 'application/json');
   const req = new Request(`${ORIGIN}${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
-  return worker.fetch(req, { ...env, SITE_PUBLIC: sitePublic ? 'true' : 'false', ...envExtra });
+  const ctx = createExecutionContext();
+  const response = await worker.fetch(req, { ...env, SITE_PUBLIC: sitePublic ? 'true' : 'false', ...envExtra }, ctx);
+  await waitOnExecutionContext(ctx);
+  return response;
 }
 
 export async function resetDb() {
-  forgetPauseMemo();
   forgetNoticeMemo();
-  forgetNeutralMemo();
   const db = env.DB;
+  // Delete automation records, review history and reports before their parents, just as in recovery.
+  const tables = [...RESTORE_DELETE_ORDER, 'request_rate', 'report_rate', 'barrier_rate', 'suggestion_rate'];
   await db.batch([
-    db.prepare('DELETE FROM listing_history'),
-    db.prepare('DELETE FROM review_items'),
-    db.prepare('DELETE FROM listing_reports'),
-    db.prepare('DELETE FROM report_rate'),
-    db.prepare('DELETE FROM provider_requests'),
-    db.prepare('DELETE FROM request_rate'),
-    db.prepare('DELETE FROM barrier_reports'),
-    db.prepare('DELETE FROM barrier_rate'),
-    db.prepare('DELETE FROM help_suggestions'),
-    db.prepare('DELETE FROM suggestion_rate'),
-    db.prepare("UPDATE site_notice SET message = '', level = 'info', ends_on = '', paused = 0"),
-    db.prepare('DELETE FROM listings'),
-    db.prepare('DELETE FROM categories'),
-    db.prepare('DELETE FROM medicaid_plans'),
+    ...tables.map((table) => db.prepare(`DELETE FROM ${table}`)),
+    db.prepare('INSERT INTO site_notice (id, cache_generation) VALUES (1, ?)').bind(crypto.randomUUID()),
   ]);
   const stmts = [
-    ...SAMPLE_CATEGORIES.map((c) => db.prepare('INSERT INTO categories (name) VALUES (?)').bind(c)),
+    ...SAMPLE_CATEGORIES.map((c) => db.prepare('INSERT INTO categories (name,slug,behavior_flags) VALUES (?,?,?)')
+      .bind(c, slugifyCategory(c), JSON.stringify(defaultBehaviorFlags(c)))),
     ...SAMPLE_PLANS.map((p) => db.prepare('INSERT INTO medicaid_plans (name) VALUES (?)').bind(p)),
   ];
   for (const l of SAMPLE_LISTINGS) {
-    const row = { ...l };
+    const row = { ...l, updated_at: '2025-01-01T00:00:00.000Z' };
     for (const k of ['tags', 'serves_counties', 'age_groups', 'cost', 'medicaid_plans']) row[k] = JSON.stringify(row[k]);
     const cols = Object.keys(row);
     stmts.push(db.prepare(`INSERT INTO listings (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`).bind(...cols.map((c) => row[c])));
   }
   await db.batch(stmts);
+}
+
+// Intercept the write transaction after any preliminary read batches.
+export function interceptListingWrite(onWrite) {
+  const updates = new WeakSet();
+  return {
+    prepare(sql) {
+      const statement = env.DB.prepare(sql);
+      if (!/^\s*UPDATE listings SET/i.test(sql)) return statement;
+      return {
+        bind(...args) {
+          const bound = statement.bind(...args);
+          updates.add(bound);
+          return bound;
+        },
+      };
+    },
+    batch(statements) {
+      return statements.some((s) => updates.has(s)) ? onWrite(statements) : env.DB.batch(statements);
+    },
+  };
 }
 
 export async function countRows(table) {
@@ -98,9 +113,12 @@ export async function countRows(table) {
 export function validListing(overrides = {}) {
   return {
     name: 'New Practice Listing', organization: '', category: 'Food', tags: ['food'], phone: '518-555-0110',
-    fax: '', email: '', website: 'example.org', address: '', town: '', serves_counties: ['Warren'], hours: '',
+    fax: '', email: '', website: 'example.org', address: '', town: '', serves_counties: [REGION.counties[0]], hours: '',
     eligibility: '', age_groups: [], cost: ['Free'], medicaid_plans: [], medicaid_notes: '',
     description: 'Practice listing.', private_notes: '', status: 'Active', review_by: '', visibility: 'Public', last_verified: '',
+    last_checked_online: '', sources: [], expected_updated_at: '2025-01-01T00:00:00.000Z',
+    intake_method: [], accepting_status: 'unknown', accepting_as_of: '', service_modes: [],
+    transit_access: '', what_to_bring: '', languages: [], accessibility: '', organization_key: '', location_type: '',
     ...overrides,
   };
 }

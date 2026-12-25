@@ -2,7 +2,7 @@
 // Made-up history rows only.
 
 import { describe, it, expect } from 'vitest';
-import { isOwnerSrc, ownerSetFields } from '../scripts/owner-edits-lib.mjs';
+import { asOwner, isOwnerSrc, ownerSetFields } from '../scripts/owner-edits-lib.mjs';
 
 const row = (listing_id, field, new_value, changed_by, changed_at) => ({ listing_id, field, new_value, changed_by, changed_at });
 
@@ -64,4 +64,27 @@ describe('fields the owner set last', () => {
     expect(isOwnerSrc('https://example.org/hours (owner gave this link)')).toBe(false);
     expect(isOwnerSrc(undefined)).toBe(false);
   });
+});
+
+it('requires explicit CLI attribution even for owner-looking research sources', () => {
+  expect(asOwner(['--owner-approved', 'owner answer'])).toBe(false);
+  expect(asOwner(['--as-owner'])).toBe(true);
+});
+
+it.each(['owner@example.org', 'owner via Claude'])('protects nonempty creation fields from %s and replays later changes', (by) => {
+  const listings = new Map([['a', { name: 'Example', hours: 'Daily', phone: '', tags: '[]', website: 'https://example.org' }]]);
+  const fields = ownerSetFields([
+    row('a', 'created', 'Example', by, '2026-01-01'),
+    row('a', 'website', 'https://example.org', 'research update', '2026-02-01'),
+  ], { listings, fieldProtections: new Map([['a', new Set(['category'])]]) });
+  expect([...fields.get('a').keys()]).toEqual(['name', 'hours', 'category']);
+});
+
+it('uses the original snapshot for new listings and respects explicit releases', () => {
+  const created = { ...row('a', 'created', 'Example', 'owner via Claude', '2026-01-01'),
+    new_json: JSON.stringify({ name: 'Example', hours: 'Morning', tags: [], phone: '' }) };
+  const fields = ownerSetFields([created], {
+    fieldProtections: new Map([['a', new Map([['hours', false], ['website', true]])]]),
+  });
+  expect([...fields.get('a').keys()]).toEqual(['name', 'website']);
 });

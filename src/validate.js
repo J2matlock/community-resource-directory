@@ -4,24 +4,33 @@
 
 import { REGION } from './region.js';
 import {
-  COUNTIES, AGE_GROUPS, COSTS, STATUSES, VISIBILITIES,
-  formatPhone, isHttpUrl, EMAIL_PATTERN, privateTextHits, findTown, slugify,
+  COUNTIES, AGE_GROUPS, COSTS, STATUSES, VISIBILITIES, INTAKE_METHODS, ACCEPTING_STATUSES, SERVICE_MODES,
+  formatPhone, isHttpUrl, EMAIL_PATTERN, privateTextHits, findTown, slugify, classifySensitiveListing,
 } from './lib/listing-rules.js';
+
+export class UserError extends Error {
+  constructor(status, body) {
+    super(typeof body === 'string' ? body : 'Request failed');
+    this.status = status;
+    this.body = typeof body === 'string' ? { error: body } : body;
+  }
+}
 
 const TEXT_LIMITS = {
   name: 200, organization: 200, phone: 40, fax: 40, email: 200, website: 500,
   address: 300, town: 80, hours: 500, eligibility: 1000, medicaid_notes: 1000,
   description: 4000, private_notes: 10000,
+  transit_access: 500, what_to_bring: 1000, accessibility: 1000, organization_key: 200, location_type: 100,
 };
 
 const PUBLIC_TEXT = ['name', 'organization', 'phone', 'fax', 'email', 'website', 'address', 'town',
-  'hours', 'eligibility', 'medicaid_notes', 'description'];
+  'hours', 'eligibility', 'medicaid_notes', 'description', 'transit_access', 'what_to_bring', 'accessibility', 'location_type', 'languages'];
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // A real calendar date as YYYY-MM-DD. Date.parse alone lets "2026-02-30"
 // through (it rolls over to March 2), so the date is rebuilt and compared.
-function isRealDate(s) {
+export function isRealDate(s) {
   if (typeof s !== 'string' || !DATE.test(s) || Number.isNaN(Date.parse(s))) return false;
   const d = new Date(`${s}T12:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
@@ -32,10 +41,12 @@ const CLIENT_INFO = [
   { re: /\b\d{3}-\d{2}-\d{4}\b/, what: 'a Social Security number' },
   { re: /\b(DOB|D\.O\.B\.?|date of birth)\s*[:\-]?\s*\d/i, what: 'a date of birth' },
   { re: /\b(MRN|medical record (no|number|#))\s*[:#]?\s*\d/i, what: 'a medical record number' },
-  { re: /\b[A-Z]{2}\d{5}[A-Z]\b/, what: 'a Medicaid ID number' },
+  { re: /\b[A-Z]{2}\d{5}[A-Z]\b/i, what: 'a Medicaid ID number' },
 ];
 
-const DV_PATTERN = /domestic violence|\bDV\b|intimate partner|relationship abuse/i;
+const NEARBY = /\b(?:located\s+(?:in|by|at|on)|near|behind|beside|across\s+(?:the\s+(?:street|road)\s+)?from|next\s+to|opposite|around\s+the\s+corner\s+from|(?:north|south|east|west)(?:east|west)?\s+of|blocks?\s+from)\s+\S/i;
+const DIRECTIONS = /\b(?:turn\s+(?:left|right)|in\s+the\s+[\w -]{1,40}\s+neighbou?rhood|on\s+the\s+(?:north|south|east|west)\s+side\s+of)\b/i;
+const SHELTER_IN = /\b(?:shelter|safe[- ]?(?:house|home)|refuge)\b[^.\n]{0,40}\b(?:in|at|by|outside|downtown|within)\s+\S/i;
 // Wording that gives where a shelter or safe house is.
 const SHELTER_LOCATION = /\b(shelter|safe ?house|safehouse|safe ?home)\b[^.\n]{0,40}(\b(located|location|address|is at|is on|on [A-Z0-9]|at \d)|\b\d{1,5}\s+[A-Z])/i;
 const STREET_ADDRESS = /\b\d{1,5}\s+([A-Z][a-z]+\s+){1,3}(St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Blvd|Boulevard|Way|Pl|Place|Ct|Court|Hwy|Route|Rte)\b/;
@@ -48,15 +59,25 @@ const HOME_LOCATION = /\b(house|home|residence|apartment)\b[^.\n]{0,30}\b(is|are
 const STREET_ANY_CASE = /\b\d{1,5}\s+([a-z]+\s+){1,3}(st|street|ave|avenue|rd|road|drive|ln|lane|blvd|boulevard|hwy)\b/i;
 // Route addresses in any case ("1092 state route 9", "55 county rte 4"): a house
 // number, then route and a route number. "3 counties along route 9" has no route right after the number.
-const ROUTE_ANY_CASE = /\b\d{1,5}\s+((state|county|us|ny|old)\s+)?(route|rte)\s+\d+/i;
+const ROUTE_ANY_CASE = /\b\d{1,5}\s+((state|county|us|[a-z]{2}|old)\s+)?(route|rte)\s+\d+/i;
+function shelterLocation(text) {
+  const line = text.replace(/\s+/g, ' ');
+  return /\b(?:shelter|safe[- ]?(?:house|home)|refuge)\s*[:–—-]\s*\S/i.test(line) ||
+    (/\b(?:shelter|safe[- ]?(?:house|home)|refuge)\b/i.test(line) && Boolean(findTown(line))) ||
+    NEARBY.test(line) || DIRECTIONS.test(line) || SHELTER_IN.test(line) || SHELTER_LOCATION.test(line);
+}
+
 function dvPlace(text) {
-  return SHELTER_LOCATION.test(text) || STREET_ADDRESS.test(text) || STREET_ANY_CASE.test(text) || ROUTE_ANY_CASE.test(text) || HOME_LOCATION.test(text);
+  return mapLocation(text) || shelterLocation(text) ||
+    /\b(?:town|city|village|municipality)(?:\s+of\s+|\s*:\s*)\S/i.test(text) ||
+    ORDINAL_ADDRESS.test(text) || STREET_ADDRESS.test(text) || STREET_ANY_CASE.test(text) ||
+    ROUTE_ANY_CASE.test(text) || HOME_LOCATION.test(text);
 }
 
 export function cleanText(v, max) {
   if (v === undefined || v === null) return '';
-  if (typeof v !== 'string' && typeof v !== 'number') return null;
-  const s = String(v)
+  if (typeof v !== 'string') return null;
+  const s = v
     .replace(/\r\n?/g, '\n')
     // Drop control characters except newline and tab.
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
@@ -70,9 +91,9 @@ function cleanList(v, allowed, field, errors, { max = 30, itemMax = 60 } = {}) {
   const out = [];
   for (const item of v) {
     if (typeof item !== 'string') { errors[field] = 'Must be a list of words.'; return []; }
-    const s = item.trim();
+    const s = cleanText(item, itemMax);
+    if (s === null) { errors[field] = `Each entry must be ${itemMax} characters or fewer.`; return []; }
     if (!s) continue;
-    if (s.length > itemMax) { errors[field] = `Each entry must be ${itemMax} characters or fewer.`; return []; }
     if (allowed && !allowed.includes(s)) { errors[field] = `"${s}" is not one of the choices.`; return []; }
     if (!out.some((x) => x.toLowerCase() === s.toLowerCase())) out.push(s);
   }
@@ -80,8 +101,15 @@ function cleanList(v, allowed, field, errors, { max = 30, itemMax = 60 } = {}) {
   return out;
 }
 
-function decodeURIComponentSafe(s) {
-  try { return decodeURIComponent(s); } catch { return s; }
+export function decodeURIComponentSafe(s) {
+  for (let i = 0; i < 3 && s.includes('%'); i++) {
+    const decoded = s.replace(/(?:%[\da-f]{2})+/gi, (part) => {
+      try { return decodeURIComponent(part); } catch { return part; }
+    });
+    if (decoded === s) break;
+    s = decoded;
+  }
+  return s;
 }
 
 // A web address read as words: "/shelter/12-elm-street" -> "shelter 12 elm street".
@@ -91,7 +119,13 @@ function urlAsText(url) {
 
 const MAP_HOSTS = /(^|\.)(maps\.google\.[a-z.]+|google\.[a-z.]+|goo\.gl|g\.co|maps\.app\.goo\.gl|openstreetmap\.org|waze\.com|bing\.com|mapquest\.com|apple\.com|here\.com)$/i;
 const STREET_WORDS = /\b\d{1,5}\s+([a-z]+\s+){1,3}(st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|boulevard|way|pl|place|ct|court|hwy|route|rte)\b/i;
-const COORDS = /-?\d{1,3}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}|[?&](ll|mlat|mlon|lat|lon|lng|q)=/i;
+const ORDINAL_ADDRESS = /\b\d{1,5}\s+(?:[a-z]+\s+)?\d+(?:st|nd|rd|th)\s+(?:st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|boulevard|way|pl|place|ct|court|hwy|route|rte)\b/i;
+const COORDS = /[+-]?\d{1,3}\.\d+(?:\s*[,;]\s*|\s+)[+-]?\d{1,3}\.\d+|[?&](?:ll|mlat|mlon|lat|lon|lng)=/i;
+const MAP_LINK = /\b(?:maps\.(?:google|apple)|maps\.app\.goo\.gl|goo\.gl\/maps|openstreetmap\.org|waze\.com|google\.[a-z.]+\/maps)\b|\/maps?\b/i;
+
+function mapLocation(text) {
+  return COORDS.test(text) || MAP_LINK.test(text);
+}
 
 function hostOf(url) {
   try { return new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; }
@@ -105,14 +139,14 @@ function dvSourceAllowed(s, website) {
   const ownSite = own && (h === own || h.endsWith(`.${own}`));
   const gov = /(\.gov|\.ny\.us)$/.test(h);
   if (!ownSite && !gov) return false;
-  if (MAP_HOSTS.test(h) || /\/maps?\b/i.test(s.url)) return false;
+  if (MAP_HOSTS.test(h) || /[?&]q=/i.test(decodeURIComponentSafe(s.url))) return false;
   const text = `${s.label} ${urlAsText(s.url)}`;
-  return !(SHELTER_LOCATION.test(text) || STREET_ADDRESS.test(text) || STREET_WORDS.test(text) || COORDS.test(decodeURIComponentSafe(s.url)));
+  return !unsafeStoredText(s.label + ' ' + s.url, { dv: true }) && !STREET_WORDS.test(text);
 }
 
 // Public sources: up to 3 links that back up a listing's details, each
 // {url, label, seen}. Shown on the card as "Source", so they are public text.
-export function cleanSources(raw, errors) {
+export function cleanSources(raw, errors, today = new Date().toISOString().slice(0, 10)) {
   if (raw === undefined || raw === null || raw === '') return [];
   if (!Array.isArray(raw)) { errors.sources = 'Must be a list.'; return []; }
   const out = [];
@@ -129,7 +163,8 @@ export function cleanSources(raw, errors) {
     if (!parsed || parsed.protocol !== 'https:' || parsed.username || parsed.password) {
       errors.sources = `"${url || label}" needs a full web address starting with https://`; return [];
     }
-    if (seen && !isRealDate(seen)) { errors.sources = 'Use a date like 2026-10-11 for when you saw a source.'; return []; }
+    if (unsafeStoredText(decodeURIComponentSafe(u))) { errors.sources = 'Do not include private details in links.'; return []; }
+    if (seen && (!isRealDate(seen) || seen > today)) { errors.sources = 'Use a date like 2026-10-11 for when you saw a source.'; return []; }
     out.push({ url: u, label, seen });
   }
   if (out.length > 3) { errors.sources = 'Up to 3 sources.'; return []; }
@@ -144,7 +179,7 @@ export function normalizeWebsite(s) {
 
 /**
  * @param {object} input  raw JSON from the admin form
- * @param {{categories: string[], plans: string[]}} lists  managed lists
+ * @param {{categories: string[], plans: string[], categoryFlags?: Map<string,string>}} lists  managed lists
  * @param {{confirmedAddress?: string}} opts  the saved address of a listing whose
  *   office address was already confirmed
  */
@@ -162,6 +197,7 @@ export function validateListing(input, lists, opts = {}) {
     v[field] = s ?? '';
   }
 
+  if (input.id !== undefined && (typeof input.id !== 'string' || /^h-/i.test(input.id))) errors.id = 'Invalid or reserved listing ID.';
   if (!v.name && !errors.name) errors.name = 'Name is required.';
 
   if (typeof input.category !== 'string' || !lists.categories.includes(input.category)) {
@@ -193,16 +229,24 @@ export function validateListing(input, lists, opts = {}) {
   v.serves_counties = cleanList(input.serves_counties, COUNTIES, 'serves_counties', errors);
   v.age_groups = cleanList(input.age_groups, AGE_GROUPS, 'age_groups', errors);
   v.cost = cleanList(input.cost, COSTS, 'cost', errors);
-  v.medicaid_plans = cleanList(input.medicaid_plans, lists.plans, 'medicaid_plans', errors);
+  v.medicaid_plans = cleanList(input.medicaid_plans, lists.plans, 'medicaid_plans', errors, { itemMax: 80 });
 
-  v.status = input.status ?? 'Active';
+  for (const [field, choices] of [['intake_method', INTAKE_METHODS], ['service_modes', SERVICE_MODES], ['languages', null]]) {
+    if (input[field] !== undefined && !Array.isArray(input[field])) errors[field] = 'Must be a list.';
+    v[field] = cleanList(input[field], choices, field, errors);
+  }
+  v.accepting_status = input.accepting_status === undefined ? 'unknown' : input.accepting_status;
+  if (!ACCEPTING_STATUSES.includes(v.accepting_status)) errors.accepting_status = 'Choose an accepting status.';
+
+  v.status = input.status === undefined && !opts.update ? 'Active' : input.status;
   if (!STATUSES.includes(v.status)) errors.status = 'Choose a status from the list.';
-  v.visibility = input.visibility ?? 'Public';
+  v.visibility = input.visibility === undefined && !opts.update ? 'Public' : input.visibility;
   if (!VISIBILITIES.includes(v.visibility)) errors.visibility = 'Choose Public or Internal.';
 
-  for (const f of ['review_by', 'last_verified', 'last_checked_online']) {
+  const today = opts.today ?? new Date().toISOString().slice(0, 10);
+  for (const f of ['review_by', 'last_verified', 'last_checked_online', 'accepting_as_of']) {
     const s = input[f] ?? '';
-    if (s !== '' && !isRealDate(s)) {
+    if (s !== '' && (!isRealDate(s) || (f !== 'review_by' && s > today))) {
       errors[f] = 'Use a date like 2027-01-31.';
       v[f] = '';
     } else {
@@ -210,38 +254,38 @@ export function validateListing(input, lists, opts = {}) {
     }
   }
 
-  v.sources = cleanSources(input.sources, errors);
-
-  // Rule 1: no client information anywhere, including private notes.
-  for (const f of [...Object.keys(TEXT_LIMITS), 'tags', 'sources']) {
-    const text = f === 'sources' ? v.sources.map((s) => `${s.label} ${urlAsText(s.url)}`).join(' ') : Array.isArray(v[f]) ? v[f].join(' ') : v[f];
-    for (const c of CLIENT_INFO) {
-      if (c.re.test(text)) {
-        errors[f] = `This looks like ${c.what}. Client information must never be stored here.`;
-        break;
-      }
-    }
-  }
+  v.sources = cleanSources(input.sources, errors, today);
 
   // Rule 2: domestic violence programs keep an office address only.
-  const dvText = [v.name, v.organization, v.category, v.description, v.tags.join(' ')].join(' ');
-  // The "office address" tick covers the address box only, and once an
-  // address is confirmed it stays confirmed until the address changes.
-  const isDv = DV_PATTERN.test(dvText);
-  const addressConfirmed = input.confirm_office_address === true || (opts.confirmedAddress !== undefined && opts.confirmedAddress === v.address);
+  if (![undefined, 0, 1, true, false].includes(input.is_sensitive)) errors.is_sensitive = 'Expected a sensitivity flag.';
+  const sticky = opts.wasSensitive && input.confirm_clear_sensitive !== true;
+  const isDv = sticky || classifySensitiveListing({ ...v, behavior_flags: lists.categoryFlags?.get(v.category), is_sensitive: input.is_sensitive });
+  v.is_sensitive = isDv ? 1 : 0;
+  const addressConfirmed = input.confirm_office_address === true ||
+    (opts.confirmedAddress !== undefined && opts.confirmedAddress === v.address);
+  for (const f of [...Object.keys(TEXT_LIMITS), 'tags', 'languages', 'sources']) {
+    if (errors[f]) continue;
+    const text = f === 'sources' ? v.sources.map((s) => `${s.label} ${s.url}`).join(' ')
+      : Array.isArray(v[f]) ? v[f].join(' ') : v[f];
+    const office = isDv && f === 'address' && addressConfirmed;
+    const unsafe = unsafeStoredText(text, { dv: isDv && !office });
+    if (unsafe) errors[f] = unsafe;
+    if (isDv && f === 'website' && (MAP_HOSTS.test(hostOf(text)) || /[?&]q=/i.test(decodeURIComponentSafe(text)))) {
+      errors.website = 'Do not link to a map.';
+    }
+    if (office && (/\b(?:shelter|safe[- ]?(?:house|home)|refuge)\b/i.test(urlAsText(text)) ||
+        shelterLocation(text) || shelterLocation(urlAsText(text)) || mapLocation(decodeURIComponentSafe(text)))) {
+      errors.address = 'Only an office address is allowed.';
+    }
+    if (isDv && ['transit_access', 'what_to_bring', 'accessibility', 'location_type'].includes(f) && STREET_WORDS.test(urlAsText(text))) {
+      errors[f] = 'Only an office address in the address box is allowed.';
+    }
+  }
   if (isDv && v.address && !addressConfirmed) {
     errors.address = 'This looks like a domestic violence program. Only an office address may be stored, never a shelter location. Tick "This is an office address, not a shelter" to save it, or clear the address.';
   }
-  if (isDv) {
-    for (const f of Object.keys(TEXT_LIMITS)) {
-      if (f === 'address' || errors[f]) continue;
-      if (dvPlace(v[f])) {
-        errors[f] = 'On a domestic violence program, put the office address only in the address box. Never store a shelter\'s location, in any field, even private notes.';
-      }
-    }
-    if (!errors.sources && v.sources.some((s) => !dvSourceAllowed(s, v.website))) {
-      errors.sources = 'On a domestic violence program, sources must be the program\'s own website or a government site, and must not point to or name a location (no map links, coordinates or street addresses).';
-    }
+  if (isDv && !errors.sources && v.sources.some((s) => !dvSourceAllowed(s, v.website))) {
+    errors.sources = 'On a domestic violence program, sources must be the program\'s own website or a government site, and must not point to or name a location (no map links, coordinates or street addresses).';
   }
 
   // Private-looking text in public fields: warn, unless the listing is Internal.
@@ -292,26 +336,39 @@ export function validateReviewAnswer(kind, input, { dv = false } = {}) {
  * returns why it can't be stored, or ''. `dv` also refuses street addresses.
  */
 export function unsafeStoredText(text, { dv = false, anyShelter = false } = {}) {
+  text = decodeURIComponentSafe(String(text || ''));
+  const words = urlAsText(text);
   for (const c of CLIENT_INFO) {
-    if (c.re.test(text)) return `This looks like ${c.what}. Client information must never be stored.`;
+    if (c.re.test(text) || c.re.test(words)) return `This looks like ${c.what}. Client information must never be stored.`;
   }
   // Shelter-location wording is checked whenever the item or text is about
   // domestic violence (rule 2), and always in the owner's notes (anyShelter).
   // Seeded text about a homeless shelter's public address is fine.
-  const aboutDv = dv || anyShelter || DV_PATTERN.test(text) || /\babuse|survivor/i.test(text);
-  if ((aboutDv && SHELTER_LOCATION.test(text)) || (dv && dvPlace(text))) {
+  const aboutDv = dv || classifySensitiveListing({ description: words }) || /\babuse|survivor/i.test(words);
+  if ((anyShelter && (shelterLocation(text) || shelterLocation(words))) ||
+      (aboutDv && (dvPlace(text) || dvPlace(words)))) {
     return 'Never store a domestic violence shelter\'s location, even in notes.';
   }
   return '';
 }
 
-/** True if a saved listing looks like a domestic violence program. */
-export function isDvListing(l) {
-  return DV_PATTERN.test([l.name, l.organization, l.category, l.description, (l.tags || []).join(' ')].join(' '));
+// Apply the same checks before storage, at publication and on public reads.
+export function safeEventContent(event, linkedDv = false) {
+  const { title, summary, county, location_text, url } = event;
+  const text = [title, summary, county, location_text, url].join(' ');
+  const dv = linkedDv || classifySensitiveListing({ description: urlAsText(text) });
+  return Boolean(title?.trim()) && (!url || isHttpUrl(url)) &&
+    !privateTextHits(decodeURIComponentSafe(text)).length && !privateTextHits(urlAsText(text)).length &&
+    !unsafeStoredText(text, { dv, anyShelter: true }) &&
+    !(dv && (location_text?.trim() || county?.trim()));
 }
 
+/** True if a saved listing looks like a domestic violence program. */
+export const isDvListing = classifySensitiveListing;
+
 export function makeListingId(name, taken) {
-  const base = slugify(name) || 'listing';
+  const slug = slugify(name) || 'listing';
+  const base = (slug.startsWith('h-') || slug === 'h') ? 'listing-' + slug : slug;
   let id = base;
   for (let i = 2; taken.has(id); i++) id = `${base}-${i}`;
   return id;
@@ -332,7 +389,7 @@ export function validateListName(raw) {
 // listing, and what to fix. No name, contact details or other free text.
 const REQUEST_TEXT = { organization: [200, true], correction: [3000, true] };
 
-export function validateProviderRequest(input) {
+export function validateProviderRequest(input, { dv = false } = {}) {
   const errors = {};
   if (!input || typeof input !== 'object' || Array.isArray(input)) return { value: null, errors: { _form: 'Expected the form fields.' } };
   if (input.request_type !== undefined && input.request_type !== 'correction') {
@@ -348,15 +405,9 @@ export function validateProviderRequest(input) {
   }
 
   // Rule 2: a correction can name a DV program without saying so; never accept a shelter location.
-  if (!errors.correction && SHELTER_LOCATION.test(v.correction)) {
-    errors.correction = 'Please don\'t include a shelter location. Office addresses only.';
-  }
-  if (DV_PATTERN.test(`${v.organization} ${v.correction}`)) {
-    for (const f of Object.keys(REQUEST_TEXT)) {
-      if (!errors[f] && dvPlace(v[f])) {
-        errors[f] = 'Please don\'t include a shelter location or street address for a domestic violence program.';
-      }
-    }
+  const sensitive = dv || classifySensitiveListing({ organization: v.organization, description: v.correction });
+  for (const f of Object.keys(REQUEST_TEXT)) {
+    if (unsafeStoredText(v[f], { dv: sensitive, anyShelter: true })) errors[f] = 'Please omit shelter locations and personal information.';
   }
 
   // Rule 1: client information has no place in a correction.
@@ -371,6 +422,11 @@ export const REPORT_REASONS = [
   ['phone', 'The phone number didn\'t work'],
   ['closed', 'Closed or moved'],
   ['full', 'Not taking new people'],
+  ['hours_wrong', 'Hours are wrong'],
+  ['appointment_required', 'Appointment required'],
+  ['insurance_wrong', 'Insurance information is wrong'],
+  ['cost_wrong', 'Cost information is wrong'],
+  ['website_broken', 'Website link is broken'],
 ];
 
 export function validateListingReport(input) {
@@ -415,7 +471,7 @@ export function validateBarrierReport(input) {
   const errors = {};
   if (!input || typeof input !== 'object' || Array.isArray(input)) return { value: null, errors: { _form: 'Expected the form fields.' } };
   const v = {};
-  if (!BARRIER_COUNTIES.includes(input.county)) errors.county = 'Please choose a county.';
+  if (!BARRIER_COUNTIES.includes(input.county)) errors.county = `Please choose a ${REGION.countyLabel.toLowerCase()}.`;
   v.county = input.county;
   const raw = input.barriers;
   if (!Array.isArray(raw) || !raw.length) errors.barriers = 'Please tick at least one barrier.';
@@ -442,7 +498,10 @@ export function validateNotice(input, { today = '' } = {}) {
   const message = cleanText(input.message, 280);
   if (message === null) errors.message = 'Please keep the notice under 280 characters.';
   else if (message.includes('\n')) errors.message = 'Please keep the notice to one line.';
-  else if (message && CLIENT_INFO.some((c) => c.re.test(message))) errors.message = 'Please don\'t include personal details about clients.';
+  else if (message) {
+    const unsafe = unsafeStoredText(message, { anyShelter: true });
+    if (unsafe) errors.message = unsafe;
+  }
   const level = input.level ?? 'info';
   if (!['info', 'urgent'].includes(level)) errors.level = 'Please choose from the list.';
   const endsOn = input.ends_on ?? '';
@@ -451,4 +510,3 @@ export function validateNotice(input, { today = '' } = {}) {
   const value = { message: message ?? '', level, ends_on: endsOn };
   return { value: Object.keys(errors).length ? null : value, errors };
 }
-

@@ -23,9 +23,39 @@ describe('One-tap listing reports', () => {
     const res = await report({ reason: 'closed', comment: 'my client John Smith', email: 'x@example.org' });
     expect(res.status).toBe(201);
     const row = await env.DB.prepare('SELECT * FROM listing_reports').first();
-    expect(Object.keys(row).sort()).toEqual(['created_at', 'id', 'listing_id', 'reason']);
+    expect(Object.keys(row).sort()).toEqual(['created_at', 'disposition', 'id', 'listing_id', 'reason', 'resolved_at', 'resolved_event_id']);
     expect(row).toMatchObject({ listing_id: 'sample-food-pantry', reason: 'closed' });
     expect(await env.DB.prepare("SELECT * FROM listings WHERE id = 'sample-food-pantry'").first()).toEqual(before);
+  });
+
+  it('accepts all eight fixed reasons, and exposes individual open reports only to the owner', async () => {
+    const reasons = ['phone', 'closed', 'full', 'hours_wrong', 'appointment_required', 'insurance_wrong', 'cost_wrong', 'website_broken'];
+    for (const reason of reasons) {
+      // Age earlier reports out of the per-listing throttle.
+      await env.DB.prepare("UPDATE listing_reports SET created_at = '2025-01-01T00:00:00Z'").run();
+      expect((await report({ reason })).status).toBe(201);
+    }
+    const as = await token();
+    const detail = async () => (await call('/api/admin/listings/sample-food-pantry', { as })).json();
+    const { open_reports, reports } = await detail();
+    expect(open_reports.map((r) => r.reason).sort()).toEqual([...reasons].sort());
+    expect(reports).toMatchObject({ total: 8, website_broken: 1, insurance_wrong: 1 });
+    expect(Object.keys(open_reports[0]).sort()).toEqual(['created_at', 'disposition', 'id', 'reason']);
+    const resolve = (disposition) => call(`/api/admin/reports/${open_reports[0].id}/disposition`, { method: 'POST', as, body: { disposition } });
+    expect((await resolve('bad')).status).toBe(422);
+    expect((await resolve('duplicate')).status).toBe(200);
+    expect((await resolve('confirmed_fixed')).status).toBe(409);
+    expect((await detail()).reports.total).toBe(7);
+  });
+
+  it('editing or clearing last_verified leaves reports open', async () => {
+    await report({});
+    const as = await token();
+    const path = '/api/admin/listings/sample-food-pantry';
+    for (const [expected_version, last_verified] of [[1, '2025-01-01'], [2, '']]) {
+      expect((await call(path, { method: 'PATCH', as, body: { expected_version, last_verified } })).status).toBe(200);
+      expect((await (await call(path, { as })).json()).open_reports).toHaveLength(1);
+    }
   });
 
   it('refuses unknown reasons, bad ids and a failed human check', async () => {
@@ -71,9 +101,12 @@ describe('One-tap listing reports', () => {
     await call('/api/admin/listings/sample-food-pantry/verify', { method: 'POST', as: t });
     expect((await (await call('/api/admin/recheck', { as: t })).json()).reported).toHaveLength(0);
     // A new report later the same day shows again.
-    await new Promise((r) => setTimeout(r, 5));
     await report({ reason: 'closed' });
     expect((await (await call('/api/admin/recheck', { as: t })).json()).reported).toMatchObject([{ id: 'sample-food-pantry', total: 1, closed: 1 }]);
+    await call('/api/admin/listings/sample-food-pantry/verify', { method: 'POST', as: t });
+    expect((await (await call('/api/admin/recheck', { as: t })).json()).reported).toEqual([]);
+    expect(await countRows('verification_events')).toBe(2);
+    expect(await countRows('listing_history')).toBe(1);
   });
 
   it('keeps the listing\'s own phone number next to the counts (the count must not overwrite it)', async () => {

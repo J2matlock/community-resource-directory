@@ -4,6 +4,7 @@
 // private data on any of them. Also checks the security headers every reply gets.
 
 import { describe, it, expect, beforeEach } from 'vitest';
+import { env } from 'cloudflare:test';
 import { call, resetDb } from './helpers.js';
 import { PRIVATE_MARKER } from './fixtures/sample-listings.js';
 import { REGION } from '../src/region.js';
@@ -80,12 +81,19 @@ describe('Friendly error pages', () => {
   });
 
   it('a server error on a page shows "Something went wrong"; on a data address, JSON', async () => {
-    // Without a database the sitemap can't be built.
-    const res = await call('/sitemap.xml', { sitePublic: true, envExtra: { DB: undefined } });
+    // Let the pause check pass, then fail the actual sitemap/listings query.
+    const failingDb = {
+      prepare(sql) {
+        if (/site_notice/.test(sql)) return env.DB.prepare(sql);
+        throw new Error('simulated query failure');
+      },
+      batch() { throw new Error('simulated batch failure'); },
+    };
+    const res = await call('/sitemap.xml', { sitePublic: true, envExtra: { DB: failingDb, PUBLIC_CACHE: 'off' } });
     expect(res.status).toBe(500);
     expect(res.headers.get('Content-Type')).toContain('text/html');
     looksLikeErrorPage(await res.text(), 'Something went wrong');
-    const api = await call('/api/listings', { sitePublic: true, envExtra: { DB: undefined } });
+    const api = await call('/api/listings', { sitePublic: true, envExtra: { DB: failingDb, PUBLIC_CACHE: 'off' } });
     expect(api.status).toBe(500);
     expect(await api.json()).toEqual({ error: 'Something went wrong.' });
   });

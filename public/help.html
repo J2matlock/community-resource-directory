@@ -19,7 +19,7 @@
       <ul class="crisis-list three">
         <li><a href="tel:988"><strong>988</strong> Call</a></li>
         <li><a href="sms:988"><strong>988</strong> Text</a></li>
-        <li class="wide-only"><a href="https://988lifeline.org/chat/"><strong>988</strong> Chat online</a></li>
+        <li><a href="https://988lifeline.org/chat/" rel="noopener noreferrer"><strong>988</strong> Chat</a></li>
         <li><a href="tel:911"><strong>911</strong> Emergency</a></li>
         <li class="wide-only crisis-note">Can't call from this computer? Dial 911 from any phone.</li>
       </ul>
@@ -62,6 +62,11 @@
       <div class="search-row filter-row">
         <input id="help-filter" type="search" placeholder="Name, town or type, like food" autocomplete="off" aria-describedby="help-count">
       </div>
+      <div class="filter-grid">
+        <div><label for="help-county">County</label><select id="help-county"><option value="">All counties</option></select></div>
+        <div><label for="help-topic">Topic</label><select id="help-topic"><option value="">All topics</option></select></div>
+      </div>
+      <label class="local-only"><input type="checkbox" id="help-local"> Show only ways to help without an online giving page</label>
       <p id="help-count" class="hint" role="status" aria-live="polite"></p>
     </div>
     <div id="help-list"><p>Loading…</p></div>

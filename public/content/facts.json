@@ -1,0 +1,732 @@
+{
+ "updated": "2026-12-18",
+ "facts": [
+  {
+   "id": "medicaid-monthly-single",
+   "label": "2026 NY Medicaid countable monthly income limit for one older, blind or disabled adult",
+   "value": "$1,836",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "feb-gis",
+   "source_name": "NY Department of Health",
+   "source_url": "https://www.health.ny.gov/health_care/medicaid/publications/docs/gis/26ma05_att1.pdf",
+   "learn_ids": [
+    "spend-down",
+    "medicare-savings-programs"
+   ]
+  },
+  {
+   "id": "medicaid-monthly-couple",
+   "label": "2026 NY Medicaid countable monthly income limit for an older, blind or disabled couple",
+   "value": "$2,489",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "feb-gis",
+   "source_name": "NY Department of Health",
+   "source_url": "https://www.health.ny.gov/health_care/medicaid/publications/docs/gis/26ma05_att1.pdf",
+   "learn_ids": [
+    "spend-down",
+    "medicare-savings-programs"
+   ]
+  },
+  {
+   "id": "medicaid-resources-single",
+   "label": "2026 resource limit for one older, blind or disabled adult",
+   "value": "$33,038",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "feb-gis",
+   "source_name": "NY Department of Health",
+   "source_url": "https://www.health.ny.gov/health_care/medicaid/publications/docs/gis/26ma05_att1.pdf",
+   "learn_ids": [
+    "spend-down"
+   ]
+  },
+  {
+   "id": "medicaid-resources-couple",
+   "label": "2026 resource limit for an older, blind or disabled couple",
+   "value": "$44,796",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "feb-gis",
+   "source_name": "NY Department of Health",
+   "source_url": "https://www.health.ny.gov/health_care/medicaid/publications/docs/gis/26ma05_att1.pdf",
+   "learn_ids": [
+    "spend-down"
+   ]
+  },
+  {
+   "id": "essential-plan-income",
+   "label": "NY Essential Plan ceiling from July 1, 2026",
+   "value": "200% of the federal poverty level",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "feb-gis",
+   "source_name": "NY State Comptroller",
+   "source_url": "https://www.osc.ny.gov/files/reports/pdf/rising-health-insurance-costs.pdf#page=11",
+   "learn_ids": [
+    "essential-plan"
+   ]
+  },
+  {
+   "id": "essential-plan-single",
+   "label": "2026 Essential Plan annual income limit for one person after July 1",
+   "value": "$31,920",
+   "as_of": "2026-12-18",
+   "review_cycle_days": 90,
+   "calendar_trigger": "feb-gis",
+   "source_name": "NY State of Health",
+   "source_url": "https://info.nystateofhealth.ny.gov/EssentialPlan",
+   "learn_ids": [
+    "essential-plan"
+   ]
+  },
+  {
+   "id": "health-marketplace",
+   "label": "NY State of Health marketplace and phone",
+   "value": "1-855-355-5777",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "NY State of Health",
+   "source_url": "https://nystateofhealth.ny.gov/",
+   "learn_ids": [
+    "who-does-what-agencies",
+    "medicaid-basics",
+    "medicaid-renewal",
+    "immigrant-health-coverage",
+    "essential-plan",
+    "child-health-plus",
+    "scam-medicare-medicaid",
+    "benefits-cut-off"
+   ]
+  },
+  {
+   "id": "medicaid-transport",
+   "label": "Advance request for routine Medicaid rides in upstate NY",
+   "value": "72 hours",
+   "as_of": "2026-12-18",
+   "review_cycle_days": 180,
+   "source_name": "NY Department of Health",
+   "source_url": "https://www.health.ny.gov/health_care/medicaid/members/medtrans_overview.htm",
+   "learn_ids": [
+    "medicaid-transportation"
+   ],
+   "needs_ids": [
+    "transportation"
+   ],
+   "words_ids": [
+    "ride"
+   ]
+  },
+  {
+   "id": "nyrx-emergency",
+   "label": "NYRx prior approval for an emergency supply if the prescriber cannot be reached",
+   "value": "72-hour emergency supply",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "NY Department of Health",
+   "source_url": "https://www.health.ny.gov/health_care/medicaid/program/update/2023/docs/mu_no12_jul23_pr.pdf#page=11",
+   "learn_ids": [
+    "prescriptions-not-covered",
+    "hospital-discharge"
+   ]
+  },
+  {
+   "id": "hospital-aid",
+   "label": "NY hospital aid income ceiling for eligible patients",
+   "value": "400% of the federal poverty level",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "NY Attorney General",
+   "source_url": "https://ag.ny.gov/resources/individuals/health-care-insurance/hospital-financial-assistance",
+   "learn_ids": [
+    "hospital-financial-assistance",
+    "medical-bills"
+   ]
+  },
+  {
+   "id": "health-advocates",
+   "label": "Community Health Advocates helpline",
+   "value": "1-888-614-5400",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "NY Attorney General",
+   "source_url": "https://ag.ny.gov/resources/individuals/health-care-insurance/hospital-financial-assistance",
+   "learn_ids": [
+    "hospital-financial-assistance",
+    "benefits-cut-off",
+    "medical-bills"
+   ],
+   "words_ids": [
+    "hospital bill",
+    "denied"
+   ]
+  },
+  {
+   "id": "snap-gross-income",
+   "label": "FY 2027 monthly gross income for one under the regular 130% federal test. Higher NY limits may apply.",
+   "value": "$1,729",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "oct-1",
+   "source_name": "USDA Food and Nutrition Administration",
+   "source_url": "https://www.usda.gov/sites/default/files/guidance-documents/fna.snap-cola2027.pdf",
+   "learn_ids": [
+    "snap"
+   ]
+  },
+  {
+   "id": "snap-maximum-single",
+   "label": "FY 2027 maximum monthly SNAP benefit for one in NY",
+   "value": "$306",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "oct-1",
+   "source_name": "USDA Food and Nutrition Administration",
+   "source_url": "https://www.usda.gov/sites/default/files/guidance-documents/fna.snap-cola2027.pdf",
+   "learn_ids": [
+    "snap"
+   ]
+  },
+  {
+   "id": "snap-maximum-four",
+   "label": "FY 2027 maximum monthly SNAP benefit for four in NY",
+   "value": "$1,023",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "oct-1",
+   "source_name": "USDA Food and Nutrition Administration",
+   "source_url": "https://www.usda.gov/sites/default/files/guidance-documents/fna.snap-cola2027.pdf",
+   "learn_ids": [
+    "snap"
+   ]
+  },
+  {
+   "id": "snap-expedited",
+   "label": "Usual expedited SNAP deadline after filing",
+   "value": "7 calendar days",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "source_name": "NY Office of Temporary and Disability Assistance",
+   "source_url": "https://otda.ny.gov/programs/snap/SNAPSB.pdf#page=64",
+   "learn_ids": [
+    "snap",
+    "snap-interview-renewal-theft",
+    "benefits-cut-off"
+   ]
+  },
+  {
+   "id": "snap-recertification",
+   "label": "SNAP certification for stable households without cash assistance",
+   "value": "up to 12 months",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "NY Office of Temporary and Disability Assistance",
+   "source_url": "https://otda.ny.gov/programs/snap/SNAPSB.pdf#page=437",
+   "learn_ids": [
+    "snap-interview-renewal-theft"
+   ]
+  },
+  {
+   "id": "snap-extended",
+   "label": "Longer SNAP certification for qualifying older adults",
+   "value": "36 months",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "NY Governor",
+   "source_url": "https://www.governor.ny.gov/news/governor-hochul-announces-actions-increase-access-food-assistance-older-adults-and-disabled",
+   "learn_ids": [
+    "snap-interview-renewal-theft"
+   ]
+  },
+  {
+   "id": "heap-regular",
+   "label": "Regular HEAP opening for winter 2026–27",
+   "value": "November 2, 2026",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "nov-heap",
+   "source_name": "New York State",
+   "source_url": "https://www.ny.gov/services/apply-heating-assistance-heap",
+   "learn_ids": [
+    "heap",
+    "winter-heat"
+   ]
+  },
+  {
+   "id": "heap-emergency",
+   "label": "Scheduled Emergency HEAP opening for winter 2026–27",
+   "value": "January 4, 2027",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "jan-4-2027",
+   "source_name": "Madison County HEAP",
+   "source_url": "https://www.madisoncounty.ny.gov/292/HEAP-Emergency-Benefit",
+   "learn_ids": [
+    "heap",
+    "winter-heat"
+   ],
+   "words_ids": [
+    "heat"
+   ]
+  },
+  {
+   "id": "heap-fuel",
+   "label": "2026–27 regular base benefit for purchased oil, kerosene or propane",
+   "value": "$990",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "nov-heap",
+   "source_name": "NY Office of Temporary and Disability Assistance",
+   "source_url": "https://events.trainingspace.ny.gov/heap/materials/2026/rest-of-state/forms/HEAP%20Desk%20Guide%20(LDSS-5005).pdf",
+   "learn_ids": [
+    "heap"
+   ]
+  },
+  {
+   "id": "heap-utility",
+   "label": "2026–27 regular base benefit for electric or gas heat",
+   "value": "$400",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "nov-heap",
+   "source_name": "NY Office of Temporary and Disability Assistance",
+   "source_url": "https://events.trainingspace.ny.gov/heap/materials/2026/rest-of-state/forms/HEAP%20Desk%20Guide%20(LDSS-5005).pdf",
+   "learn_ids": [
+    "heap"
+   ]
+  },
+  {
+   "id": "hefpa-winter",
+   "label": "HEFPA cold weather safeguards for heat-related service",
+   "value": "November 1 to April 15",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "calendar_trigger": "nov-heap",
+   "source_name": "NY Department of Public Service",
+   "source_url": "https://dps.ny.gov/system/files/documents/2026/03/your-rights-and-protections-hefpa-brochure-12-25-rv-cropped.pdf",
+   "learn_ids": [
+    "utility-shutoff-protections",
+    "winter-heat"
+   ]
+  },
+  {
+   "id": "dps-emergency",
+   "label": "Utility shutoff hotline on business days",
+   "value": "1-800-342-3355",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "NY Department of Public Service",
+   "source_url": "https://dps.ny.gov/your-rights-residential-gas-electric-or-steam-customer-under-hefpa",
+   "learn_ids": [
+    "utility-shutoff-protections",
+    "winter-heat"
+   ]
+  },
+  {
+   "id": "ssi-single",
+   "label": "2026 maximum federal monthly SSI for one",
+   "value": "$994",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "jan-1",
+   "source_name": "Social Security Administration",
+   "source_url": "https://www.ssa.gov/news/en/cola/factsheets/2027.html",
+   "learn_ids": [
+    "ssi"
+   ]
+  },
+  {
+   "id": "ssi-couple",
+   "label": "2026 maximum federal monthly SSI for an eligible couple",
+   "value": "$1,491",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "jan-1",
+   "source_name": "Social Security Administration",
+   "source_url": "https://www.ssa.gov/news/en/cola/factsheets/2027.html",
+   "learn_ids": [
+    "ssi"
+   ]
+  },
+  {
+   "id": "ssi-single-2027",
+   "label": "2027 maximum federal monthly SSI for one",
+   "value": "$1,029",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "jan-1",
+   "source_name": "Social Security Administration",
+   "source_url": "https://www.ssa.gov/oact/cola/SSI.html",
+   "learn_ids": [
+    "ssi"
+   ]
+  },
+  {
+   "id": "ssi-couple-2027",
+   "label": "2027 maximum federal monthly SSI for an eligible couple",
+   "value": "$1,544",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "jan-1",
+   "source_name": "Social Security Administration",
+   "source_url": "https://www.ssa.gov/oact/cola/SSI.html",
+   "learn_ids": [
+    "ssi"
+   ]
+  },
+  {
+   "id": "ssdi-sga-2026",
+   "label": "2026 monthly SSDI substantial gainful activity threshold for nonblind workers",
+   "value": "$1,690",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "jan-1",
+   "source_name": "Social Security Administration",
+   "source_url": "https://www.ssa.gov/oact/cola/sga.html",
+   "learn_ids": [
+    "ssdi",
+    "working-on-ssi-ssdi"
+   ]
+  },
+  {
+   "id": "ssdi-blind-2026",
+   "label": "2026 monthly SSDI substantial gainful activity threshold for blind workers",
+   "value": "$2,830",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "jan-1",
+   "source_name": "Social Security Administration",
+   "source_url": "https://www.ssa.gov/oact/cola/sga.html",
+   "learn_ids": [
+    "ssdi",
+    "working-on-ssi-ssdi"
+   ]
+  },
+  {
+   "id": "ssdi-sga-2027",
+   "label": "2027 monthly SSDI substantial gainful activity threshold for nonblind workers",
+   "value": "$1,770",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "jan-1",
+   "source_name": "Social Security Administration",
+   "source_url": "https://www.ssa.gov/oact/cola/sga.html",
+   "learn_ids": [
+    "ssdi",
+    "working-on-ssi-ssdi"
+   ]
+  },
+  {
+   "id": "ssdi-blind-2027",
+   "label": "2027 monthly SSDI substantial gainful activity threshold for blind workers",
+   "value": "$2,950",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "calendar_trigger": "jan-1",
+   "source_name": "Social Security Administration",
+   "source_url": "https://www.ssa.gov/oact/cola/sga.html",
+   "learn_ids": [
+    "ssdi",
+    "working-on-ssi-ssdi"
+   ]
+  },
+  {
+   "id": "ssa-appeal",
+   "label": "Usual deadline to request reconsideration after receipt of an initial denial",
+   "value": "60 days",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "Social Security Administration",
+   "source_url": "https://www.ssa.gov/apply/appeal-decision-we-made/request-reconsideration",
+   "learn_ids": [
+    "disability-appeals"
+   ]
+  },
+  {
+   "id": "ovs-filing",
+   "label": "NY Executive Law § 625(2) from December 31, 2025. Generally from occurrence or discovery, or from death for a fatal crime. Extensions can apply.",
+   "value": "3 years",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "NY State Senate",
+   "source_url": "https://www.nysenate.gov/legislation/laws/EXC/625",
+   "learn_ids": [
+    "crime-victim-compensation"
+   ]
+  },
+  {
+   "id": "lifeline",
+   "label": "Suicide & Crisis Lifeline call or text",
+   "value": "988",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 365,
+   "source_name": "988 Suicide & Crisis Lifeline",
+   "source_url": "https://988lifeline.org/",
+   "learn_ids": [
+    "crisis-988-911-mobile",
+    "hopeline"
+   ],
+   "words_ids": [
+    "depressed",
+    "suicide",
+    "quiero morir",
+    "bad trip",
+    "ayuda"
+   ]
+  },
+  {
+   "id": "hopeline",
+   "label": "24-hour HOPEline for substance use and gambling",
+   "value": "1-877-846-7369",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "NY OASAS",
+   "source_url": "https://oasas.ny.gov/hopeline",
+   "learn_ids": [
+    "scam-addiction-treatment-brokers",
+    "opioid-medication-treatment",
+    "peer-support-recovery-coach",
+    "hopeline",
+    "overdose-treatment"
+   ],
+   "words_ids": [
+    "drinking"
+   ]
+  },
+  {
+   "id": "hopeline-text",
+   "label": "Text HOPENY to the HOPEline",
+   "value": "467369",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "NY OASAS",
+   "source_url": "https://oasas.ny.gov/hopeline",
+   "learn_ids": [
+    "scam-addiction-treatment-brokers",
+    "opioid-medication-treatment",
+    "hopeline",
+    "overdose-treatment"
+   ],
+   "words_ids": [
+    "drinking"
+   ]
+  },
+  {
+   "id": "otda-fair-hearing",
+   "label": "Fair hearing phone and online request portal",
+   "value": "1-800-342-3334",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "NY Office of Temporary and Disability Assistance",
+   "source_url": "https://otda.ny.gov/hearings/",
+   "learn_ids": [
+    "fair-hearing",
+    "benefits-cut-off"
+   ],
+   "words_ids": [
+    "fair hearing"
+   ]
+  },
+  {
+   "id": "dss-warren",
+   "label": "Warren County DSS phone",
+   "value": "(518) 761-6300",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "Warren County DSS",
+   "source_url": "https://www.warrencountyny.gov/socserv/contactus",
+   "learn_ids": [
+    "who-does-what-agencies",
+    "funeral-burial-help",
+    "hospital-discharge",
+    "eviction-lockout",
+    "winter-heat",
+    "benefits-cut-off",
+    "returning-home"
+   ]
+  },
+  {
+   "id": "dss-washington",
+   "label": "Washington County DSS phone",
+   "value": "(518) 746-2300",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "Washington County DSS",
+   "source_url": "https://www.washingtoncountyny.gov/517/Social-Services",
+   "learn_ids": [
+    "who-does-what-agencies",
+    "funeral-burial-help",
+    "hospital-discharge",
+    "eviction-lockout",
+    "winter-heat",
+    "benefits-cut-off",
+    "returning-home"
+   ]
+  },
+  {
+   "id": "dss-saratoga",
+   "label": "Saratoga County DSS phone",
+   "value": "(518) 884-4140",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "Saratoga County DSS",
+   "source_url": "https://www.saratogacountyny.gov/departments/social-services/",
+   "learn_ids": [
+    "who-does-what-agencies",
+    "funeral-burial-help",
+    "hospital-discharge",
+    "eviction-lockout",
+    "winter-heat",
+    "benefits-cut-off",
+    "returning-home"
+   ]
+  },
+  {
+   "id": "dss-warren-address",
+   "label": "Warren County DSS public office",
+   "value": "1340 State Route 9, Lake George",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "Warren County DSS",
+   "source_url": "https://www.warrencountyny.gov/socserv/contactus",
+   "learn_ids": [
+    "who-does-what-agencies"
+   ]
+  },
+  {
+   "id": "dss-washington-address",
+   "label": "Washington County DSS public office",
+   "value": "Municipal Center, Building B, 383 Broadway, Fort Edward",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "Washington County DSS",
+   "source_url": "https://www.washingtoncountyny.gov/517/Social-Services",
+   "learn_ids": [
+    "who-does-what-agencies"
+   ]
+  },
+  {
+   "id": "dss-saratoga-address",
+   "label": "Saratoga County DSS public office",
+   "value": "152 West High Street, Ballston Spa",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "Saratoga County DSS",
+   "source_url": "https://www.saratogacountyny.gov/departments/social-services/",
+   "learn_ids": [
+    "who-does-what-agencies"
+   ]
+  },
+  {
+   "id": "rent-demand",
+   "label": "Usual written demand before a nonpayment court case",
+   "value": "at least 14 days",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "NY State Senate",
+   "source_url": "https://www.nysenate.gov/legislation/laws/RPA/711",
+   "learn_ids": [
+    "eviction-process",
+    "eviction-lockout"
+   ]
+  },
+  {
+   "id": "eviction-warrant",
+   "label": "Officer notice after a warrant of eviction",
+   "value": "at least 14 days before the eviction",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "NY State Senate",
+   "source_url": "https://www.nysenate.gov/legislation/laws/RPA/749",
+   "learn_ids": [
+    "eviction-process"
+   ]
+  },
+  {
+   "id": "good-cause",
+   "label": "Good Cause Eviction outside New York City",
+   "value": "local adoption and whether your rental is covered",
+   "as_of": "2026-12-18",
+   "review_cycle_days": 90,
+   "source_name": "NY Homes and Community Renewal",
+   "source_url": "https://hcr.ny.gov/system/files/documents/2026/08/gce-fact-sheet-august-2026_1.pdf",
+   "learn_ids": [
+    "eviction-lockout"
+   ]
+  },
+  {
+   "id": "right-to-counsel",
+   "label": "Warren, Washington and Saratoga counties",
+   "value": "New York City’s Right to Counsel program does not cover these counties",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "NYC Human Resources Administration",
+   "source_url": "https://www.nyc.gov/site/hra/help/legal-services-for-tenants.page",
+   "learn_ids": [
+    "eviction-lockout"
+   ]
+  },
+  {
+   "id": "ny-connects",
+   "label": "Long-term care and disability navigation",
+   "value": "1-800-342-9871",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 180,
+   "source_name": "NY Office for the Aging",
+   "source_url": "https://aging.ny.gov/system/files/documents/2026/03/caregivers-in-the-workplace-guide-2026-edition.pdf#page=26",
+   "learn_ids": [
+    "where-to-start",
+    "office-for-the-aging",
+    "caregiver-respite",
+    "family-caregiver"
+   ]
+  },
+  {
+   "id": "dv-state",
+   "label": "NY Domestic and Sexual Violence Hotline",
+   "value": "1-800-942-6906",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "source_name": "NY Office for the Prevention of Domestic Violence",
+   "source_url": "https://opdv.ny.gov/survivors-victims",
+   "learn_ids": [
+    "orders-of-protection",
+    "domestic-violence-safety",
+    "safety-planning"
+   ]
+  },
+  {
+   "id": "dv-warren-washington",
+   "label": "Domestic violence hotline for Warren and Washington counties",
+   "value": "(518) 793-9496",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "source_name": "NY Office for the Prevention of Domestic Violence",
+   "source_url": "https://opdv.ny.gov/domestic-and-sexual-violence-service-providers-county",
+   "learn_ids": [
+    "safety-planning"
+   ],
+   "words_ids": [
+    "beat me",
+    "me pega"
+   ]
+  },
+  {
+   "id": "dv-saratoga",
+   "label": "Domestic violence hotline for Saratoga County",
+   "value": "(518) 584-8188",
+   "as_of": "2026-12-17",
+   "review_cycle_days": 90,
+   "source_name": "NY Office for the Prevention of Domestic Violence",
+   "source_url": "https://opdv.ny.gov/domestic-and-sexual-violence-service-providers-county",
+   "learn_ids": [
+    "safety-planning"
+   ],
+   "words_ids": [
+    "beat me",
+    "me pega"
+   ]
+  }
+ ]
+}

@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { env } from 'cloudflare:test';
 import { call, token, resetDb, countRows, fakeEmail } from './helpers.js';
-import { barrierSummary, startOfDayNewYork } from '../src/routes/barriers.js';
+import { barrierSummary, startOfDayNewYork, startOfDay, aggregateBarrierDays } from '../src/routes/barriers.js';
 
 let ipCounter = 0;
 function report(body, opts = {}) {
@@ -91,6 +91,40 @@ describe('Barrier reports', () => {
     expect(evening.barriers.find((b) => b.id === 'food').count).toBe(null);
     const nextDay = await barrierSummary(env.DB, new Date('2026-10-29T14:00:00Z'));
     expect(nextDay.barriers.find((b) => b.id === 'food').count).toBe(5);
+  });
+
+  it('handles DST and fractional offsets at local day boundaries', () => {
+    expect(startOfDay('2026-03-08', 'America/Los_Angeles')).toBe('2026-03-08T08:00:00.000Z');
+    expect(startOfDay('2026-03-09', 'America/Los_Angeles')).toBe('2026-03-09T07:00:00.000Z');
+    expect(startOfDay('2026-11-02', 'America/New_York')).toBe('2026-11-02T05:00:00.000Z');
+    expect(startOfDay('2026-03-08', 'Asia/Kathmandu')).toBe('2026-03-07T18:15:00.000Z');
+  });
+
+  it('combines completed rollups and missing days before rounding, without double counting', async () => {
+    const zone = 'Asia/Kathmandu';
+    const now = new Date('2026-03-09T19:00:00Z');
+    const add = (n, time) => env.DB.batch(Array.from({ length: n }, () =>
+      env.DB.prepare("INSERT INTO barrier_reports (county, barriers, created_at) VALUES ('Warren', ?, ?)")
+        .bind('["food","housing_cost"]', time)));
+    await add(4, '2026-03-07T18:14:59.999Z');
+    await add(2, '2026-03-09T18:14:59.999Z');
+    await add(5, '2026-03-09T18:15:00.000Z');
+    const before = await barrierSummary(env.DB, now, zone);
+    expect(before.reports).toBe(5);
+    await aggregateBarrierDays(env.DB, now, zone);
+    await aggregateBarrierDays(env.DB, now, zone);
+    expect(await countRows('barrier_daily_meta')).toBe(2);
+    expect(await countRows('barrier_daily_totals')).toBe(4);
+    expect(await barrierSummary(env.DB, now, zone)).toEqual(before);
+    await add(5, '2026-03-08T12:00:00.000Z');
+    const mixed = await barrierSummary(env.DB, now, zone);
+    expect(mixed.reports).toBe(10);
+    expect(mixed.barriers.find((b) => b.id === 'food')).toMatchObject({ count: 10, by_county: { Warren: 10, Saratoga: null } });
+    await aggregateBarrierDays(env.DB, now, zone);
+    expect(await barrierSummary(env.DB, now, zone)).toEqual(mixed);
+    const page = await (await call('/api/admin/barriers?limit=2&offset=1', { as: await token() })).json();
+    expect(page.total).toBe(16);
+    expect(page.reports).toHaveLength(2);
   });
 
   it('reports are only visible to the owner', async () => {

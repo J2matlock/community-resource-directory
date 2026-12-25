@@ -28,7 +28,11 @@
   }
 
   function safeUrl(u) {
-    try { var url = new URL(u); return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null; } catch (e) { return null; }
+    try {
+      var url = new URL(u);
+      if (url.username || url.password) return null;
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+    } catch (e) { return null; }
   }
 
   function shown(n, min) { return n == null ? 'fewer than ' + min : String(n); }
@@ -65,12 +69,67 @@
     totals.appendChild(el('p', { class: 'note' }, '"–" means ' + shown(null, s.min_shown) + ' (hidden). "10+" means 10 to 14.'));
   }
 
+  var barriers = {};
+  var reported = [];
+  var resources = document.getElementById('barrier-resources');
+
+  function resourceLinks(topics) {
+    var categories = new Set();
+    var guides = new Set();
+    topics.forEach(function (topic) {
+      if (!topic) return;
+      (topic.related_categories || []).forEach(function (c) { categories.add(c); });
+      if (topic.related_learn) guides.add(topic.related_learn);
+      (topic.related_guides || []).forEach(function (id) { guides.add(id); });
+    });
+    var links = el('div', { class: 'help-links' });
+    categories.forEach(function (c) {
+      var href = c === 'Domestic Violence' ? '/#local-help' : '/?cat=' + encodeURIComponent(c);
+      links.appendChild(el('a', { href: href }, 'Search local listings for ' + c));
+    });
+    guides.forEach(function (id) {
+      links.appendChild(el('a', { href: '/learn#' + encodeURIComponent(id) }, 'Learn about ' + id.replace(/-/g, ' ')));
+    });
+    return links;
+  }
+
+  function showResources() {
+    resources.textContent = '';
+    if (!reported.length) return;
+    var links = resourceLinks(reported.map(function (id) { return barriers[id]; }));
+    if (!links.firstChild) links.appendChild(el('a', { href: '/' }, 'Search the directory'));
+    resources.appendChild(el('h3', {}, 'Local help you can try now'));
+    resources.appendChild(links);
+  }
+
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) { reported = []; showResources(); }
+  });
+
+  function actions(topic) {
+    var links = resourceLinks([topic]);
+    links.appendChild(el('a', { href: '#barrier-form' }, 'Report a barrier'));
+    return links;
+  }
+
   function renderGaps(data) {
+    barriers = data.barriers || {};
+    var guides = document.getElementById('barrier-guides');
+    Array.prototype.forEach.call(options.querySelectorAll('input'), function (input) {
+      var topic = barriers[input.value];
+      if (!guides || !topic) return;
+      guides.appendChild(el('section', { class: 'gap' },
+        el('h3', {}, input.parentNode.textContent.trim()), actions(topic)));
+    });
+    showResources();
+    var date = document.getElementById('needs-disclaimer');
+    if (date && data.as_of) date.textContent = 'As of ' + new Date(data.as_of + 'T12:00:00').toLocaleDateString('en-US',
+      { year: 'numeric', month: 'long', day: 'numeric' }) + '. ' + data.disclaimer;
     while (gaps.firstChild) gaps.removeChild(gaps.firstChild);
     var intro = document.getElementById('needs-intro');
     if (data.intro) intro.textContent = data.intro;
     var introSrc = el('ul');
-    (data.intro_sources || []).forEach(function (s) { var href = safeUrl(s.url); if (href) introSrc.appendChild(el('li', {}, el('a', { href: href, rel: 'noopener' }, s.label || href))); });
+    (data.intro_sources || []).forEach(function (s) { var href = safeUrl(s.url); if (href) introSrc.appendChild(el('li', {}, el('a', { href: href, rel: 'noopener noreferrer' }, s.label || href))); });
     if (introSrc.firstChild && !document.getElementById('needs-intro-sources')) intro.parentNode.insertBefore(el('div', { class: 'sources', id: 'needs-intro-sources' }, el('p', {}, 'Sources:'), introSrc), intro.nextSibling);
     (data.gaps || []).forEach(function (g) {
       var box = el('section', { class: 'gap', id: g.id, 'aria-labelledby': g.id + '-h' }, el('h3', { id: g.id + '-h' }, g.title));
@@ -82,8 +141,11 @@
         box.appendChild(el('p', {}, el('strong', {}, 'What would help:')));
         box.appendChild(ul);
       }
+      if (g.related_categories || g.related_learn || g.related_guides) {
+        box.appendChild(actions(g));
+      }
       var src = el('ul');
-      (g.sources || []).forEach(function (s) { var href = safeUrl(s.url); if (href) src.appendChild(el('li', {}, el('a', { href: href, rel: 'noopener' }, s.label || href))); });
+      (g.sources || []).forEach(function (s) { var href = safeUrl(s.url); if (href) src.appendChild(el('li', {}, el('a', { href: href, rel: 'noopener noreferrer' }, s.label || href))); });
       if (src.firstChild) box.appendChild(el('div', { class: 'sources' }, el('p', {}, 'Sources:'), src));
       gaps.appendChild(box);
     });
@@ -120,6 +182,8 @@
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     clearErrors();
+    reported = [];
+    showResources();
     var picked = Array.prototype.map.call(options.querySelectorAll('input:checked'), function (i) { return i.value; });
     var tokenInput = form.querySelector('[name="cf-turnstile-response"]');
     var body = {
@@ -151,6 +215,9 @@
         if (x.r.ok) {
           form.reset();
           status.textContent = 'Thank you. Your report was sent anonymously.';
+          reported = picked;
+          showResources();
+          status.focus();
           loadSummary();
           return;
         }

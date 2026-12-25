@@ -235,3 +235,30 @@ main.flyer-main { max-width: calc(8.5in + 2rem); padding: 1rem 1rem 2.5rem; }
   .flyer .flyer-tear h2 { color: var(--f-cut) !important; }
   .flyer .flyer-crisis a { min-height: 0; }
 }
+
+body[data-layout="compact"] .flyer { height: auto; }
+body[data-layout="compact"] .flyer-tear,
+body[data-layout="compact"] .flyer-hills,
+body[data-layout="large"] .flyer-tear,
+body[data-layout="discreet"] .crisis { display: none; }
+body[data-layout="compact"] .flyer-head { padding: 0.1in; }
+body[data-layout="compact"] .flyer-name { font-size: 1.7em; }
+body[data-layout="compact"] .flyer-body { padding-block: 0.05in; }
+body[data-layout="compact"] .flyer-list { font-size: 12pt; }
+body[data-layout="discreet"] .flyer-body { display: block; max-width: 25rem; width: 100%; margin: 1rem auto; }
+body[data-layout="large"] .flyer { height: auto; overflow: visible; font-size: 15pt; }
+body[data-layout="large"] .flyer :is(.flyer-address, .flyer-list, .flyer-scan h2, .flyer-crisis h2, .flyer-crisis span, .flyer-tagline, .flyer-free) { font-size: 15pt; }
+body[data-layout="large"] .flyer-crisis ul { grid-template-columns: 1fr; }
+body[data-layout="large"] .flyer-crisis { break-inside: avoid; }
+@media (max-width: 30rem) {
+  .flyer-crisis a { flex-wrap: wrap; }
+  .flyer-toolbar-actions { min-width: 0; }
+}
+/* Leave room above the tear-offs when a fallback font wraps the headings. */
+@media print {
+  .flyer-head { padding-top: 0.06in; }
+  .flyer .flyer-name { font-size: 42pt; }
+  .flyer-body { padding-block: 0.08in 0.02in; }
+  .flyer-crisis { padding-block: 0.05in; }
+  .flyer-tear { padding-top: 0.05in; }
+}

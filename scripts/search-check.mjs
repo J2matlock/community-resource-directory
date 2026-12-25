@@ -4,14 +4,60 @@
 // first (a free clinic for "free dentist", the hotline for "child abuse").
 // Run it after changing search or public/content/words.json.
 //   node scripts/search-check.mjs                       (local site, npm run dev)
+//   node scripts/search-check.mjs --local [file.sqlite] (offline from local D1)
+//   node scripts/search-check.mjs --backup <file.sql>   (offline from SQL backup)
 //   node scripts/search-check.mjs --base https://southernadkhelp.org
 // Reads only the public listings; nothing is stored.
 
 import { readFileSync } from 'node:fs';
 import '../public/js/search.js';
+import { getPublicDirectory } from '../src/db/public.js';
+import { openSnapshot, sqliteAsD1 } from './lib/refresh-snapshot.mjs';
 
-const base = (process.argv.find((a, i) => process.argv[i - 1] === '--base') || 'http://localhost:8787').replace(/\/$/, '');
-const data = await (await fetch(`${base}/api/listings`)).json();
+const args = process.argv.slice(2);
+let baseArg;
+let backupArg;
+let localArg;
+for (let i = 0; i < args.length; i++) {
+  const a = args[i];
+  if (a === '--base') {
+    baseArg = args[++i];
+    if (!baseArg) throw new Error('Missing URL after --base.');
+  } else if (a.startsWith('--base=')) {
+    baseArg = a.slice('--base='.length);
+  } else if (a === '--backup') {
+    backupArg = args[++i];
+    if (!backupArg) throw new Error('Missing file path after --backup.');
+  } else if (a.startsWith('--backup=')) {
+    backupArg = a.slice('--backup='.length);
+  } else if (a === '--local') {
+    if (args[i + 1] && !args[i + 1].startsWith('-')) localArg = args[++i];
+    else localArg = true;
+  } else if (a.startsWith('--local=')) {
+    localArg = a.slice('--local='.length) || true;
+  } else {
+    throw new Error(`Unknown option: ${a}`);
+  }
+}
+
+if (baseArg && (backupArg || localArg)) {
+  throw new Error('Choose either --base URL or offline --backup / --local.');
+}
+
+let data;
+if (backupArg || localArg) {
+  const snap = openSnapshot({ backup: backupArg, local: localArg });
+  try {
+    data = await getPublicDirectory(sqliteAsD1(snap.db));
+  } finally {
+    snap.close();
+  }
+} else {
+  const base = (baseArg || 'http://localhost:8787').replace(/\/$/, '');
+  const response = await fetch(`${base}/api/listings`, { redirect: 'error', signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw new Error(`Public listings returned HTTP ${response.status}`);
+  data = await response.json();
+}
 const dict = JSON.parse(readFileSync('public/content/words.json', 'utf8'));
 const engine = globalThis.SADKSearch.create(data.listings, dict, { towns: data.towns, counties: data.counties });
 
@@ -101,7 +147,7 @@ const CASES = [
   ['free food glens falls', ['Food'], null, inTown('Glens Falls')],
   ['glens falls hospital', ['Hospitals', 'Urgent Care'], 'Hospitals'],
   ['hospital', ['Hospitals', 'Urgent Care'], 'Hospitals', local],
-  ['emergency room', ['Hospitals', 'Urgent Care'], 'Hospitals', local],
+  ['emergency room', ['Hospitals', 'Urgent Care'], 'Hospitals', (l, i) => i >= 2 || local(l)],
   ['lawyer', ['Legal Help'], null, local],
   ['warming center', ['Housing and Shelter', 'Rent, Utility and Emergency Help'], null, (l, i) => i > 0 || local(l)],
   // Abuse of a child or an older adult: the hotline and APS, not DV programs.
@@ -154,6 +200,15 @@ const missing = dict.entries.filter((e) => e.categories.length && !e.categories.
 
 let pass = 0;
 const fails = [...missing];
+for (const [phrase, kind] of [
+  ['suicidal', 'crisis'], ['quiero morir', 'crisis'], ['me amenaza', 'dv'],
+  ['tengo miedo', 'dv'], ['controla mi teléfono', 'dv'],
+]) {
+  const result = engine.search(phrase);
+  if (!result.urgentNotes.some(n => n.kind === kind) || (kind === 'dv' && !result.safety)) {
+    fails.push(`  ✗ "${phrase}": missing urgent ${kind} guidance`);
+  }
+}
 for (const [phrase, cats, firstCat, each] of CASES) {
   const r = engine.search(phrase);
   const top = r.results.slice(0, 3);

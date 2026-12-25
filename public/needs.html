@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Community needs: Southern ADK Help</title>
-  <meta name="description" content="Gaps in services in Warren, Washington and Saratoga Counties, NY, and an anonymous way to tell us what is getting in your way.">
+  <meta name="description" content="Gaps in Warren, Washington and Saratoga Counties, NY, and an anonymous way to tell us what is getting in your way.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/site.css">
   <script defer src="/js/nav.js"></script>
@@ -21,7 +21,7 @@
       <ul class="crisis-list three">
         <li><a href="tel:988"><strong>988</strong> Call</a></li>
         <li><a href="sms:988"><strong>988</strong> Text</a></li>
-        <li class="wide-only"><a href="https://988lifeline.org/chat/"><strong>988</strong> Chat online</a></li>
+        <li><a href="https://988lifeline.org/chat/" rel="noopener noreferrer"><strong>988</strong> Chat</a></li>
         <li><a href="tel:911"><strong>911</strong> Emergency</a></li>
         <li class="wide-only crisis-note">Can't call from this computer? Dial 911 from any phone.</li>
       </ul>
@@ -57,11 +57,16 @@
   <main id="main" tabindex="-1">
     <h1>Community needs: where help is missing</h1>
     <p class="lede" id="needs-intro">The biggest gaps in services in Warren, Washington and Saratoga Counties, with sources, plus what people here tell us is getting in their way.</p>
+    <p class="note" id="needs-disclaimer"></p>
+    <details class="browse">
+      <summary>Find help by barrier</summary>
+      <div id="barrier-guides"></div>
+    </details>
     <section aria-labelledby="report-heading" class="panel">
       <h2 id="report-heading">Tell us what's getting in your way</h2>
       <p>Anonymous: we don't ask for your name or contact information, and please don't include any. Only rounded totals are shown on this page, updated once a day, and any number under 5 is hidden.</p>
       <div id="barrier-summary-msg" class="form-summary" role="alert" tabindex="-1" hidden></div>
-      <form id="barrier-form" method="post" novalidate>
+      <form id="barrier-form" tabindex="-1" method="post" novalidate>
         <fieldset class="field" data-field="barriers" aria-describedby="barriers-err">
           <legend>What makes it hard to get help? Tick all that apply. <span class="req">(required)</span></legend>
           <div class="checks stacked" id="barrier-options">
@@ -113,8 +118,9 @@
         </div>
         <div class="cf-turnstile" data-sitekey="" data-action="barrier" data-size="flexible"></div>
         <p><button type="submit" id="barrier-submit">Send anonymously</button></p>
-        <p id="barrier-status" class="note" role="status" aria-live="polite"></p>
+        <p id="barrier-status" tabindex="-1" class="note" role="status" aria-live="polite"></p>
       </form>
+      <div id="barrier-resources"></div>
     </section>
     <section aria-labelledby="totals-heading">
       <h2 id="totals-heading">What people have reported</h2>

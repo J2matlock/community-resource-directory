@@ -7,33 +7,11 @@
 // Listing details come only from src/db/public.js (rule 4), and every value
 // written into a page is escaped as text (rule 5).
 
+import { classifySensitiveListing as isSensitiveListing, PHONE_PATTERN } from '../lib/listing-rules.js';
 import { REGION } from '../region.js';
-import { getPublicListing, getPublicListingIds } from '../db/public.js';
+import { getPublicListingByAnyId, getPublicListingIds } from '../db/public.js';
 import { getActiveNotice } from '../db/notice.js';
 import { todayLocal } from '../db/admin.js';
-import { neutralId } from '../lib/neutral-id.js';
-import { DV_CATEGORY } from '../lib/site-names.js';
-
-// Categories whose listings get neutral titles and link previews.
-export const SENSITIVE_CATEGORIES = [DV_CATEGORY];
-
-// Neutral address ("h-…") → real id for sensitive listings. Kept for a minute
-// per running copy of the Worker, so a DV listing link doesn't read every
-// public row on each view.
-let neutralMemo = { map: null, at: 0 };
-/** Forget the remembered addresses (tests). */
-export function forgetNeutralMemo() { neutralMemo = { map: null, at: 0 }; }
-async function realIdFor(db, neutral) {
-  const age = Date.now() - neutralMemo.at;
-  // Re-read after a minute, or after 5 seconds when the address isn't known
-  // (a DV listing published a moment ago works almost at once).
-  if (!neutralMemo.map || age >= 60_000 || (!neutralMemo.map.has(neutral) && age >= 5_000)) {
-    const rows = await getPublicListingIds(db);
-    neutralMemo = { map: new Map(rows.filter((r) => SENSITIVE_CATEGORIES.includes(r.category)).map((r) => [neutralId(r.id), r.id])), at: Date.now() };
-  }
-  return neutralMemo.map.get(neutral) ?? null;
-}
-
 const STATIC_PAGES = ['/', '/learn', '/needs', '/help', '/about', '/terms', '/request', '/flyer'];
 
 export function escapeHtml(s) {
@@ -63,7 +41,7 @@ function metaTags({ title, description, url, image, noindex }) {
   const tags = [
     ['og:type', 'website'], ['og:site_name', REGION.siteName], ['og:title', title], ['og:description', description],
     ['og:url', url], ['og:image', image], ['og:image:width', '1200'], ['og:image:height', '630'],
-    ['og:image:alt', `${REGION.siteName}: free help in ${REGION.counties.join(', ')} Counties`],
+    ['og:image:alt', `${REGION.siteName}: ${REGION.tagline}`],
   ].map(([p, v]) => `<meta property="${p}" content="${escapeHtml(v)}">`);
   tags.push('<meta name="twitter:card" content="summary_large_image">');
   tags.push(`<link rel="canonical" href="${escapeHtml(url)}">`);
@@ -81,6 +59,35 @@ function listingDataHtml(l) {
   return `<script type="application/json" id="listing-data">${json}</script>`;
 }
 
+// Only called for a non-sensitive public row. No street addresses here.
+function listingCard(l) {
+  const field = (label, text, href) => {
+    if (!text) return '';
+    const value = href ? `<a href="${escapeHtml(href)}" rel="noopener noreferrer">${escapeHtml(text)}</a>` : escapeHtml(text);
+    return `<dt>${label}</dt><dd>${value}</dd>`;
+  };
+  const phone = PHONE_PATTERN.test(l.phone) ? 'tel:' + l.phone.replace(/[^0-9x]/g, '').replace('x', ',') : '';
+  let web;
+  try {
+    const url = new URL(l.website);
+    if (!url.username && !url.password && ['https:', 'http:'].includes(url.protocol)) web = url.href;
+  } catch { /* An empty or malformed address is not a link. */ }
+  const counties = l.serves_counties.map(c => c === 'Regional' ? 'Whole region' : `${c} ${REGION.countyLabel}`);
+  return `<li><article class="card" id="listing-card" tabindex="-1" aria-labelledby="listing-name">
+    <h2 id="listing-name">${escapeHtml(l.name)}</h2>
+    <p class="meta">${escapeHtml([l.category, l.town].filter(Boolean).join(' · '))}</p>
+    ${l.status !== 'Active' ? `<strong>${escapeHtml(l.status)}</strong>` : ''}
+    <p class="desc">${escapeHtml(l.description)}</p>
+    <dl class="details">${field('Phone', l.phone, phone)}
+      ${field('Serves', counties.join(', '))}
+      ${field('Hours', l.hours)}
+      ${field('Cost', l.cost.join(', '))}
+      ${field('Who can get help', l.eligibility)}
+      ${field('Insurance', l.medicaid_plans.join(', '))}
+      ${field('Website', web, web)}
+    </dl></article></li>`;
+}
+
 function noticeHtml(n) {
   const cls = n.level === 'urgent' ? 'site-notice urgent' : 'site-notice';
   const label = n.level === 'urgent' ? 'Important notice' : 'Notice';
@@ -88,38 +95,33 @@ function noticeHtml(n) {
 }
 
 // Adds the extras to a public HTML page. `path` is the page's own address.
-export async function decoratePage(response, env, url) {
+export async function decoratePage(response, env, url, revision, generation) {
   const path = url.pathname;
   const listingId = (path.match(/^\/listing\/([a-z0-9-]{1,80})$/) || [])[1];
-  let notice = null;
-  let listing = null;
-  try {
-    // A neutral address ("h-…") belongs to a sensitive listing: find which.
-    let realId = listingId;
-    if (listingId && listingId.startsWith('h-')) realId = await realIdFor(env.DB, listingId);
-    [notice, listing] = await Promise.all([
-      getActiveNotice(env.DB, todayLocal()),
-      realId ? getPublicListing(env.DB, realId) : null,
-    ]);
-  } catch (err) {
-    // A database hiccup must never take down the pages (or the crisis bar).
-    // The page still gets the Turnstile key, so "Did something not work?" stays.
-    console.error('Page extras skipped:', err?.name);
-    return new HTMLRewriter()
-      .on('#turnstile-key', { element: (e) => e.setAttribute('data-sitekey', env.TURNSTILE_SITE_KEY || '') })
-      .transform(response);
-  }
+  const [notice, listing] = await Promise.all([
+    getActiveNotice(env.DB, todayLocal(), `${generation}:${revision}`),
+    listingId ? getPublicListingByAnyId(env.DB, listingId) : null,
+  ]);
+  const sensitive = Boolean(listing?.is_sensitive || isSensitiveListing(listing));
   const origin = url.origin;
   const image = `${origin}/og-image.png`;
   let title = '';
   let description = '';
   const rw = new HTMLRewriter();
+  rw.on('a[href]', { element(e) {
+    try {
+      const target = new URL(decodeEntities(e.getAttribute('href')), url);
+      if (target.username || target.password) e.removeAttribute('href');
+      else if (['http:', 'https:'].includes(target.protocol) && target.origin !== origin) {
+        e.setAttribute('rel', 'noopener noreferrer');
+      }
+    } catch { e.removeAttribute('href'); }
+  } });
   // The "Did something not work?" buttons need the Turnstile site key.
   rw.on('#turnstile-key', { element: (e) => e.setAttribute('data-sitekey', env.TURNSTILE_SITE_KEY || '') });
   if (listingId) {
     // Domestic violence listings get a neutral title and preview: a shared
     // link's preview, and the browser history, may be seen by an abuser.
-    const sensitive = listing && SENSITIVE_CATEGORIES.includes(listing.category);
     title = !listing ? `Listing not found: ${REGION.siteName}` : sensitive ? `Local help: ${REGION.siteName}` : `${listing.name}: ${REGION.siteName}`;
     description = !listing ? '' : sensitive ? 'Free local help. Open the link for the phone number and details.' : listingDescription(listing);
     rw.on('title', { element: (e) => e.setInnerContent(title) });
@@ -130,7 +132,7 @@ export async function decoratePage(response, env, url) {
   rw.on('meta[name="description"]', { element: (e) => { if (!description) description = decodeEntities(e.getAttribute('content') || ''); } });
   rw.on('head', {
     element: (e) => e.onEndTag((end) => {
-      const pagePath = listing && SENSITIVE_CATEGORIES.includes(listing.category) ? `/listing/${neutralId(listing.id)}` : path;
+      const pagePath = listing ? `/listing/${listing.id}` : listingId ? '/' : path;
       end.before(metaTags({ title: title.trim(), description, url: `${origin}${pagePath}`, image, noindex: listingId && !listing }), { html: true });
     }),
   });
@@ -139,11 +141,33 @@ export async function decoratePage(response, env, url) {
   // page, so a texted link shows the card at once instead of waiting for the
   // whole directory on a weak signal. Not for sensitive listings: their page
   // carries only neutral text.
-  if (listing && !SENSITIVE_CATEGORIES.includes(listing.category)) {
+  if (listingId) {
+    const state = JSON.stringify({
+      state: listing ? 'found' : 'missing',
+      id: listing?.id ?? null,
+      public_id: listing?.id ?? null,
+      is_sensitive: sensitive,
+      revision,
+    }).replace(/</g, '\\u003c');
+    rw.on('body', { element: (e) => e.append(`<script id="listing-state" type="application/json">${state}</script>`, { html: true }) });
+  }
+  if (listing) {
+    rw.on('#finder', { element: e => e.setAttribute('hidden', '') });
+    rw.on('#back-link', { element: e => e.removeAttribute('hidden') });
+    rw.on('#skip-main', { element: e => {
+      e.setAttribute('href', sensitive ? '#result-status' : '#listing-card');
+      e.setInnerContent('Skip to listing');
+    } });
+  }
+  if (listing && !sensitive) {
+    rw.on('#page-title', { element: e => e.setInnerContent(listing.name) });
+    rw.on('#result-status', { element: e => e.setInnerContent('') });
+    rw.on('#results', { element: e => e.setInnerContent(listingCard(listing), { html: true }) });
     rw.on('body', { element: (e) => e.append(listingDataHtml(listing), { html: true }) });
   }
   const out = rw.transform(response);
   const headers = new Headers(out.headers);
+  if (listingId && (!listing || sensitive)) headers.set('Referrer-Policy', 'no-referrer');
   headers.delete('ETag');
   headers.delete('Last-Modified');
   headers.set('Cache-Control', 'no-cache');
@@ -159,7 +183,7 @@ export async function sitemap(env, url) {
   const loc = (p) => `  <url><loc>${escapeHtml(`${url.origin}${p}`)}</loc></url>`;
   const body = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ...STATIC_PAGES.map(loc),
-    ...ids.map((r) => loc(`/listing/${SENSITIVE_CATEGORIES.includes(r.category) ? neutralId(r.id) : r.id}`)),
+    ...ids.map((r) => loc(`/listing/${r.id}`)),
     '</urlset>', ''].join('\n');
   return new Response(body, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=60' } });
 }

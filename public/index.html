@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Find local help: Southern ADK Help</title>
   <meta name="description" content="Free directory of local help in Warren, Washington and Saratoga Counties, NY: food, housing, health care, legal help and more.">
@@ -13,7 +14,8 @@
   <script defer src="/js/directory.js"></script>
 </head>
 <body data-site-name="Southern ADK Help" data-domain="southernadkhelp.org" data-fallback="call 211 or search 211neny.org">
-  <a class="skip-link" href="#search">Skip to search</a>
+  <a class="skip-link" id="skip-main" href="#q">Skip to search</a>
+  <a class="skip-link" id="jump-handout" href="#handout-review" hidden>Jump to handout</a>
 
   <aside class="crisis" aria-label="Crisis help">
     <div class="crisis-group">
@@ -21,7 +23,7 @@
       <ul class="crisis-list three">
         <li><a href="tel:988"><strong>988</strong> Call</a></li>
         <li><a href="sms:988"><strong>988</strong> Text</a></li>
-        <li class="wide-only"><a href="https://988lifeline.org/chat/"><strong>988</strong> Chat online</a></li>
+        <li><a href="https://988lifeline.org/chat/" rel="noopener noreferrer"><strong>988</strong> Chat</a></li>
         <li><a href="tel:911"><strong>911</strong> Emergency</a></li>
         <li class="wide-only crisis-note">Can't call from this computer? Dial 911 from any phone.</li>
       </ul>
@@ -57,54 +59,92 @@
   <main id="main">
     <h1 id="page-title" class="visually-hidden">Find help</h1>
 
-    <div id="finder">
-      <form id="search-form" role="search" class="search">
-        <label for="search">Search for help</label>
-        <div class="search-row">
-          <input id="search" name="q" type="search" autocomplete="off" spellcheck="false" maxlength="400"
-                 placeholder="Try: food, dentist, rent" aria-describedby="search-hint">
-          <button type="submit">Search</button>
-        </div>
-        <p id="search-hint" class="hint">Search names, services and towns. Small typos are OK.</p>
-      </form>
-
-      <details id="browse" class="browse">
-        <summary>Browse by category <span id="browse-current"></span></summary>
-        <nav aria-label="Categories">
-          <ul id="categories" class="category-list"></ul>
-        </nav>
-      </details>
-
-      <details id="filters" class="filters">
-        <summary>Filters <span id="filter-count"></span></summary>
-        <div class="filter-grid">
-          <div class="field">
-            <label for="f-county">County served</label>
-            <select id="f-county" data-key="county"><option value="">Any county</option></select>
+    <div id="finder" class="finder-card">
+      <div class="finder-band finder-search">
+        <form id="search-form" role="search" class="search">
+          <label for="q">Search for help</label>
+          <div class="search-row">
+            <input id="q" type="search" autocomplete="off" spellcheck="false" maxlength="400"
+                   placeholder="Try: food, dentist, rent" aria-describedby="search-hint">
+            <button type="submit">Search</button>
           </div>
+          <p id="search-hint" class="hint">Search names, services and towns. Small typos are OK.</p>
+        </form>
+        <div id="search-note" class="search-note" aria-live="polite" hidden></div>
+        <section id="local-events" aria-labelledby="events-title" hidden></section>
+      </div>
+
+      <section class="finder-band guided" aria-labelledby="start-title">
+        <h2 id="start-title" class="finder-heading">What would help today?</h2>
+        <div class="starting-choices">
+          <button type="button" class="choice-btn" data-start="food" aria-pressed="false"><span class="choice-label">Food &amp; groceries</span></button>
+          <button type="button" class="choice-btn" data-start="housing" aria-pressed="false"><span class="choice-label">Housing &amp; shelter</span></button>
+          <button type="button" class="choice-btn" data-start="mental" aria-pressed="false"><span class="choice-label">Mental health &amp; crisis</span></button>
+          <button type="button" class="choice-btn" data-start="recovery" aria-pressed="false"><span class="choice-label">Addiction &amp; recovery</span></button>
+          <button type="button" class="choice-btn" data-start="health" aria-pressed="false"><span class="choice-label">Healthcare &amp; insurance</span></button>
+          <button type="button" class="choice-btn" data-start="legal" aria-pressed="false"><span class="choice-label">Legal &amp; money help</span></button>
+        </div>
+      </section>
+
+      <div class="finder-band primary-filters" role="group" aria-label="Common filters">
+        <div class="primary-filter-grid">
           <div class="field">
-            <label for="f-plan">Insurance accepted</label>
-            <select id="f-plan" data-key="plan"><option value="">Any plan</option></select>
+            <label for="f-county">County</label>
+            <select id="f-county" data-key="county"><option value="">Any county</option></select>
           </div>
           <div class="field">
             <label for="f-cost">Cost</label>
             <select id="f-cost" data-key="cost"><option value="">Any cost</option></select>
           </div>
           <div class="field">
-            <label for="f-age">Age group</label>
-            <select id="f-age" data-key="age"><option value="">Any age</option></select>
+            <label for="f-plan">Insurance</label>
+            <select id="f-plan" data-key="plan"><option value="">Any insurance</option></select>
           </div>
         </div>
-        <button type="button" id="clear-filters" class="secondary">Clear search and filters</button>
+      </div>
+
+      <div class="finder-band access-filters" role="group" aria-labelledby="access-filters-title" hidden>
+        <span id="access-filters-title" class="finder-sublabel">Ways to get help</span>
+        <div class="access-grid">
+          <button type="button" class="choice-btn" data-access="walkIn" aria-pressed="false" hidden><span class="choice-label">Walk-in</span></button>
+          <button type="button" class="choice-btn" data-access="phoneOnline" aria-pressed="false" hidden><span class="choice-label">Phone or online</span></button>
+          <button type="button" class="choice-btn" data-access="accepting" aria-pressed="false" hidden><span class="choice-label">Taking new people</span></button>
+        </div>
+      </div>
+
+      <details id="browse" class="browse finder-disclosure">
+        <summary><span class="disclosure-title">All categories</span> <span id="browse-current"></span></summary>
+        <div class="disclosure-body">
+          <nav aria-label="Categories">
+            <ul id="categories" class="category-list"></ul>
+          </nav>
+        </div>
       </details>
 
+      <details id="filters" class="filters finder-disclosure">
+        <summary><span class="disclosure-title">More filters</span> <span id="filter-count"></span></summary>
+        <div class="disclosure-body">
+          <div class="more-filter-grid">
+            <div class="field">
+              <label for="f-age">Age group</label>
+              <select id="f-age" data-key="age"><option value="">Any age</option></select>
+            </div>
+            <div class="field">
+              <span class="field-label" id="hours-label">Hours</span>
+              <button type="button" id="after-hours" class="choice-btn" aria-describedby="hours-label" aria-pressed="false"><span class="choice-label">Evening or 24-hour help</span></button>
+            </div>
+          </div>
+          <p class="hint late-note" id="late-note" hidden>These places list evening or after-hours help. Call to check today’s hours. <a href="/emergency.html">24-hour numbers</a></p>
+        </div>
+      </details>
     </div>
 
     <p id="back-link" class="back-link" hidden><a href="/">← All resources</a></p>
 
-    <p id="result-status" class="result-status" role="status" aria-live="polite" tabindex="-1">Loading resources… If nothing appears, <span data-region="fallbackText">call 211 or search 211neny.org</span>.</p>
-    <p id="result-clear" class="result-clear" hidden></p>
-    <div id="search-note" class="search-note" aria-live="polite" hidden></div>
+    <div class="results-header">
+      <p id="result-status" class="result-status" role="status" aria-live="polite" tabindex="-1">Loading resources… If nothing appears, <span data-region="fallbackText">call 211 or search 211neny.org</span>.</p>
+      <div id="result-clear" class="result-clear" role="group" aria-label="Active filters" hidden></div>
+    </div>
     <div id="category-note" class="search-note" hidden></div>
     <div id="search-suggest" class="search-suggest" hidden></div>
     <p id="offline-note" class="offline-note" role="status" hidden></p>
@@ -122,14 +162,36 @@
     <div id="turnstile-key" data-sitekey="" hidden></div>
     <div id="handout-bar" class="handout-bar" hidden>
       <p id="handout-count"></p>
-      <p class="handout-hint">About 5 fit on one page.</p>
-      <button type="button" id="handout-print">Print handout</button>
-      <button type="button" id="handout-share" class="secondary">Share list</button>
+      <button type="button" id="handout-review">Review handout</button>
       <button type="button" id="handout-clear" class="secondary">Clear</button>
     </div>
+    <dialog id="review" aria-labelledby="review-heading">
+      <div class="review-heading">
+        <h2 id="review-heading">Review handout</h2>
+        <button type="button" id="review-exit" hidden>Leave this site</button>
+        <button type="button" id="review-close" class="secondary" autofocus>Close</button>
+      </div>
+      <div class="field">
+        <label for="handout-layout">Layout</label>
+        <select id="handout-layout">
+          <option value="standard">Standard</option>
+          <option value="compact">Compact</option>
+          <option value="large">Large Print</option>
+          <option value="discreet">Discreet</option>
+        </select>
+      </div>
+      <p class="hint">Discreet shows contact numbers without names or links. Turn off browser headers and footers when printing for privacy.</p>
+      <p id="review-live" role="status" aria-live="polite"></p>
+      <div id="preview" class="handout"></div>
+      <div class="review-actions">
+        <button type="button" id="handout-print">Print handout</button>
+        <button type="button" id="handout-share" class="secondary">Share list</button>
+      </div>
+    </dialog>
   </main>
 
   <footer class="site-footer">
+    <p><a href="/emergency.html">Emergency numbers, day or night</a></p>
     <p class="scam-line"><strong>Watch for scams.</strong> No real program asks you to pay with gift cards or wire transfers, and it's free to apply for government benefits, Section 8 or public housing. <a href="/learn#scam-real-help-is-free">How to spot a scam</a>.</p>
     <p><strong>A listing is not an endorsement.</strong> Details can change. Please call ahead to confirm. <a href="/terms">Terms of use</a>.</p>
     <p>See something wrong in a listing? <a href="/request">Report a correction</a>. Run a program that should be listed? See <a href="/about#who-gets-listed">who gets listed</a>.</p>
@@ -138,7 +200,7 @@
   <section id="handout" class="handout" aria-hidden="true"></section>
 
   <noscript>
-    <p class="noscript">This directory needs JavaScript turned on. You can also <span data-region="fallbackText">call 211 or search 211neny.org</span>.</p>
+    <p class="noscript">Turn on JavaScript to search the directory. You can also <span data-region="fallbackText">call 211 or search 211neny.org</span>.</p>
   </noscript>
 </body>
 </html>

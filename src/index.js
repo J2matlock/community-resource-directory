@@ -9,20 +9,35 @@ import { getAdmin } from './auth.js';
 import { getPublicDirectory } from './db/public.js';
 import { handleAdminApi } from './routes/admin-api.js';
 import { handleProviderRequest } from './routes/provider-form.js';
-import { handleBarrierReport, barrierSummary } from './routes/barriers.js';
+import { handleBarrierReport, barrierSummary, aggregateBarrierDays } from './routes/barriers.js';
 import { handleListingReport } from './routes/listing-reports.js';
 import { withSecurityHeaders, json, notAvailable, notFound, serverError, isSameOrigin, weakEtag, etagMatches } from './http.js';
 import { decoratePage, sitemap, robots } from './routes/pages.js';
-import { emailWeeklyBackup } from './backup.js';
-import { isPaused } from './db/notice.js';
-import { pausedPage } from './routes/paused.js';
+import { emailWeeklyBackup, runDailyMaintenance } from './backup.js';
+import { getPublicState } from './db/notice.js';
+import { pausedPage, pausedJson } from './routes/paused.js';
 import { errorPage } from './routes/error-pages.js';
 
 function isAdminPath(path) {
-  return path === '/admin' || path.startsWith('/admin/') || path.startsWith('/api/admin/');
+  try {
+    for (let i = 0; i < 3 && path.includes('%'); i++) path = decodeURIComponent(path);
+    if (path.includes('%')) return true;
+    path = path.replace(/[\\/]+/g, '/');
+    // Decoded separators can also introduce dot segments in an asset path.
+    return /^\/(?:api\/)?admin(?:\/|$)/i.test(new URL(path, 'https://local.invalid').pathname);
+  } catch {
+    return true;
+  }
 }
 
-async function route(request, env, url, admin) {
+function writeCache(ctx, cache, key, response) {
+  if (!cache) return;
+  const copy = response.clone();
+  const write = Promise.resolve().then(() => cache.put(key, copy)).catch(() => console.error('ERR_INTERNAL'));
+  ctx?.waitUntil(write);
+}
+
+async function route(request, env, url, admin, ctx) {
   const path = url.pathname;
   const method = request.method;
 
@@ -36,19 +51,26 @@ async function route(request, env, url, admin) {
   // 211; forms take nothing. The admin panel (above and isAdminPath) still works.
   // The pause page's own style and cleanup script always load.
   const pauseExempt = path === '/robots.txt' || path === '/css/site.css' || path === '/js/paused.js';
-  if (!isAdminPath(path) && !pauseExempt && (await isPaused(env))) {
-    if (path.startsWith('/api/')) return json({ error: 'The directory is paused for now. Call 211 for help finding services.', paused: true }, 503, { 'Cache-Control': 'no-store', 'X-Site-Paused': '1' });
+  const checkPause = !isAdminPath(path) && !pauseExempt;
+  if (checkPause && !env.DB) return path.startsWith('/api/') ? pausedJson() : pausedPage(503);
+  const state = checkPause ? await getPublicState(env.DB, env) : null;
+  if (state?.paused) {
+    if (path.startsWith('/api/')) return pausedJson();
     if (method !== 'GET' && method !== 'HEAD') return errorPage(405);
     return pausedPage();
   }
 
+  const cache = typeof caches !== 'undefined' && env.SITE_PUBLIC === 'true' && env.PUBLIC_CACHE !== 'off' ? caches.default : null;
+  const cacheKey = () => {
+    const key = new URL(path, url.origin);
+    key.searchParams.set('rev', state.public_revision);
+    key.searchParams.set('cache_generation', state.cache_generation);
+    return new Request(key);
+  };
+
   if (path === '/api/listings') {
     if (method !== 'GET' && method !== 'HEAD') return json({ error: 'Not allowed.' }, 405);
-    // Kept for 60 seconds at Cloudflare, so a busy day reads the database
-    // about once a minute instead of on every visit (the free plan allows
-    // 5 million row reads a day). Admin edits show publicly within a minute.
-    const cache = typeof caches !== 'undefined' && env.SITE_PUBLIC === 'true' && env.PUBLIC_CACHE !== 'off' ? caches.default : null;
-    const key = new Request(new URL('/api/listings', url).toString());
+    const key = cacheKey();
     // Browsers are told to check every time ("no-cache"): Cloudflare would
     // otherwise stretch a short browser time to 4 hours. Only Cloudflare's
     // own copy is kept, for 60 seconds. Each copy carries a fingerprint
@@ -65,11 +87,13 @@ async function route(request, env, url, admin) {
     };
     const hit = cache ? await cache.match(key) : null;
     if (hit) return forBrowser(hit);
-    const body = JSON.stringify(await getPublicDirectory(env.DB));
+    const directory = await getPublicDirectory(env.DB);
+    const body = JSON.stringify(directory);
     const res = new Response(body, {
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60', ETag: await weakEtag(body) },
     });
-    if (cache) await cache.put(key, res.clone());
+    // Expiry can change the response without a revision bump.
+    if (!directory.events.length) writeCache(ctx, cache, key, res);
     return forBrowser(res);
   }
 
@@ -96,13 +120,12 @@ async function route(request, env, url, admin) {
   if (path === '/api/barriers/summary') {
     if (method !== 'GET' && method !== 'HEAD') return json({ error: 'Not allowed.' }, 405);
     // Cached for an hour so heavy traffic can't use up the database's daily reads.
-    const cache = typeof caches !== 'undefined' ? caches.default : null;
-    const key = new Request(new URL('/api/barriers/summary', url).toString());
-    const hit = cache && env.SITE_PUBLIC === 'true' ? await cache.match(key) : null;
+    const key = cacheKey();
+    const hit = cache ? await cache.match(key) : null;
     if (hit) return hit;
     const res = json(await barrierSummary(env.DB));
-    res.headers.set('Cache-Control', 'public, max-age=3600');
-    if (cache && env.SITE_PUBLIC === 'true') await cache.put(key, res.clone());
+    res.headers.set('Cache-Control', cache ? 'public, max-age=3600' : 'no-store');
+    writeCache(ctx, cache, key, res);
     return res;
   }
 
@@ -112,16 +135,13 @@ async function route(request, env, url, admin) {
   if (method !== 'GET' && method !== 'HEAD') return errorPage(405);
 
   if (path === '/sitemap.xml') {
-    // Kept at Cloudflare for a minute once public (like /api/listings), so
-    // crawlers don't read every listing row on each visit, and a retired or
-    // Internal listing leaves the sitemap within a minute.
-    const cache = typeof caches !== 'undefined' && env.SITE_PUBLIC === 'true' && env.PUBLIC_CACHE !== 'off' ? caches.default : null;
-    const key = new Request(new URL('/sitemap.xml', url).toString());
+    const key = cacheKey();
     const hit = cache ? await cache.match(key) : null;
-    if (hit) return hit;
-    const res = await sitemap(env, url);
-    if (cache) await cache.put(key, res.clone());
-    return res;
+    const res = hit || await sitemap(env, url);
+    if (!hit) writeCache(ctx, cache, key, res);
+    const browser = new Response(res.body, res);
+    browser.headers.set('Cache-Control', 'no-cache');
+    return browser;
   }
   if (path === '/robots.txt') return robots(url);
 
@@ -153,11 +173,11 @@ async function route(request, env, url, admin) {
   }
   // Public pages: link previews, listing titles and the site notice.
   const isPage = (res.headers.get('Content-Type') || '').startsWith('text/html') && res.status === 200;
-  return isPage && !isAdminPath(path) ? decoratePage(res, env, url) : res;
+  return isPage && !isAdminPath(path) ? decoratePage(res, env, url, state?.public_revision, state?.cache_generation) : res;
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
     const sitePublic = env.SITE_PUBLIC === 'true';
@@ -166,17 +186,26 @@ export default {
     let response;
     try {
       const admin = ownerOnly ? await getAdmin(request, env) : null;
-      response = ownerOnly && !admin ? notAvailable(path) : await route(request, env, url, admin);
-    } catch (err) {
-      // Log the error type only, never request contents (rule 1).
-      console.error('Unhandled error:', err?.name, err?.message);
+      response = ownerOnly && !admin ? notAvailable(path) : await route(request, env, url, admin, ctx);
+    } catch {
+      console.error('ERR_INTERNAL');
       response = serverError(path);
     }
-    return withSecurityHeaders(response, { privateResponse: ownerOnly });
+    return withSecurityHeaders(response, { privateResponse: ownerOnly, admin: isAdminPath(path) });
   },
 
-  // Weekly automatic backup, emailed to the owner (see src/backup.js).
-  async scheduled(controller, env, ctx) {
-    ctx.waitUntil(emailWeeklyBackup(env).catch((err) => console.error('Weekly backup failed:', err?.name, err?.message)));
+  async scheduled(event, env) {
+    if (event.cron === '0 11 * * 1') await emailWeeklyBackup(env);
+    if (event.cron === '0 6 * * *') {
+      const last = await env.DB.prepare("SELECT last_success_at FROM operational_health WHERE job_name = 'daily-maintenance'").first();
+      await runDailyMaintenance(env);
+      try {
+        await aggregateBarrierDays(env.DB);
+      } catch {
+        await env.DB.prepare(`UPDATE operational_health SET status = 'failed', error_code = 'ERR_DB', last_success_at = ?
+          WHERE job_name = 'daily-maintenance'`).bind(last?.last_success_at ?? '').run();
+        throw new Error('ERR_DB');
+      }
+    }
   },
 };

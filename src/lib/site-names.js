@@ -1,20 +1,16 @@
-// Category and plan names that the site's own code and content depend on.
-// Renaming one in the admin panel would quietly switch off what uses it (the
-// domestic violence protections, search words, the 3-month re-check), so the
-// admin panel locks these names. To rename one, change it everywhere at once
-// with Claude: the copies listed below, public/content/words.json, and the
-// Learn page text.
+// Browser filters, search words and Learn articles still reference display
+// names. Keep those names locked until their references can move together.
+// Safety and recheck rules are independent of these editorial locks.
 
-import { FAST_RECHECK_CATEGORIES } from '../db/admin.js';
-
-export const DV_CATEGORY = 'Domestic Violence';
+import { DV_CATEGORY } from './category-registry.js';
+export { DV_CATEGORY };
 
 // Names written into code. Front-end copies: public/js/directory.js (DV,
 // CARE_COMPARE, the "Or try a category" list, UNSPECIFIED_PLAN),
 // and public/js/search.js (DV).
 export const CODE_CATEGORIES = [
   DV_CATEGORY,
-  ...FAST_RECHECK_CATEGORIES,
+  'Crisis Help',
   'Home Care', 'Senior Living and Nursing Homes', 'Hospice and Caregiver Support',
   'Food', 'Rent, Utility and Emergency Help', 'Housing and Shelter', 'Medical',
 ];

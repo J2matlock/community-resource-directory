@@ -1,105 +1,25 @@
 // Admin panel. Every value from the database or the provider form is shown
 // with textContent or input.value, never as HTML (rule 5).
 
+import {
+  COSTS, STATUSES, main, el, api, MSG_LOGIN, MSG_OFFLINE, toast, runAction, show, showKeepingPlace,
+  formatDate, formatDateTime, todayLocal, telHref, phoneLink, badges, emptyState, pageHead, setNav,
+  textField, checkGroup, selectField, showProblems, viewGen, beginView, setRegionTimezone, planOptions,
+} from './modules/ui.js';
+import { viewAutomation } from './modules/automation.js';
+import { refreshHealth } from './modules/health.js';
+import { viewReview, reviewCard } from './modules/review.js';
+import { reportSummary, reportControl } from './modules/reports.js';
+import { startCalls, viewCalls, resumeCalls, recentEvents } from './modules/calls.js';
+
 let COUNTIES = ['Regional']; // filled from the server's region settings
 const AGE_GROUPS = ['Children', 'Youth 16–24', 'Adults', 'Seniors'];
-const COSTS = ['Free', 'Sliding scale', 'Insurance', 'Uninsured OK', 'Private pay'];
-const STATUSES = ['Active', 'Temporarily closed', 'Seasonal'];
-
-const main = document.getElementById('main');
 let lists = { categories: [], plans: [] };
 let dirty = false;
 // The edit form's "keep the draft now" function while a save of it is waiting.
 let pendingDraft = null;
-// Counts page changes, so a late input event from a form that is being left
-// (the browser fires "change" when focus moves to a dialog) is ignored.
-let viewGen = 0;
 
 // ---------- helpers ----------
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v === undefined || v === null || v === false) continue;
-    if (k === 'class') node.className = v;
-    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
-    else if (k === 'value') node.value = v;
-    else if (k === 'checked') node.checked = Boolean(v);
-    else node.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of children.flat()) {
-    if (c === undefined || c === null || c === false || c === '') continue;
-    node.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  }
-  return node;
-}
-
-// Every failure ends up as one plain message. An expired Cloudflare login
-// usually shows up as a failed request (the login page is on another site),
-// or as a page instead of data: both say to reload. Typed changes to a
-// listing are kept on this device (see "drafts" below), so reloading is safe.
-const MSG_OFFLINE = 'Couldn\'t reach the site. Check your connection and try again. If you\'ve been away a while, your login may have expired: reload the page to log in again.';
-const MSG_LOGIN = 'Your login has expired. Reload the page to log in again.';
-async function api(path, { method = 'GET', body } = {}) {
-  let res;
-  try {
-    res = await fetch(`/api/admin${path}`, {
-      method,
-      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-      credentials: 'same-origin',
-    });
-  } catch {
-    throw Object.assign(new Error(MSG_OFFLINE), { status: 0 });
-  }
-  let data = null;
-  try { data = await res.json(); } catch { /* not JSON */ }
-  if (res.status === 401 || res.status === 403) throw Object.assign(new Error(MSG_LOGIN), { status: res.status });
-  if (!res.ok) throw Object.assign(new Error(data?.error || `Something went wrong on the site (error ${res.status}). Please try again in a minute.`), { status: res.status, data });
-  // A page instead of data (a login page or a Wi-Fi sign-in page): nothing was saved.
-  if (!data || typeof data !== 'object') throw Object.assign(new Error(MSG_LOGIN), { status: 401 });
-  return data;
-}
-
-function toast(message, { long = false } = {}) {
-  const t = document.getElementById('toast');
-  t.textContent = message;
-  t.classList.add('show');
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.remove('show'), long ? 9000 : 3500);
-}
-
-// Runs a button's action. If it fails (expired login, no signal), the button
-// comes back and the reason shows next to it and is read out.
-async function runAction(button, fn) {
-  button.disabled = true;
-  const old = button.parentNode?.querySelector(':scope > .action-error');
-  old?.remove();
-  try {
-    await fn();
-  } catch (err) {
-    button.disabled = false;
-    button.after(el('p', { class: 'action-error', role: 'alert' }, err.message || 'That did not work. Please try again.'));
-  }
-}
-
-// Replaces the page. A new page starts at the top with focus on <main>.
-function show(...nodes) {
-  main.replaceChildren(...nodes.flat().filter(Boolean));
-  main.focus();
-}
-
-// Replaces the page but keeps the owner's place: same scroll position, and
-// focus on the element matching `focus` (a CSS selector, e.g. the button they
-// pressed) instead of jumping to the top. Used after Save, Verified today,
-// Retire, Restore and Mark handled.
-function showKeepingPlace({ focus }, ...nodes) {
-  const top = window.scrollY;
-  main.replaceChildren(...nodes.flat().filter(Boolean));
-  window.scrollTo(0, top);
-  const target = focus ? main.querySelector(focus) : null;
-  if (target) target.focus({ preventScroll: true }); else main.focus({ preventScroll: true });
-}
-
 function showError(err) {
   const missing = err.status === 404;
   show(el('div', { class: 'error-page', role: 'alert' },
@@ -110,56 +30,10 @@ function showError(err) {
       : el('button', { type: 'button', onclick: () => location.reload() }, 'Reload'))));
 }
 
-function formatDate(iso) {
-  if (!iso) return '';
-  const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-}
-
-function formatDateTime(iso) {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-}
-
-// Today's date where the owner works (upstate NY), as YYYY-MM-DD. The server
-// uses the same zone, so a re-check never looks due a day early in the evening.
-function todayLocal() {
-  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-}
-
-// A tap-to-call link, the same way the public site makes them: tel:+1 and the
-// 10 digits, with an extension after a comma; short codes (211, 988) as they
-// are. Anything else (a count, odd formatting) gets no link.
-function telHref(phone) {
-  const p = String(phone ?? '').trim();
-  if (/^\d{3}$/.test(p)) return `tel:${p}`;
-  const m = p.match(/^\((\d{3})\) (\d{3})-(\d{4})(?: x(\d+))?$/);
-  if (!m) return null;
-  return `tel:+1${m[1]}${m[2]}${m[3]}${m[4] ? `,${m[4]}` : ''}`;
-}
-
-function phoneLink(phone) {
-  const href = telHref(phone);
-  return href ? el('a', { class: 'item-phone', href }, phone) : null;
-}
-
-function badges(l) {
-  return [
-    l.visibility === 'Internal' ? el('span', { class: 'badge internal' }, 'Internal') : null,
-    l.retired ? el('span', { class: 'badge retired' }, 'Retired') : null,
-    l.status === 'Temporarily closed' ? el('span', { class: 'badge closed' }, 'Temporarily closed') : null,
-    l.status === 'Seasonal' ? el('span', { class: 'badge seasonal' }, 'Seasonal') : null,
-  ];
-}
-
 // Display only: when a listing was last checked and whether a re-check is due
 // (the same date the "Due for re-check" view uses: the server works it out,
 // 3 months for basic-needs and safety categories, 12 for the rest, or a
 // re-check date that has passed). Words carry the meaning; colour only supports it.
-function recheckDue(l) {
-  return l.recheck_due || '';
-}
-
 function checkedWords(l) {
   if (l.last_verified) return `confirmed ${formatDate(l.last_verified)}`;
   if (l.last_checked_online) return `checked online ${formatDate(l.last_checked_online)}`;
@@ -169,34 +43,34 @@ function checkedWords(l) {
 function verifiedState(l) {
   const today = todayLocal();
   if (l.review_by && l.review_by <= today) return el('span', { class: 'state state-due' }, `Re-check due (${formatDate(l.review_by)})`);
-  const due = recheckDue(l);
+  const due = l.recheck_due;
   if (!due) return el('span', { class: 'state state-never' }, 'Not checked yet');
   if (due <= today) return el('span', { class: 'state state-due' }, `Re-check due · ${checkedWords(l)}`);
   return el('span', { class: `state ${l.last_verified ? 'state-ok' : 'state-never'}` }, l.last_verified ? `Confirmed ${formatDate(l.last_verified)}` : `Checked online ${formatDate(l.last_checked_online)} · not yet confirmed`);
 }
 
-function emptyState(title, text) {
-  return el('div', { class: 'empty' }, el('p', { class: 'empty-title' }, title), text ? el('p', {}, text) : null);
+async function loadLists() {
+  const gen = viewGen;
+  const [c, p] = await Promise.all([api('/lists/categories'), api('/lists/plans')]);
+  if (gen !== viewGen) return;
+  lists = { categories: c.items.map((i) => i.name), plans: p.items.map((i) => i.name) };
+  return [c, p];
 }
 
-function pageHead(title, ...extra) {
-  return el('div', { class: 'page-head' }, el('h1', { tabindex: '-1' }, title), ...extra);
-}
-
-function setNav(name) {
-  for (const a of document.querySelectorAll('[data-nav]')) {
-    if (a.dataset.nav === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+// These actions replace the entire page on success. Keep the current controls
+// still while saving and refreshing, without locking navigation or the next page.
+async function runPageAction(button, action) {
+  const gen = viewGen;
+  if (main.inert) return;
+  main.inert = true;
+  try {
+    await runAction(button, action);
+  } finally {
+    if (gen === viewGen) main.inert = false;
   }
 }
 
-async function loadLists() {
-  const [c, p, r] = await Promise.all([api('/lists/categories'), api('/lists/plans'), api('/region')]);
-  lists = { categories: c.items.map((i) => i.name), plans: p.items.map((i) => i.name) };
-  COUNTIES = r.counties;
-}
-
 // ---------- Listings view ----------
-let listingCache = [];
 const listFilters = { q: '', retired: false, questions: false, visibility: '', category: '' };
 // Where the owner was in the list, so coming back from a listing lands on it
 // again (with 400+ listings, starting over at the top on every edit is slow).
@@ -217,10 +91,11 @@ function questionsBadge(listingId, count, listingName) {
 }
 
 async function viewListings() {
+  const gen = viewGen;
   setNav('listings');
   document.title = 'Listings: Directory admin';
-  const { listings } = await api('/listings');
-  listingCache = listings;
+  const [{ listings }] = await Promise.all([api('/listings'), loadLists()]);
+  if (gen !== viewGen) return;
 
   const results = el('ul', { class: 'items', 'aria-label': 'Listings' });
   const count = el('p', { class: 'count-line', role: 'status' });
@@ -228,9 +103,9 @@ async function viewListings() {
 
   function render() {
     const q = listFilters.q.trim().toLowerCase();
-    const withQuestions = listingCache.filter((l) => (listFilters.retired || !l.retired) && l.open_questions > 0).length;
+    const withQuestions = listings.filter((l) => (listFilters.retired || !l.retired) && l.open_questions > 0).length;
     questionsLabel.textContent = `Has open questions (${withQuestions})`;
-    const shown = listingCache.filter((l) => {
+    const shown = listings.filter((l) => {
       if (!listFilters.retired && l.retired) return false;
       if (listFilters.questions && !(l.open_questions > 0)) return false;
       if (listFilters.visibility && l.visibility !== listFilters.visibility) return false;
@@ -238,7 +113,7 @@ async function viewListings() {
       if (!q) return true;
       return [l.name, l.organization, l.category, l.town, l.tags.join(' '), l.phone, l.private_notes].join(' ').toLowerCase().includes(q);
     });
-    count.textContent = `${shown.length} of ${listingCache.length} listings`;
+    count.textContent = `${shown.length} of ${listings.length} listings`;
     results.replaceChildren(...shown.map((l) => el('li', { class: `item${l.retired ? ' is-retired' : ''}${l.visibility === 'Internal' ? ' is-internal' : ''}${l.open_questions > 0 ? ' has-questions' : ''}` },
       el('div', { class: 'item-main' },
         el('a', { class: 'item-name', href: `#/edit/${l.id}`, 'data-id': l.id, onclick: () => { listPlace.y = window.scrollY; listPlace.id = l.id; } }, l.name),
@@ -282,11 +157,6 @@ async function viewListings() {
 }
 
 // ---------- Edit / Add view ----------
-const TEXT_FIELDS = [
-  ['name', 'Name', 'text', 'Organization or program name. Required.'],
-  ['organization', 'Parent organization', 'text', 'Groups programs from the same agency, e.g. "Open Door Mission".'],
-];
-
 // Sources as text in the form: one per line, "web address | what it shows | date seen".
 function sourcesToText(list) {
   return (list || []).map((s) => [s.url, s.label, s.seen].filter(Boolean).join(' | ')).join('\n');
@@ -298,43 +168,6 @@ function textToSources(text) {
   });
 }
 
-function textField(name, label, type, hint, value, opts = {}) {
-  const id = `f-${name}`;
-  const input = type === 'textarea'
-    ? el('textarea', { id, name, rows: opts.rows ?? 4, 'aria-describedby': `${id}-hint ${id}-err` })
-    : el('input', { id, name, type, 'aria-describedby': `${id}-hint ${id}-err`, autocomplete: 'off', 'aria-required': opts.required ? 'true' : null });
-  input.value = value ?? '';
-  return el('div', { class: `field${opts.private ? ' private' : ''}`, 'data-field': name },
-    el('label', { for: id }, label),
-    hint ? el('span', { class: 'hint', id: `${id}-hint` }, hint) : null,
-    input,
-    el('p', { class: 'error-text', id: `${id}-err`, hidden: true }),
-  );
-}
-
-function checkGroup(name, legend, options, selected, hint) {
-  const id = `f-${name}`;
-  return el('fieldset', { 'data-field': name, 'aria-describedby': hint ? `${id}-hint ${id}-err` : `${id}-err` },
-    el('legend', {}, legend),
-    hint ? el('p', { class: 'hint group-hint', id: `${id}-hint` }, hint) : null,
-    el('div', { class: 'checks' }, ...options.map((o) => el('label', {},
-      el('input', { type: 'checkbox', name, value: o, checked: selected.includes(o) }), o))),
-    el('p', { class: 'error-text', id: `${id}-err`, hidden: true }),
-  );
-}
-
-function selectField(name, label, options, value, hint) {
-  const id = `f-${name}`;
-  const sel = el('select', { id, name, 'aria-describedby': `${id}-hint ${id}-err`, 'aria-required': name === 'category' ? 'true' : null },
-    ...options.map((o) => el('option', { value: o }, o || 'Choose a category…')));
-  sel.value = value;
-  return el('div', { class: 'field', 'data-field': name },
-    el('label', { for: id }, label),
-    hint ? el('span', { class: 'hint', id: `${id}-hint` }, hint) : null,
-    sel,
-    el('p', { class: 'error-text', id: `${id}-err`, hidden: true }));
-}
-
 function readForm(form) {
   const v = (n) => form.elements[n]?.value ?? '';
   const checked = (n) => [...form.querySelectorAll(`input[name="${n}"]:checked`)].map((i) => i.value);
@@ -343,52 +176,21 @@ function readForm(form) {
     tags: v('tags').split(',').map((t) => t.trim()).filter(Boolean),
     phone: v('phone'), fax: v('fax'), email: v('email'), website: v('website'),
     address: v('address'), town: v('town'),
+    intake_method: checked('intake_method'), service_modes: checked('service_modes'),
+    accepting_status: v('accepting_status'), accepting_as_of: v('accepting_as_of'),
+    languages: v('languages').split('\n').map((t) => t.trim()).filter(Boolean),
+    transit_access: v('transit_access'), what_to_bring: v('what_to_bring'),
+    accessibility: v('accessibility'), location_type: v('location_type'),
     serves_counties: checked('serves_counties'), hours: v('hours'), eligibility: v('eligibility'),
     age_groups: checked('age_groups'), cost: checked('cost'), medicaid_plans: checked('medicaid_plans'),
     medicaid_notes: v('medicaid_notes'), description: v('description'), private_notes: v('private_notes'),
-    status: v('status'), review_by: v('review_by'), visibility: form.querySelector('input[name="visibility"]:checked')?.value ?? 'Public',
+    status: v('status'), review_by: v('review_by'), visibility: form.querySelector('input[name="visibility"]:checked')?.value,
     last_verified: v('last_verified'),
     last_checked_online: v('last_checked_online'),
     sources: textToSources(v('sources')),
+    ...(form.elements.handle_note ? { handle_note: v('handle_note') } : {}),
     confirm_office_address: form.elements.confirm_office_address?.checked === true,
   };
-}
-
-function clearErrors(form) {
-  for (const f of form.querySelectorAll('[data-field]')) {
-    f.classList.remove('invalid');
-    for (const c of f.querySelectorAll('[aria-invalid]')) c.removeAttribute('aria-invalid');
-    const err = f.querySelector('.error-text');
-    if (err) { err.hidden = true; err.textContent = ''; }
-  }
-  form.querySelector('.summary')?.remove();
-}
-
-function showProblems(form, { errors = {}, warnings = [], error }, onSaveAnyway) {
-  clearErrors(form);
-  const items = [];
-  for (const [field, msg] of Object.entries(errors)) {
-    const wrap = form.querySelector(`[data-field="${field}"]`);
-    if (wrap) {
-      wrap.classList.add('invalid');
-      for (const c of wrap.querySelectorAll('input, select, textarea')) c.setAttribute('aria-invalid', 'true');
-      const err = wrap.querySelector('.error-text');
-      err.textContent = msg;
-      err.hidden = false;
-    }
-    const label = wrap?.querySelector('label, legend')?.firstChild?.textContent ?? field;
-    items.push(el('li', {}, wrap ? el('a', { href: `#f-${field}`, onclick: (e) => { e.preventDefault(); (wrap.querySelector('input, select, textarea'))?.focus(); } }, `${label}: ${msg}`) : msg));
-  }
-  const isWarnOnly = !Object.keys(errors).length && warnings.length;
-  const box = el('div', { class: `summary${isWarnOnly ? ' warn' : ''}`, tabindex: '-1', role: 'alert' },
-    el('h2', {}, isWarnOnly ? 'Please check before saving' : 'Not saved yet'),
-    error && !isWarnOnly ? el('p', {}, error) : null,
-    items.length ? el('ul', {}, items) : null,
-    warnings.length ? el('ul', {}, warnings.map((w) => el('li', {}, w))) : null,
-    isWarnOnly ? el('p', {}, el('button', { type: 'button', onclick: onSaveAnyway }, 'Save anyway')) : null,
-  );
-  form.prepend(box);
-  box.focus();
 }
 
 // ---------- Change history ----------
@@ -398,6 +200,9 @@ function showProblems(form, { errors = {}, warnings = [], error }, onSaveAnyway)
 const FIELD_LABELS = {
   name: 'Name', organization: 'Parent organization', category: 'Category', tags: 'Search words', phone: 'Phone',
   fax: 'Fax', email: 'Email', website: 'Website', address: 'Office address', town: 'Town', serves_counties: 'Counties served',
+  intake_method: 'How to start', service_modes: 'Service options', accepting_status: 'Availability',
+  accepting_as_of: 'Availability confirmed on', languages: 'Languages', transit_access: 'Transit access',
+  what_to_bring: 'What to bring', accessibility: 'Accessibility', location_type: 'Location type',
   hours: 'Hours', eligibility: 'Who can get help', age_groups: 'Age groups', cost: 'Cost', medicaid_plans: 'Insurance accepted',
   medicaid_notes: 'Insurance notes', description: 'Description (public)', private_notes: 'Private notes', status: 'Status',
   review_by: 'Re-check by', visibility: 'Visibility', last_verified: 'Last confirmed with the program', last_checked_online: 'Last checked online', sources: 'Sources', retired: 'Retired',
@@ -439,8 +244,57 @@ function diffSide(parts, side) {
   return p;
 }
 
-function changeRow(h) {
+function restoreButton(h, listing, handleRequest) {
+  const gen = viewGen;
+  if (!Object.hasOwn(FIELD_LABELS, h.field) || h.field === 'retired' || !h.old_json) return null;
+  let previous;
+  try { previous = JSON.parse(h.old_json); } catch { return null; }
+  const current = listing[h.field];
+  if (Array.isArray(current) ? !Array.isArray(previous) : typeof previous !== 'string') return null;
+  const display = (v) => (Array.isArray(v) ? (h.field === 'sources' ? sourcesToText(v) : v.join(', ')) : v) || '(empty)';
+  const label = FIELD_LABELS[h.field];
+  return el('button', { type: 'button', class: 'secondary restore-field', onclick: () => {
+    if (hasUnsaved()) { toast('Save your changes first.'); return; }
+    const body = { history_id: h.id, expected_version: listing.version };
+    const feedback = el('div', { role: 'alert' });
+    const dialog = el('dialog', { 'aria-labelledby': 'restore-title', onclose: () => dialog.remove() },
+      el('h2', { id: 'restore-title' }, `Restore ${label}?`),
+      el('strong', {}, 'Current value'), el('p', { class: 'change-text' }, display(current)),
+      el('strong', {}, 'Restored value'), el('p', { class: 'change-text' }, display(previous)),
+      feedback,
+      el('div', { class: 'row' }, el('button', { type: 'button', class: 'secondary', autofocus: true, onclick: () => dialog.close() }, 'Cancel'),
+        el('button', { type: 'button', onclick: (e) => runPageAction(e.currentTarget, async () => {
+          try {
+            await api(`/listings/${encodeURIComponent(listing.id)}/restore-field`, { method: 'POST', body });
+          } catch (err) {
+            if (gen !== viewGen || !dialog.isConnected) return;
+            if (err.data?.warnings?.length && !Object.keys(err.data.errors || {}).length) {
+              body.confirm_warnings = true;
+              feedback.replaceChildren(el('p', { class: 'inline-warn' }, err.data.warnings.join(' ')));
+            }
+            if (err.data?.errors?.address?.includes('Tick')) {
+              feedback.replaceChildren(el('label', {}, el('input', { type: 'checkbox', onchange: (e) => {
+                body.confirm_office_address = e.target.checked;
+              } }), 'I confirm this is a public office address.'));
+            }
+            throw new Error(Object.values(err.data?.errors || {}).join(' ') || err.message);
+          }
+          if (gen !== viewGen || !dialog.isConnected) return;
+          dialog.close();
+          toast(`${label} restored.`);
+          await viewEdit(listing.id, { handleRequest, again: '.history-heading' }).catch(() => {
+            if (gen === viewGen) toast('Restored. Reload to see the latest version.');
+          });
+        }) }, 'Restore this value')));
+    main.append(dialog);
+    dialog.showModal();
+  } }, 'Restore this value', el('span', { class: 'visually-hidden' }, ` for ${label}`));
+}
+
+function changeRow(h, listing, handleRequest) {
   const label = FIELD_LABELS[h.field] || h.field.replace(/_/g, ' ');
+  if (h.redacted) return el('li', { class: 'change' }, el('p', { class: 'change-field' }, label),
+    el('span', { class: 'hint' }, 'Redacted for safety — cannot restore'));
   if (h.field === 'created') return el('li', { class: 'change' }, el('p', { class: 'change-field' }, 'Listing created'), el('p', { class: 'change-text' }, h.new_value || ''));
   const before = h.old_value ?? '', after = h.new_value ?? '';
   const long = before.length > 60 && after.length > 60;
@@ -449,10 +303,10 @@ function changeRow(h) {
     el('p', { class: 'change-label' }, title),
     parts ? diffSide(parts, side === 'before' ? 'del' : 'ins') : el('p', { class: 'change-text' }, text || '(empty)'));
   return el('li', { class: 'change' }, el('p', { class: 'change-field' }, label),
-    el('div', { class: 'change-cols' }, col('Before', before, 'before'), col('After', after, 'after')));
+    el('div', { class: 'change-cols' }, col('Before', before, 'before'), col('After', after, 'after')), restoreButton(h, listing, handleRequest));
 }
 
-function historyList(history) {
+function historyList(history, listing, handleRequest) {
   const groups = [];
   for (const h of history) {
     const g = groups[groups.length - 1];
@@ -461,26 +315,37 @@ function historyList(history) {
   }
   return el('ol', { class: 'history-list' }, groups.map((g) => el('li', { class: 'history-save' },
     el('h3', {}, `${formatDateTime(g.at)} `, el('span', { class: 'who' }, whoChanged(g.by))),
-    el('ul', { class: 'changes' }, g.rows.map(changeRow)))));
+    el('ul', { class: 'changes' }, g.rows.map((h) => changeRow(h, listing, handleRequest))))));
+}
+
+function expectedListing(listing) {
+  return { expected_version: listing.version, expected_updated_at: listing.updated_at };
 }
 
 // `again` is set when the page is rebuilt after Save, Verified today, Retire or
 // Restore: the scroll position is kept and focus goes to that button.
-async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = false, again = null } = {}) {
+async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = false, again = null, handleRequest = null, verificationNote = '' } = {}) {
   const jumpToQuestions = focusAttentionNext;
   focusAttentionNext = false;
+  const gen = viewGen;
   setNav('listings');
   let listing = null;
   let history = [];
+  let verificationEvents = [];
   let reviewItems = [];
-  let reports = null;
+  let reports = [];
   let siblings = [];
+  const [data] = await Promise.all([
+    id ? api(`/listings/${encodeURIComponent(id)}`) : null,
+    loadLists(),
+  ]);
+  if (gen !== viewGen) return;
   if (id) {
-    const data = await api(`/listings/${encodeURIComponent(id)}`);
     listing = data.listing;
     history = data.history;
+    verificationEvents = data.verification_events;
     reviewItems = data.review_items || [];
-    reports = data.reports || null;
+    reports = data.open_reports || [];
     siblings = data.siblings || [];
   }
   const l = listing ?? {
@@ -493,6 +358,20 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
   };
   document.title = `${id ? `Edit: ${l.name}` : 'Add a listing'}: Directory admin`;
 
+  // Keep stored order so saving unrelated edits doesn't protect reordered fields.
+  function accessGroup(key, choices) {
+    const selected = l[key] || [];
+    const options = [...selected, ...Object.keys(choices).filter((v) => !selected.includes(v))];
+    const group = checkGroup(key, FIELD_LABELS[key], options, selected);
+    for (const input of group.querySelectorAll('input')) {
+      input.nextSibling.textContent = choices[input.value] || input.value;
+    }
+    return group;
+  }
+  const statuses = { unknown: 'Unconfirmed', accepting: 'Taking new people', waitlist: 'Waitlist', not_accepting: 'Not taking new people' };
+  const availability = selectField('accepting_status', 'Availability', Object.keys(statuses), l.accepting_status || 'unknown');
+  for (const option of availability.querySelectorAll('option')) option.textContent = statuses[option.value];
+
   // Sections are for reading only; every field keeps its own label, name and id.
   const section = (key, title, intro, ...children) => el('section', { class: `form-section section-${key}`, 'aria-labelledby': `sec-${key}` },
     el('h2', { id: `sec-${key}` }, title),
@@ -500,6 +379,9 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
     ...children);
 
   const form = el('form', { class: 'listing-form', novalidate: true, 'aria-label': id ? 'Edit listing' : 'Add listing' },
+    handleRequest ? section('request', `Handle request #${handleRequest}`, 'Check the correction with a trusted source. Saving marks this request handled.',
+      linkedRequest?.id === handleRequest ? el('p', { class: 'review-detail' }, linkedRequest.correction) : null,
+      textField('handle_note', 'Handling note (optional)', 'text', 'Up to 500 characters.', linkedRequest?.id === handleRequest ? linkedRequest.note : '')) : null,
     section('basics', 'Basics', null,
       textField('name', 'Name (required)', 'text', 'Organization or program name.', l.name, { required: true }),
       textField('organization', 'Parent organization', 'text', 'Groups programs from the same agency, e.g. "Open Door Mission".', l.organization),
@@ -525,8 +407,22 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
       textField('eligibility', 'Who can get help', 'textarea', 'e.g. "60+ or have a disability"', l.eligibility, { rows: 2 }),
       checkGroup('age_groups', 'Age groups', AGE_GROUPS, l.age_groups, 'Leave all unticked if open to all ages.'),
       checkGroup('cost', 'Cost', COSTS, l.cost),
-      checkGroup('medicaid_plans', 'Insurance accepted', lists.plans, l.medicaid_plans, 'Tick only plans you have confirmed. Add plans under "Categories & plans".'),
+      checkGroup('medicaid_plans', 'Insurance accepted', planOptions(lists.plans, l.medicaid_plans), l.medicaid_plans, 'Tick only plans you have confirmed. Add plans under "Categories & plans".'),
       textField('medicaid_notes', 'Insurance notes', 'text', 'e.g. "Does not take UnitedHealthcare Medicaid"', l.medicaid_notes)),
+    el('details', { class: 'form-section section-access' },
+      el('summary', {}, 'Optional access details (walk-in, telehealth, availability, languages, transit)'),
+      el('p', { class: 'section-intro' }, 'Skip these unless you already know them or automation suggested them. Availability is shown for 90 days after confirmation.'),
+      accessGroup('intake_method', { walk_in: 'Walk-in', phone: 'Phone', online: 'Online',
+        referral_required: 'Referral required', appointment_only: 'Appointment only', drop_in: 'Drop-in' }),
+      accessGroup('service_modes', { in_person: 'In person', telehealth: 'Telehealth', mobile: 'Mobile',
+        home_visit: 'Home visits', phone_only: 'Phone only' }),
+      el('div', { class: 'grid2' }, availability,
+        textField('accepting_as_of', 'Availability confirmed on', 'date', '', l.accepting_as_of)),
+      textField('location_type', 'Location type', 'text', 'For example, office or mobile clinic.', l.location_type),
+      textField('languages', 'Languages', 'textarea', 'One language per line.', (l.languages || []).join('\n'), { rows: 2 }),
+      textField('transit_access', 'Transit access', 'textarea', '', l.transit_access, { rows: 2 }),
+      textField('accessibility', 'Accessibility', 'textarea', '', l.accessibility, { rows: 2 }),
+      textField('what_to_bring', 'What to bring', 'textarea', '', l.what_to_bring, { rows: 2 })),
     section('description', 'Public description', null,
       textField('description', 'Description (public)', 'textarea', 'Plain summary anyone can understand.', l.description, { rows: 5 }),
       textField('sources', 'Sources (public)', 'textarea', 'Shown on the listing as "Source". Up to 3, one per line: web address | what it shows | date seen. Example: https://example.org/hours | Hours page | 2026-10-11', sourcesToText(l.sources), { rows: 3 })),
@@ -543,12 +439,12 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
         selectField('status', 'Status', STATUSES, l.status),
         textField('review_by', 'Re-check by', 'date', 'Optional date to check this listing again.', l.review_by)),
       el('div', { class: 'grid2' },
-        textField('last_verified', 'Last confirmed with the program', 'date', listing ? 'By phone or email. Or press "Verified today" in the bar at the bottom.' : 'The date you last confirmed the details with them.', l.last_verified),
+        textField('last_verified', 'Last confirmed with the program', 'date', listing && !handleRequest ? 'By phone or email. Or press "Verified today" in the bar at the bottom.' : 'The date you last confirmed the details with them.', l.last_verified),
         textField('last_checked_online', 'Last checked online', 'date', 'Checked against their website or an official source (research sets this).', l.last_checked_online)),
-      listing ? el('div', { class: 'field private' },
+      listing && !handleRequest ? el('div', { class: 'field private' },
         el('label', { for: 'f-verify-note' }, 'Confirmation note for "Verified today" (optional, private)'),
         el('span', { class: 'hint', id: 'f-verify-note-hint' }, 'Saved to private notes when you press "Verified today" — e.g. "Called front desk: takes Fidelis & CDPHP Medicaid, taking new patients." Never shown publicly.'),
-        el('input', { id: 'f-verify-note', type: 'text', maxlength: 500, autocomplete: 'off', 'data-ignore-dirty': 'true', 'aria-describedby': 'f-verify-note-hint' })) : null),
+        el('input', { id: 'f-verify-note', value: verificationNote, type: 'text', maxlength: 500, autocomplete: 'off', 'data-ignore-dirty': 'true', 'aria-describedby': 'f-verify-note-hint' })) : null),
   );
 
   // Unsaved means different from what was loaded, so typing a value back
@@ -556,11 +452,11 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
   // until saved, so a failed save, a lost signal or an expired login never
   // costs the owner their typing.
   // One draft per listing, per request, or for a plain new listing.
-  const draftKey = listing ? `draft:${listing.id}` : fromRequest ? `draft:request:${fromRequest}` : 'draft:new';
+  const draftKey = handleRequest ? `draft:handle:${handleRequest}` : listing ? `draft:${listing.id}` : fromRequest ? `draft:request:${fromRequest}` : 'draft:new';
   const loaded = JSON.stringify(readForm(form));
   let draftTimer;
-  // Keeps (or drops) the draft from what the form holds now. Runs after the
-  // page has moved on too (leaving keeps the draft, as the prompt says).
+  let storedDraft;
+  // Flush pending changes before leaving the editor.
   // Only the changed fields are kept (so private notes are stored only when
   // they were edited), and nothing at all after a save was refused for what
   // the text says (rules 1 and 2), until a save succeeds.
@@ -568,14 +464,16 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
   const writeDraft = () => {
     clearTimeout(draftTimer);
     if (pendingDraft === writeDraft) pendingDraft = null;
-    if (draftsPaused) return;
+    if (draftsPaused || gen !== viewGen || !form.isConnected) return;
     const now = readForm(form);
     const base = JSON.parse(loaded);
-    const keys = Object.keys(now).filter((k) => JSON.stringify(now[k]) !== JSON.stringify(base[k]));
+    const keys = Object.keys(now).filter((k) => k !== 'handle_note' && JSON.stringify(now[k]) !== JSON.stringify(base[k]));
     try {
       if (keys.length) {
         const pick = (o) => Object.fromEntries(keys.map((k) => [k, o[k]]));
-        sessionStorage.setItem(draftKey, JSON.stringify({ at: Date.now(), base: pick(base), values: pick(now) }));
+        const draft = JSON.stringify({ at: Date.now(), base: pick(base), values: pick(now) });
+        sessionStorage.setItem(draftKey, draft);
+        storedDraft = draft;
       } else sessionStorage.removeItem(draftKey);
     } catch { /* storage full or blocked: the form itself still works */ }
   };
@@ -584,10 +482,9 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
     if (pendingDraft === writeDraft) pendingDraft = null;
     try { sessionStorage.removeItem(draftKey); } catch { /* nothing kept */ }
   };
-  const myGen = ++viewGen;
   const onInput = (e) => {
     if (e?.target?.dataset?.ignoreDirty === 'true') return;
-    if (!form.isConnected || myGen !== viewGen) return; // a late "change" while leaving the page
+    if (!form.isConnected || gen !== viewGen) return; // a late "change" while leaving the page
     dirty = JSON.stringify(readForm(form)) !== loaded;
     clearTimeout(draftTimer);
     draftTimer = setTimeout(writeDraft, 400);
@@ -598,52 +495,96 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
 
   // One save at a time: a second tap while the first is on its way would add
   // a new listing twice. The Save button says so while it waits.
+  function unfinishedAnswer() {
+    const pending = main.querySelector('.review-card[data-unsaved]');
+    if (!pending) return false;
+    pending.querySelector('textarea')?.focus();
+    toast('Save your review answer first. Choose Keep open for a partial note.');
+    return true;
+  }
   let saving = false;
   async function save(confirmWarnings = false) {
-    if (saving) return;
+    if (saving || main.inert || gen !== viewGen || unfinishedAnswer()) return;
     saving = true;
+    main.inert = true;
     const saveButton = form.querySelector('.actions-bar .save');
     const label = saveButton?.textContent;
     if (saveButton) { saveButton.setAttribute('aria-disabled', 'true'); saveButton.textContent = 'Saving…'; }
     try {
       await saveOnce(confirmWarnings);
     } finally {
-      saving = false;
-      if (saveButton?.isConnected) { saveButton.removeAttribute('aria-disabled'); saveButton.textContent = label; }
+      if (gen === viewGen && form.isConnected) {
+        saving = false;
+        main.inert = false;
+        form.querySelector('.summary')?.focus();
+        if (saveButton) { saveButton.removeAttribute('aria-disabled'); saveButton.textContent = label; }
+      }
     }
   }
 
   async function saveOnce(confirmWarnings) {
-    const body = { ...readForm(form), confirm_warnings: confirmWarnings };
-    if (listing) body.expected_updated_at = listing.updated_at;
+    const values = readForm(form);
+    const body = { ...values, confirm_warnings: confirmWarnings };
+    if (handleRequest) {
+      const base = JSON.parse(loaded);
+      for (const [name, value] of Object.entries(values)) {
+        if (JSON.stringify(value) === JSON.stringify(base[name])) delete body[name];
+      }
+      body.handle_request_id = handleRequest;
+      body.handle_note = values.handle_note;
+    }
+    if (listing) Object.assign(body, expectedListing(listing));
+    // A full PUT requires the private grouping key even though it isn't edited here.
+    if (listing && !handleRequest) body.organization_key = listing.organization_key ?? '';
     if (fromRequest) body.from_request_id = fromRequest;
+    // Avoid a timed write while validation is in flight. Leaving the editor
+    // can still flush pendingDraft, which a late rejection must also clear.
+    clearTimeout(draftTimer);
     try {
       const res = listing
-        ? await api(`/listings/${encodeURIComponent(listing.id)}`, { method: 'PUT', body })
+        ? await api(`/listings/${encodeURIComponent(listing.id)}`, { method: handleRequest ? 'PATCH' : 'PUT', body })
         : await api('/listings', { method: 'POST', body });
+      if (gen !== viewGen || !form.isConnected) return;
       if (!res.listing?.id) throw Object.assign(new Error(MSG_LOGIN), { status: 401 });
       dirty = false;
       dropDraft();
-      if (fromRequest) { sessionStorage.removeItem('prefill'); refreshRequestCount(); }
-      refreshRecheckCount();
-      toast(fromRequest ? 'Saved. The request is marked handled.' : 'Saved.');
-      location.hash = `#/edit/${res.listing.id}`;
+      if (fromRequest) sessionStorage.removeItem('prefill');
+
+      toast(fromRequest || handleRequest ? 'Saved. The request is marked handled.' : 'Saved.');
+      if (handleRequest) {
+        linkedRequest = null;
+        location.hash = '#/requests';
+        return;
+      }
+      if (!listing) location.hash = `#/edit/${res.listing.id}`;
       // Saved: if only the refresh fails, say so, without "Not saved".
-      if (listing) await viewEdit(res.listing.id, { again: '.actions-bar .save' }).catch(() => toast('Saved. The page couldn\'t refresh: reload it to see the latest.', { long: true }));
+      if (listing) await viewEdit(res.listing.id, { again: '.actions-bar .save', verificationNote: form.querySelector('#f-verify-note')?.value }).catch(() => {
+        if (gen === viewGen) toast('Saved. The page couldn\'t refresh: reload it to see the latest.', { long: true });
+      });
     } catch (err) {
       // Rejected for what it says (rule 1 or 2, a bad phone…): nothing of it is
       // kept on the device. Any other failure keeps the typing as a draft.
-      if (err.status === 422 && Object.keys(err.data?.errors || {}).length) { dropDraft(); draftsPaused = true; } else writeDraft();
+      const warningOnly = err.data?.warnings?.length && !Object.keys(err.data.errors || {}).length;
+      const rejected = err.status === 422 && !warningOnly;
+      if (gen !== viewGen || !form.isConnected) {
+        if (rejected && storedDraft) {
+          try {
+            if (sessionStorage.getItem(draftKey) === storedDraft) sessionStorage.removeItem(draftKey);
+          } catch { /* blocked */ }
+        }
+        return;
+      }
+      if (rejected) { draftsPaused = true; dropDraft(); } else writeDraft();
       if (err.status === 422 && err.data) showProblems(form, err.data, () => save(true));
       else if (err.status === 409 && listing) {
-        showProblems(form, { error: 'This listing was saved somewhere else (another tab?) after you opened it. Your changes are kept on this device: "Load the latest version" shows the other changes, then offers to put yours back.', errors: {} });
+        showProblems(form, { error: handleRequest ? err.message : 'This listing was saved somewhere else (another tab?) after you opened it. Your changes are kept on this device: "Load the latest version" shows the other changes, then offers to put yours back.', errors: {} });
         form.querySelector('.summary')?.append(el('p', {}, el('button', { type: 'button', onclick: async (e) => {
           const btn = e.currentTarget;
-          try {
-            await viewEdit(listing.id);
-          } catch (loadErr) {
-            btn.after(el('p', { class: 'action-error', role: 'alert' }, loadErr.message));
-          }
+          if (saving || main.inert) return;
+          pendingDraft?.();
+          await runPageAction(btn, async () => {
+            await viewEdit(listing.id, { handleRequest, verificationNote: form.querySelector('#f-verify-note')?.value });
+          });
         } }, 'Load the latest version')));
       } else showProblems(form, { error: `${err.message}${err.status === 0 || err.status === 401 || err.status === 403 ? ' Your changes are kept on this device and will be offered back after you reload. (If it did save, you\'ll see it after you reload.)' : ''}`, errors: {} });
     }
@@ -655,33 +596,40 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
   // Retire sits in its own box below the form so it can't be pressed by mistake.
   const actions = el('div', { class: 'actions-bar' },
     el('div', { class: 'actions-inner' },
-      el('button', { type: 'submit', class: 'save' }, id ? 'Save changes' : 'Add listing'),
-      listing ? el('button', { type: 'button', class: 'secondary', onclick: (e) => {
+      el('button', { type: 'submit', class: 'save' }, handleRequest ? 'Save & mark handled' : id ? 'Save changes' : 'Add listing'),
+      listing && !handleRequest ? el('button', { type: 'button', class: 'secondary', onclick: (e) => {
         if (dirty) { toast('Save your changes first.'); return; }
-        runAction(e.currentTarget, async () => {
+        if (unfinishedAnswer()) return;
+        runPageAction(e.currentTarget, async () => {
           const note = form.querySelector('#f-verify-note')?.value?.trim() || '';
-          await api(`/listings/${encodeURIComponent(listing.id)}/verify`, { method: 'POST', body: note ? { note } : {} });
-          refreshRecheckCount();
+          await api(`/listings/${encodeURIComponent(listing.id)}/verify`, { method: 'POST', body: { note, resolve_report_ids: [], ...expectedListing(listing) } });
+          if (gen !== viewGen) return;
+
           toast(note ? 'Marked as verified today with your note.' : 'Marked as verified today.');
-          await viewEdit(listing.id, { again: '.actions-bar .secondary' }).catch(() => toast('Verified. The page couldn\'t refresh: reload it to see the date.', { long: true }));
+          await viewEdit(listing.id, { again: '.actions-bar .secondary' }).catch(() => {
+            if (gen === viewGen) toast('Verified. The page couldn\'t refresh: reload it to see the date.', { long: true });
+          });
         });
       } }, 'Verified today') : null,
       el('p', { class: 'actions-note' }, id ? 'Changes go live as soon as you save.' : 'New listings go live when saved as Public.')),
   );
   form.append(actions);
 
-  const retireZone = listing ? el('section', { class: `retire-zone${listing.retired ? ' is-retired' : ''}`, 'aria-labelledby': 'sec-retire' },
+  const retireZone = listing && !handleRequest ? el('section', { class: `retire-zone${listing.retired ? ' is-retired' : ''}`, 'aria-labelledby': 'sec-retire' },
     el('h2', { id: 'sec-retire' }, listing.retired ? 'Restore this listing' : 'Retire this listing'),
     el('p', {}, listing.retired
       ? 'This listing is retired: hidden from the public site but kept with its history. Restore puts it back.'
       : 'Retiring hides it from the public site. It is kept with its history and you can restore it any time from "Retired".'),
     el('button', { type: 'button', class: listing.retired ? 'secondary' : 'danger', onclick: (e) => {
-      if (dirty) { toast('Save your changes first.'); return; }
-      runAction(e.currentTarget, async () => {
-        await api(`/listings/${encodeURIComponent(listing.id)}/${listing.retired ? 'restore' : 'retire'}`, { method: 'POST' });
-        refreshRecheckCount();
+      if (hasUnsaved()) { toast('Save your changes first.'); return; }
+      runPageAction(e.currentTarget, async () => {
+        await api(`/listings/${encodeURIComponent(listing.id)}/${listing.retired ? 'restore' : 'retire'}`, { method: 'POST', body: expectedListing(listing) });
+        if (gen !== viewGen) return;
+
         toast(listing.retired ? restoredMessage(listing) : 'Retired. It no longer shows on the public site.');
-        await viewEdit(listing.id, { again: '.retire-zone button' }).catch(() => toast('Done. The page couldn\'t refresh: reload it to see the change.', { long: true }));
+        await viewEdit(listing.id, { again: '.retire-zone button' }).catch(() => {
+          if (gen === viewGen) toast('Done. The page couldn\'t refresh: reload it to see the change.', { long: true });
+        });
       });
     } }, listing.retired ? 'Restore' : 'Retire')) : null;
 
@@ -691,7 +639,7 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
     listing ? el('div', { class: 'edit-meta' },
       el('p', { class: 'edit-badges' }, badges(listing), verifiedState(listing)),
       el('p', { class: 'meta-line' },
-        listing.visibility === 'Public' && !listing.retired ? el('a', { href: `/listing/${listing.id}` }, 'View on public site') : 'Not shown on the public site',
+        listing.visibility === 'Public' && !listing.retired ? el('a', { href: `/listing/${listing.public_id || listing.id}` }, 'View on public site') : 'Not shown on the public site',
         ` · Link name: ${listing.id}`)) : null,
     fromRequest ? el('div', { class: 'callout' },
       el('p', {}, `Pre-filled from provider request #${fromRequest}. Choose a category and check everything, then save. The request will be marked handled.`),
@@ -700,51 +648,10 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
         : 'The provider did NOT say it is OK to publish. Keep it Internal unless they agree.')) : null,
   ];
 
-  const reportSummaryText = (r) => [
-    r.phone ? `number didn't work: ${r.phone}` : '',
-    r.closed ? `closed or moved: ${r.closed}` : '',
-    r.full ? `not taking new people: ${r.full}` : '',
-  ].filter(Boolean).join(', ');
-
-  // Open To-review questions and recent visitor reports for this listing, so
-  // one phone call can settle everything without switching tabs.
-  const attentionNodes = [];
-  if (reports && reports.total) {
-    attentionNodes.push(el('p', { class: 'attention-report' },
-      el('strong', {}, `Reported by visitors (${reports.total} in the last 90 days): `),
-      `${reportSummaryText(reports)} · latest ${formatDate(reports.latest)}. Pressing "Verified today" clears past reports.`));
-  }
-  if (reviewItems.length) {
-    attentionNodes.push(el('ul', { class: 'attention-list' }, reviewItems.map((ri) => {
-      const kind = REVIEW_KINDS[ri.kind] || REVIEW_KINDS.check;
-      const noteInput = el('input', { type: 'text', id: `er-note-${ri.id}`, placeholder: 'Optional note (e.g. phone, date, answer)' });
-      noteInput.value = ri.owner_note || '';
-      const li = el('li', { class: 'attention-item' },
-        el('p', { class: 'attention-title' }, el('span', { class: `kind kind-${ri.kind}` }, kind.label), `: ${ri.title}`),
-        ri.detail ? el('p', { class: 'review-detail' }, ri.detail) : null,
-        el('div', { class: 'attention-controls' },
-          el('label', { for: `er-note-${ri.id}`, class: 'visually-hidden' }, `Note for: ${ri.title}`),
-          noteInput,
-          el('div', { class: 'review-buttons' }, kind.buttons.map(([status, text], idx) =>
-            el('button', { type: 'button', class: idx ? 'secondary' : '', onclick: (e) => runAction(e.currentTarget, async () => {
-              await api(`/review/${ri.id}`, { method: 'POST', body: { status, note: noteInput.value } });
-              const nextFocus = li.nextElementSibling?.querySelector('input, button')
-                || li.previousElementSibling?.querySelector('input, button');
-              li.remove();
-              toast(`Saved: ${REVIEW_ANSWERS[status] || status}.`);
-              if (!attentionBox.querySelector('.attention-item') && !(reports && reports.total)) {
-                attentionBox.remove();
-                (main.querySelector('#f-name') || main.querySelector('h1') || main).focus();
-              } else {
-                (nextFocus || attentionBox.querySelector('#attn-h') || main).focus();
-              }
-            }) }, text, el('span', { class: 'visually-hidden' }, `: ${ri.title}`))))));
-      return li;
-    })));
-  }
-  const attentionBox = attentionNodes.length ? el('section', { class: 'attention-box', 'aria-labelledby': 'attn-h' },
+  const attentionBox = reports.length || reviewItems.length ? el('section', { class: 'attention-box', 'aria-labelledby': 'attn-h' },
     el('h2', { id: 'attn-h', tabindex: '-1' }, 'Open questions & reports for this listing'),
-    ...attentionNodes) : null;
+    reports.length ? el('ul', { class: 'attention-list' }, reports.map(reportControl)) : null,
+    reviewItems.map((item) => reviewCard(item, { inline: true }))) : null;
 
   const siblingsBox = siblings.length ? el('section', { class: 'siblings-box', 'aria-labelledby': 'sib-h' },
     el('h2', { id: 'sib-h' }, `Other active listings for ${listing.organization}`),
@@ -759,12 +666,13 @@ async function viewEdit(id, { prefill = null, fromRequest = null, okToPublish = 
     }))) : null;
 
   const historySection = listing ? [
-    el('h2', { class: 'history-heading' }, 'Change history'),
-    history.length ? historyList(history) : emptyState('No changes yet', 'Each save will show here with what changed.'),
+    recentEvents(verificationEvents),
+    el('h2', { class: 'history-heading', tabindex: '-1' }, 'Change history'),
+    history.length ? historyList(history, listing, handleRequest) : emptyState('No changes yet', 'Each save will show here with what changed.'),
   ] : [];
 
   dirty = false;
-  const draftBox = draftOffer(draftKey, form, listing, onInput);
+  const draftBox = draftOffer(draftKey, form, onInput);
   if (again) showKeepingPlace({ focus: again }, ...head, draftBox, attentionBox, siblingsBox, form, retireZone, ...historySection);
   else {
     show(...head, draftBox, attentionBox, siblingsBox, form, retireZone, ...historySection);
@@ -789,16 +697,25 @@ function setFormValue(form, name, value) {
   }
   const ctl = form.elements[name];
   if (!ctl) return;
-  ctl.value = name === 'tags' ? value.join(', ') : name === 'sources' ? sourcesToText(value) : value;
+  ctl.value = name === 'languages' ? value.join('\n') : name === 'tags' ? value.join(', ') : name === 'sources' ? sourcesToText(value) : value;
 }
 
 // A draft left from before (failed save, lost signal, expired login, a
 // reload): offer to put the changes back. Only fields changed in the draft
 // are restored, so edits saved elsewhere in the meantime are kept.
-function draftOffer(key, form, listing, onInput) {
+function draftOffer(key, form, onInput) {
   let draft = null;
   try { draft = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch { draft = null; }
   if (!draft || !draft.values || !draft.base) return null;
+  // Remove handling notes written by older versions before offering a draft.
+  if (Object.hasOwn(draft.values, 'handle_note') || Object.hasOwn(draft.base, 'handle_note')) {
+    delete draft.values.handle_note;
+    delete draft.base.handle_note;
+    try {
+      sessionStorage.removeItem(key);
+      sessionStorage.setItem(key, JSON.stringify(draft));
+    } catch { /* storage may be blocked */ }
+  }
   const changed = Object.keys(draft.values).filter((k) => JSON.stringify(draft.values[k]) !== JSON.stringify(draft.base[k]));
   const current = readForm(form);
   const differs = changed.filter((k) => JSON.stringify(draft.values[k]) !== JSON.stringify(current[k]));
@@ -826,10 +743,12 @@ function draftOffer(key, form, listing, onInput) {
 
 // ---------- Due for re-check ----------
 async function viewRecheck({ again = null, openUnconfirmed = false, openSoon = false } = {}) {
+  const gen = viewGen;
   setNav('recheck');
   document.title = 'Due for re-check: Directory admin';
-  const { listings, due_soon: dueSoon = [], unconfirmed, reported = [], open_calls: openCalls = [] } = await api('/recheck');
-  setNavCount('recheck', new Set([...listings.map((l) => l.id), ...reported.map((r) => r.id)]).size);
+  const { listings, due_soon: dueSoon = [], unconfirmed, reported = [], open_calls: openCalls = [],
+    callbacks_due: callbacks = [], callbacks_upcoming: upcoming = [] } = await api('/recheck');
+  if (gen !== viewGen) return;
   const today = todayLocal();
   const callsByListing = new Map();
   for (const c of openCalls) {
@@ -857,8 +776,9 @@ async function viewRecheck({ again = null, openUnconfirmed = false, openSoon = f
           telHref(l.phone) ? [' · ', phoneLink(l.phone)] : l.phone ? ` · ${l.phone}` : '')),
       el('div', { class: 'item-side' },
         el('span', { class: 'item-badges' }, questionsBadge(l.id, qCount, l.name), badges(l)),
-        el('button', { type: 'button', class: 'secondary', onclick: (e) => { const btn = e.currentTarget; runAction(btn, async () => {
-          await api(`/listings/${encodeURIComponent(l.id)}/verify`, { method: 'POST' });
+        el('button', { type: 'button', class: 'secondary', onclick: (e) => { const btn = e.currentTarget; runPageAction(btn, async () => {
+          await api(`/listings/${encodeURIComponent(l.id)}/verify`, { method: 'POST', body: { ...expectedListing(l), resolve_report_ids: [] } });
+          if (gen !== viewGen) return;
           toast(`${l.name}: confirmed today.`);
           const scope = btn.closest('details.unconfirmed') ? 'details.unconfirmed ' : btn.closest('details.due-soon') ? 'details.due-soon ' : '.due-list ';
           await viewRecheck({
@@ -866,7 +786,10 @@ async function viewRecheck({ again = null, openUnconfirmed = false, openSoon = f
             openUnconfirmed: Boolean(document.querySelector('details.unconfirmed')?.open),
             openSoon: Boolean(document.querySelector('details.due-soon')?.open),
           })
-            .catch(() => { btn.closest('li')?.remove(); toast('Done. The list couldn\'t refresh: reload the page to see the new counts.', { long: true }); });
+            .catch(() => {
+              if (gen !== viewGen) return;
+              btn.closest('li')?.remove(); toast('Done. The list couldn\'t refresh: reload the page to see the new counts.', { long: true });
+            });
         }); } }, 'Verified today', el('span', { class: 'visually-hidden' }, `: ${l.name}`))));
     return li;
   };
@@ -874,9 +797,28 @@ async function viewRecheck({ again = null, openUnconfirmed = false, openSoon = f
   const soonWithSite = dueSoon.filter((l) => Boolean(l.website)).length;
   const soonNoSite = dueSoon.length - soonWithSite;
   (again ? (...n) => showKeepingPlace({ focus: again }, ...n) : show)(
-    pageHead('Due for re-check'),
-    reported.length ? el('section', { class: 'reported', 'aria-labelledby': 'reported-h' },
-      el('h2', { id: 'reported-h' }, `Reported by visitors (last 90 days): ${reported.length}`),
+    pageHead('Due for re-check', el('div', { class: 'row' }, resumeCalls(),
+      el('button', { type: 'button', onclick: (e) => runPageAction(e.currentTarget, async () => {
+        const byId = new Map([...callbacks, ...listings].map((l) => [l.id, l]));
+        // The report summary carries reason counts, including a numeric "phone".
+        if (reported.some((r) => !byId.has(r.id))) {
+          const data = await api('/listings');
+          if (gen !== viewGen) return;
+          for (const l of data.listings) if (!l.retired) byId.set(l.id, l);
+        }
+        startCalls([...callbacks, ...reported.map((r) => byId.get(r.id)).filter(Boolean), ...listings]);
+        e.target.disabled = false;
+      }) }, 'Start Call Session'))),
+    el('p', { class: 'section-intro' }, 'Call sessions group due callbacks, visitor reports and overdue checks by office.'),
+    callbacks.length || upcoming.length ? el('section', { class: 'callbacks' },
+      el('h2', { id: 'callbacks-h', tabindex: '-1' }, `Callbacks due (${callbacks.length})`),
+      el('ul', { class: 'items' }, [...callbacks, ...upcoming].map((c) => el('li', { class: 'item' },
+        el('div', { class: 'item-main' },
+          el('a', { class: 'item-name', href: `#/edit/${encodeURIComponent(c.id)}` }, c.name),
+          el('p', { class: 'item-meta' }, c.callback_on > today ? 'Upcoming · ' : 'Due · ', formatDate(c.callback_on), c.note ? ` · ${c.note}` : '')),
+        phoneLink(c.phone))))) : null,
+    reported.length ? el('section', { class: 'reported', 'aria-labelledby': 'reports-h' },
+      el('h2', { id: 'reports-h', tabindex: '-1' }, `Reported by visitors · listings with open reports ${reported.length}`),
       el('p', { class: 'note' }, 'Anonymous one-tap reports from the public site. They never change a listing, and the counts are not verified (anyone can tap). Check these first, especially any with 2 or more reports.'),
       el('ul', { class: 'items' }, reported.map((r) => {
         const rq = (callsByListing.get(r.id) || []).length;
@@ -885,17 +827,18 @@ async function viewRecheck({ again = null, openUnconfirmed = false, openSoon = f
             el('a', { class: 'item-name', href: `#/edit/${encodeURIComponent(r.id)}` }, r.name),
             el('p', { class: 'item-meta' },
               el('span', { class: `state ${r.total >= 2 ? 'state-due' : 'state-never'}` }, `${r.total} report${r.total === 1 ? '' : 's'}`),
-              ` · ${[r.phone ? `number didn't work: ${r.phone}` : '', r.closed ? `closed or moved: ${r.closed}` : '', r.full ? `not taking new people: ${r.full}` : ''].filter(Boolean).join(', ')} · latest ${formatDate(r.latest)}`,
+              ` · ${reportSummary(r)} · latest ${formatDate(r.latest)}`,
               // `phone` is a count; the listing's own number is `listing_phone`.
               telHref(r.listing_phone) ? [' · ', phoneLink(r.listing_phone)] : null)),
           rq ? el('div', { class: 'item-side' }, el('span', { class: 'item-badges' }, questionsBadge(r.id, rq, r.name))) : null);
       })))
       : null,
     el('p', { class: 'lede' }, `Due now: ${listings.length}. Coming due in the next 30 days: ${dueSoon.length}. Food, shelter, rent help, crisis and domestic violence listings are re-checked every 3 months; everything else every 12 months, counted from the last check (by phone, or online by research). Call or email them, then press "Verified today" or edit the listing.`),
-    callSheetPanel({ due: listings, dueSoon, unconfirmed, callsByListing, reportedByListing }, reason),
+    callSheetPanel({ due: listings, dueSoon, unconfirmed, callsByListing, reportedByListing, callbacks, upcoming }, reason),
+    el('h2', { id: 'due-h', tabindex: '-1' }, 'Due now'),
     listings.length ? el('ul', { class: 'items due-list' }, listings.map(item)) : emptyState('All caught up', 'Nothing is due for a re-check right now.'),
     dueSoon.length ? el('details', { class: 'due-soon', open: openSoon },
-      el('summary', {}, `Coming due in the next 30 days (${dueSoon.length})`),
+      el('summary', { id: 'soon-h' }, `Coming due in the next 30 days (${dueSoon.length})`),
       el('p', { class: 'section-intro' }, `${soonWithSite} have a website (can be checked online first with /refresh-info); ${soonNoSite} have no website (need a phone call or email). Checking a batch early spreads re-checks out smoothly.`),
       el('ul', { class: 'items' }, dueSoon.map(item))) : null,
     unconfirmed.length ? el('details', { class: 'unconfirmed', open: openUnconfirmed },
@@ -910,24 +853,30 @@ async function viewRecheck({ again = null, openUnconfirmed = false, openSoon = f
 // says now, open To-review questions and visitor reports, and boxes to tick.
 // Work through it, then press "Verified today" or edit each listing. Private
 // notes are left off unless you ask for them.
-function callSheetPanel({ due, dueSoon, unconfirmed, callsByListing, reportedByListing }, reason) {
+function callSheetPanel({ due, dueSoon, unconfirmed, callsByListing, reportedByListing, callbacks, upcoming }, reason) {
   const combinedSoon = [...due, ...dueSoon];
   const noWebsiteSoon = combinedSoon.filter((l) => !l.website);
   const pools = {
     due: due.length ? due : unconfirmed,
     soon: combinedSoon.length ? combinedSoon : unconfirmed,
-    nosite: noWebsiteSoon,
+    nosite: noWebsiteSoon, callbacks, upcoming,
     unconfirmed,
   };
-  const allCats = [...new Set([...due, ...dueSoon, ...unconfirmed].map((l) => l.category).filter(Boolean))].sort();
+  const allCats = [...new Set([...due, ...dueSoon, ...unconfirmed, ...callbacks, ...upcoming].map((l) => l.category).filter(Boolean))].sort();
   const which = el('select', { id: 'cs-which' },
     el('option', { value: 'due' }, due.length ? `Due now (${due.length})` : `Not yet confirmed (${unconfirmed.length})`),
+    callbacks.length ? el('option', { value: 'callbacks' }, `Callbacks due (${callbacks.length})`) : null,
+    upcoming.length ? el('option', { value: 'upcoming' }, `Upcoming callbacks (${upcoming.length})`) : null,
     dueSoon.length ? el('option', { value: 'soon' }, `Due now + next 30 days (${combinedSoon.length})`) : null,
     noWebsiteSoon.length ? el('option', { value: 'nosite' }, `Due / soon, no website (${noWebsiteSoon.length})`) : null,
     el('option', { value: 'unconfirmed' }, `Not yet confirmed by phone (${unconfirmed.length})`));
   const cat = el('select', { id: 'cs-cat' }, el('option', { value: '' }, 'All categories'), ...allCats.map((c) => el('option', { value: c }, c)));
   const count = el('select', { id: 'cs-count' }, ...[10, 20, 40].map((n) => el('option', { value: String(n) }, `${n} listings`)), el('option', { value: '0' }, 'All'));
   const priv = el('input', { type: 'checkbox', id: 'cs-private' });
+  function selected() {
+    const chosen = pools[which.value].filter((l) => !cat.value || l.category === cat.value);
+    return count.value === '0' ? chosen : chosen.slice(0, Number(count.value));
+  }
   return el('section', { class: 'call-sheet-panel', 'aria-labelledby': 'cs-h' },
     el('h2', { id: 'cs-h' }, 'Print a call sheet'),
     el('p', { class: 'section-intro' }, 'Pick a batch to call this week, for example 10 at a time. The sheet lists each number, what the site says now, any visitor reports or open To-review questions, and boxes to tick.'),
@@ -936,11 +885,9 @@ function callSheetPanel({ due, dueSoon, unconfirmed, callsByListing, reportedByL
       el('div', { class: 'field' }, el('label', { for: 'cs-cat' }, 'Category'), cat),
       el('div', { class: 'field' }, el('label', { for: 'cs-count' }, 'How many'), count),
       el('div', { class: 'checks' }, el('label', {}, priv, 'Include my private notes'))),
-    el('p', {}, el('button', { type: 'button', onclick: () => {
-      let chosen = (pools[which.value] || []).filter((l) => !cat.value || l.category === cat.value);
-      if (count.value !== '0') chosen = chosen.slice(0, Number(count.value));
-      printCallSheet(chosen, reason, priv.checked, { callsByListing, reportedByListing });
-    } }, 'Print call sheet')));
+    el('p', { class: 'row' },
+      el('button', { type: 'button', onclick: () => printCallSheet(selected(), reason, priv.checked, { callsByListing, reportedByListing }) }, 'Print call sheet'),
+      el('button', { type: 'button', class: 'secondary', onclick: () => startCalls(selected()) }, 'Start Call Session')));
 }
 
 function printCallSheet(chosen, reason, withPrivate, { callsByListing = new Map(), reportedByListing = new Map() } = {}) {
@@ -951,12 +898,13 @@ function printCallSheet(chosen, reason, withPrivate, { callsByListing = new Map(
     el('p', { class: 'cs-sub' }, `Printed ${formatDate(todayLocal())} · ${chosen.length} listings. Ask: are the phone, hours, address, who can get help, cost and insurance still right?`),
     el('ol', {}, chosen.map((l) => {
       const rep = reportedByListing.get(l.id);
-      const repText = rep ? `${rep.total} report${rep.total === 1 ? '' : 's'} (${[rep.phone ? `phone: ${rep.phone}` : '', rep.closed ? `closed/moved: ${rep.closed}` : '', rep.full ? `full: ${rep.full}` : ''].filter(Boolean).join(', ')})` : '';
+      const repText = rep ? reportSummary(rep) : '';
       const qs = (callsByListing.get(l.id) || []).map((q) => (q.detail ? `${q.title} — ${q.detail.split('\n')[0]}` : q.title));
       return el('li', {},
         el('div', { class: 'cs-head' }, el('h2', {}, l.name), el('span', { class: 'cs-phone' }, l.phone || 'No phone listed')),
         el('p', { class: 'cs-meta' }, [l.category, l.town, reason(l)].filter(Boolean).join(' · ')),
         row('Hours', l.hours), row('Address', l.address), row('Who can get help', l.eligibility),
+        row('Cost', l.cost.join(', ')), row('Callback', formatDate(l.callback_on)),
         row('Insurance', [l.medicaid_plans.join(', '), l.medicaid_notes].filter(Boolean).join('. ')),
         row('Website', l.website),
         repText ? row('Visitor reports', repText) : null,
@@ -968,13 +916,18 @@ function printCallSheet(chosen, reason, withPrivate, { callsByListing = new Map(
   document.body.classList.add('print-call-sheet');
   window.print();
 }
-window.addEventListener('afterprint', () => document.body.classList.remove('print-call-sheet'));
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('print-call-sheet');
+  document.getElementById('call-sheet')?.remove();
+});
 
 // ---------- Retired (archive) ----------
 async function viewRetired({ again = null } = {}) {
+  const gen = viewGen;
   setNav('retired');
   document.title = 'Retired: Directory admin';
   const { listings } = await api('/listings');
+  if (gen !== viewGen) return;
   const retired = listings.filter((l) => l.retired);
   const list = el('ul', { class: 'items' }, retired.map((l, i) => {
     const next = retired[i + 1] ?? retired[i - 1];
@@ -984,11 +937,15 @@ async function viewRetired({ again = null } = {}) {
         el('p', { class: 'item-meta' }, [l.category, l.town].filter(Boolean).join(' · '))),
       el('div', { class: 'item-side' },
         el('span', { class: 'item-badges' }, questionsBadge(l.id, l.open_questions, l.name)),
-        el('button', { type: 'button', class: 'secondary', onclick: (e) => runAction(e.currentTarget, async () => {
-          await api(`/listings/${encodeURIComponent(l.id)}/restore`, { method: 'POST' });
+        el('button', { type: 'button', class: 'secondary', onclick: (e) => runPageAction(e.currentTarget, async () => {
+          await api(`/listings/${encodeURIComponent(l.id)}/restore`, { method: 'POST', body: expectedListing(l) });
+          if (gen !== viewGen) return;
           toast(`${l.name}: ${restoredMessage(l)}`);
           await viewRetired({ again: next ? `li[data-id="${CSS.escape(next.id)}"] button` : 'h1' })
-            .catch(() => { li.remove(); toast('Restored. The list couldn\'t refresh: reload the page to see it.', { long: true }); });
+            .catch(() => {
+              if (gen !== viewGen) return;
+              li.remove(); toast('Restored. The list couldn\'t refresh: reload the page to see it.', { long: true });
+            });
         }) }, 'Restore', el('span', { class: 'visually-hidden' }, `: ${l.name}`))));
     return li;
   }));
@@ -1001,42 +958,84 @@ async function viewRetired({ again = null } = {}) {
 
 // ---------- Barrier reports (anonymous, from the Community needs page) ----------
 async function viewBarriers() {
+  const gen = viewGen;
   setNav('barriers');
   document.title = 'Barrier reports: Directory admin';
-  const { reports } = await api('/barriers');
-  const labels = {};
-  try {
-    const res = await fetch('/api/barriers/summary', { headers: { Accept: 'application/json' } });
-    for (const b of (await res.json()).barriers) labels[b.id] = b.label;
-  } catch { /* labels fall back to ids */ }
-  const counts = {};
-  for (const r of reports) for (const b of r.barriers) counts[b] = (counts[b] || 0) + 1;
-  const top = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  if (!reports.length) {
+  const [data, summary] = await Promise.all([
+    api('/barriers'),
+    fetch('/api/barriers/summary', { headers: { Accept: 'application/json' } })
+      .then(res => res.json()).catch(() => null),
+  ]);
+  if (gen !== viewGen) return;
+  const labels = new Map((summary?.barriers || []).map(b => [b.id, b.label]));
+  const { reports, totals } = data;
+  const total = totals?.total_reports ?? data.total ?? reports.length;
+  if (!total) {
     show(pageHead('Barrier reports'), emptyState('No reports yet', 'Anonymous reports from the Community needs page will show here.'));
     return;
   }
+  const byBarrier = totals?.by_barrier ?? Object.create(null);
+  const byCounty = totals?.by_county ?? Object.create(null);
+  const grouped = Array.isArray(totals);
+  if (grouped) {
+    for (const { barrier, count } of totals) byBarrier[barrier] = (byBarrier[barrier] || 0) + count;
+  }
+  // Older APIs may return only barrier/county pairs. Adding those counts
+  // would count multi-barrier reports more than once in their county.
+  const countBarriers = !grouped && !totals?.by_barrier;
+  const countCounties = !totals?.by_county;
+  function countPage(rows) {
+    for (const r of rows) {
+      if (countBarriers) {
+        for (const b of r.barriers) byBarrier[b] = (byBarrier[b] || 0) + 1;
+      }
+      if (countCounties) byCounty[r.county] = (byCounty[r.county] || 0) + 1;
+    }
+  }
+  let counted = reports.length;
+  if (countBarriers || countCounties) {
+    countPage(reports);
+    while (counted < total && data.limit) {
+      try {
+        const page = await api(`/barriers?limit=${data.limit}&offset=${counted}`);
+        if (gen !== viewGen) return;
+        if (page.offset !== counted || page.total !== total || !page.reports.length) break;
+        countPage(page.reports);
+        counted += page.reports.length;
+      } catch {
+        if (gen !== viewGen) return;
+        break;
+      }
+    }
+  }
+  const scope = fallback => fallback && counted < total ? `Latest ${counted} reports` : 'All reports';
+  const tally = (counts, label) => el('ul', { class: 'tally' },
+    Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([key, n]) =>
+      el('li', {}, el('span', { class: 'tally-label' }, label(key)), el('span', { class: 'tally-count' }, String(n)))));
   show(
     pageHead('Barrier reports'),
-    el('p', { class: 'lede' }, `${reports.length} anonymous reports. Comments are only visible here. The public page shows totals only, and hides any number under 5.`),
-    el('h2', {}, 'All reports by barrier (exact counts, admin only)'),
-    el('ul', { class: 'tally' }, top.map(([b, n]) => el('li', {}, el('span', { class: 'tally-label' }, labels[b] || b), el('span', { class: 'tally-count' }, String(n))))),
+    el('p', { class: 'lede' }, `${total} anonymous reports. Comments are only visible here. The public page shows totals only, and hides any number under 5.`),
+    el('h2', {}, `${scope(countBarriers)} by barrier (exact counts, admin only)`),
+    tally(byBarrier, b => labels.get(b) || b),
+    el('h2', {}, `${scope(countCounties)} by county (exact counts, admin only)`),
+    tally(byCounty, county => county || 'Unspecified'),
     el('h2', {}, 'Latest reports'),
     el('ul', { class: 'note-list' }, reports.map((r) => el('li', { class: 'note-card' },
       el('p', { class: 'note-meta' }, `${formatDateTime(r.created_at)} · ${r.county}${r.reporter ? ` · ${r.reporter}` : ''}`),
-      el('ul', { class: 'chips', 'aria-label': 'Barriers' }, r.barriers.map((b) => el('li', {}, labels[b] || b))),
+      el('ul', { class: 'chips', 'aria-label': 'Barriers' }, r.barriers.map((b) => el('li', {}, labels.get(b) || b))),
       r.comment ? el('p', { class: 'note-text' }, el('span', { class: 'note-label' }, 'Comment: '), r.comment) : null))),
   );
 }
 
-// ---------- "Don't see the help you need?" messages (anonymous) ----------
 // ---------- Site notice ----------
 // One short message under the crisis bar on every public page, e.g. "Code Blue
 // shelter open tonight". Optional last day; after it the notice hides itself.
 async function viewNotice() {
+  const gen = viewGen;
   setNav('notice');
   document.title = 'Site notice: Directory admin';
-  const { notice } = await api('/notice');
+  const [{ notice }, pause] = await Promise.all([api('/notice'), api('/pause')]);
+  if (gen !== viewGen) return;
   const message = el('textarea', { id: 'n-message', rows: 3, maxlength: 280, 'aria-describedby': 'n-message-hint n-message-err' });
   message.value = notice.message;
   const count = el('span', { class: 'hint', id: 'n-count', 'aria-live': 'polite' });
@@ -1059,14 +1058,19 @@ async function viewNotice() {
   showStatus(notice);
   async function save(values, button) {
     msgErr.hidden = true; endErr.hidden = true; message.removeAttribute('aria-invalid'); endsOn.removeAttribute('aria-invalid');
+    if (form.inert) return;
+    form.inert = true;
     await runAction(button, async () => {
       try {
         const r = await api('/notice', { method: 'PUT', body: values });
+        if (gen !== viewGen) return;
         message.value = r.notice.message; endsOn.value = r.notice.ends_on; updateCount(); showStatus(r.notice);
         savedMessage = r.notice.message; dirty = false;
         toast(r.notice.message ? 'Notice saved. It shows on the public site now.' : 'Notice cleared.');
         button.disabled = false;
       } catch (err) {
+        if (gen !== viewGen) return;
+        form.inert = false;
         const e = err.data?.errors || {};
         if (e.message) { msgErr.textContent = e.message; msgErr.hidden = false; message.setAttribute('aria-invalid', 'true'); message.focus(); }
         if (e.ends_on) { endErr.textContent = e.ends_on; endErr.hidden = false; endsOn.setAttribute('aria-invalid', 'true'); if (!e.message) endsOn.focus(); }
@@ -1074,6 +1078,7 @@ async function viewNotice() {
         throw err;
       }
     });
+    if (gen === viewGen) form.inert = false;
   }
   const form = el('form', { class: 'notice-form', novalidate: true, onsubmit: (e) => {
     e.preventDefault();
@@ -1095,7 +1100,7 @@ async function viewNotice() {
     el('p', { class: 'lede' }, 'A short message shown under the red crisis bar on every public page. Use it for things like Code Blue nights, a closed office, or when HEAP opens.'),
     status,
     form,
-    await pauseSection(),
+    pauseSection(pause),
   );
 }
 
@@ -1103,18 +1108,19 @@ async function viewNotice() {
 // One switch that makes every public page show only the crisis numbers and 211
 // (for example if wrong information spreads, or the site is attacked). The
 // admin panel keeps working. Two steps, so it can't be pressed by accident.
-async function pauseSection() {
+function pauseSection(initial) {
+  const gen = viewGen;
   const box = el('section', { class: 'pause-box', 'aria-labelledby': 'pause-h' });
-  async function render(state) {
+  function render(state) {
     const confirmArea = el('div', { class: 'pause-confirm', hidden: true });
     const statusText = state.paused
       ? 'The public site is PAUSED. Visitors see only the crisis numbers and 211.'
       : 'The public site is on.';
     const set = (paused, button) => runAction(button, async () => {
       const r = await api('/pause', { method: 'PUT', body: { paused } });
-      updatePauseBanner(r.paused);
+      if (gen !== viewGen) return;
       toast(r.paused ? 'The public site is paused.' : 'The public site is back on.');
-      box.replaceChildren(...(await render(r)));
+      box.replaceChildren(...render(r));
     });
     const main = state.paused
       ? el('button', { type: 'button', onclick: (e) => set(false, e.currentTarget) }, 'Turn the public site back on')
@@ -1125,7 +1131,7 @@ async function pauseSection() {
         el('button', { type: 'button', class: 'danger', onclick: (e) => set(true, e.currentTarget) }, 'Yes, pause it now'),
         el('button', { type: 'button', class: 'secondary', onclick: () => { confirmArea.hidden = true; } }, 'Cancel')));
     return [
-      el('h2', { id: 'pause-h' }, 'Emergency pause'),
+      el('h2', { id: 'pause-h', tabindex: '-1' }, 'Site pause'),
       el('p', { class: `pause-status${state.paused ? ' on' : ''}`, role: 'status' }, statusText),
       state.backup_switch ? el('p', { class: 'note' }, 'The backup switch (SITE_PAUSED in the Cloudflare dashboard) is on, so the site stays paused until that setting is removed. See HANDOFF.md.') : null,
       el('p', { class: 'note' }, 'Use this if wrong information is spreading or the site is being misused. This admin panel keeps working while the site is paused.'),
@@ -1133,38 +1139,32 @@ async function pauseSection() {
       confirmArea,
     ].filter(Boolean);
   }
-  box.replaceChildren(...(await render(await api('/pause'))));
+  box.replaceChildren(...render(initial));
   return box;
 }
 
-function updatePauseBanner(paused) {
-  let b = document.getElementById('pause-banner');
-  if (!paused) { b?.remove(); return; }
-  if (b) return;
-  b = el('p', { id: 'pause-banner', class: 'pause-banner', role: 'status' }, 'The public site is paused. ', el('a', { href: '#/notice' }, 'Turn it back on'));
-  document.querySelector('.admin-header')?.after(b);
-}
-
-// ---------- Open question kinds & labels (shown on each listing's Edit page) ----------
-const REVIEW_KINDS = {
-  decision: { label: 'Decision', buttons: [['yes', 'Yes, do it'], ['later', 'Not now'], ['no', 'No']] },
-  idea: { label: 'Idea', buttons: [['yes', 'Yes, do it'], ['later', 'Not now'], ['no', 'No']] },
-  fyi: { label: 'Claude decided', buttons: [['ok', 'OK'], ['change', 'Change this']] },
-  check: { label: 'Check', buttons: [['done', 'Done'], ['dismissed', 'Not needed']] },
-  call: { label: 'Phone call', buttons: [['done', 'Done'], ['dismissed', 'Not needed']] },
-  task: { label: 'Task', buttons: [['done', 'Done'], ['dismissed', 'Not needed']] },
-  info: { label: 'Report', buttons: [] },
-};
-const REVIEW_ANSWERS = { yes: 'Yes, do it', later: 'Not now', no: 'No', ok: 'OK', change: 'Change this', done: 'Done', dismissed: 'Not needed' };
-
 // ---------- Categories & plans ----------
 async function viewLists() {
+  const gen = viewGen;
   setNav('lists');
   document.title = 'Categories and plans: Directory admin';
-  const [c, p] = await Promise.all([api('/lists/categories'), api('/lists/plans')]);
+  const data = await loadLists();
+  if (gen !== viewGen) return;
+  const [c, p] = data;
 
   function section(kind, title, items, help) {
     const ul = el('ul', { class: 'items list-items' });
+    // Each response replaces this entire list. Serialize changes within it.
+    async function change(path, options) {
+      const panel = ul.parentNode;
+      if (panel.inert) return;
+      panel.inert = true;
+      try {
+        return await api(path, options);
+      } finally {
+        if (gen === viewGen) panel.inert = false;
+      }
+    }
     const draw = (rows) => ul.replaceChildren(...rows.map((item) => {
       // Names the site's safety features, search words or Learn page use can't
       // be renamed here (the server refuses too); the note says why.
@@ -1174,20 +1174,27 @@ async function viewLists() {
         el('span', { class: 'grow' }, input, item.locked ? el('span', { class: 'locked-note' }, 'Locked') : null),
         el('span', { class: 'used' }, `${item.used} listing${item.used === 1 ? '' : 's'}`),
         el('button', { type: 'button', class: 'secondary rename', disabled: item.locked, onclick: (e) => runAction(e.currentTarget, async () => {
-          const r = await api(`/lists/${kind}/${encodeURIComponent(item.name)}`, { method: 'PUT', body: { name: input.value } });
-          draw(r.items); await loadLists(); toast('Renamed. Listings using it were updated.');
+          const r = await change(`/lists/${kind}/${encodeURIComponent(item.name)}`, { method: 'PUT', body: { name: input.value } });
+          if (gen !== viewGen || !r) return;
+          update(r.items, 'Renamed. Listings using it were updated.');
         }) }, 'Rename', el('span', { class: 'visually-hidden' }, `: ${item.name}`)),
         // Remove only works when nothing uses the item; otherwise the button is
         // disabled and the "N listings" count beside it says why. The server
         // refuses too, and runAction shows its reason if that ever happens.
         el('button', { type: 'button', class: 'danger', disabled: item.used > 0 || item.locked, onclick: (e) => {
           runAction(e.currentTarget, async () => {
-            const r = await api(`/lists/${kind}/${encodeURIComponent(item.name)}`, { method: 'DELETE' });
-            draw(r.items); await loadLists(); toast('Removed.');
+            const r = await change(`/lists/${kind}/${encodeURIComponent(item.name)}`, { method: 'DELETE' });
+            if (gen !== viewGen || !r) return;
+            update(r.items, 'Removed.');
           });
         } }, 'Remove', el('span', { class: 'visually-hidden' }, `${item.used > 0 || item.locked ? ' (in use)' : ''}: ${item.name}`)));
     }));
     draw(items);
+    function update(items, message) {
+      lists[kind] = items.map(item => item.name);
+      draw(items);
+      toast(message);
+    }
     const addInput = el('input', { type: 'text', id: `add-${kind}`, 'aria-describedby': `add-${kind}-err` });
     return [el('section', { class: 'list-section', 'aria-labelledby': `h-${kind}` },
       el('h2', { id: `h-${kind}` }, title),
@@ -1197,10 +1204,14 @@ async function viewLists() {
         e.preventDefault();
         const err = e.currentTarget.parentNode.querySelector(`#add-${kind}-err`);
         try {
-          const r = await api(`/lists/${kind}`, { method: 'POST', body: { name: addInput.value } });
+          const r = await change(`/lists/${kind}`, { method: 'POST', body: { name: addInput.value } });
+          if (gen !== viewGen || !r) return;
           addInput.value = ''; addInput.removeAttribute('aria-invalid'); err.hidden = true; err.textContent = '';
-          draw(r.items); await loadLists(); toast('Added.');
-        } catch (x) { addInput.setAttribute('aria-invalid', 'true'); err.textContent = x.message; err.hidden = false; addInput.focus(); }
+          update(r.items, 'Added.');
+        } catch (x) {
+          if (gen !== viewGen) return;
+          addInput.setAttribute('aria-invalid', 'true'); err.textContent = x.message; err.hidden = false; addInput.focus();
+        }
       } },
       el('div', { class: 'field' }, el('label', { for: `add-${kind}` }, `Add a ${kind === 'plans' ? 'plan' : 'category'}`), addInput),
       el('button', { type: 'submit' }, 'Add')),
@@ -1261,43 +1272,17 @@ export function listingFromRequest(r) {
   };
 }
 
-// `again` is set when the page is rebuilt after Mark handled: the scroll
-// position is kept and focus goes to the next new request's heading (or the
-// "Handled" summary when none are left) instead of the top of the page.
-// The small number next to a menu item ("To review 131", "Requests 1").
-function setNavCount(nav, n) {
-  const badge = document.querySelector(`[data-nav="${nav}"] .count`);
-  if (!badge) return;
-  if (!n) { badge.replaceChildren(); return; }
-  const label = badge.dataset.label;
-  badge.replaceChildren(String(n), label ? el('span', { class: 'visually-hidden' }, ` ${label}`) : '');
-}
-
-// New (not yet handled) provider requests, for the menu count.
-function refreshRequestCount() {
-  api('/requests').then(({ requests }) => setNavCount('requests', requests.filter((r) => r.status === 'New').length))
-    .catch(() => { /* the count is a convenience */ });
-}
-
-function refreshRecheckCount() {
-  api('/recheck').then(({ listings = [], reported = [] }) => {
-    setNavCount('recheck', new Set([...listings.map((l) => l.id), ...reported.map((r) => r.id)]).size);
-  }).catch(() => { /* the count is a convenience */ });
-}
-
-async function viewRequests({ again = null } = {}) {
+let linkedRequest = null;
+async function viewRequests({ again = null, offset = 0 } = {}) {
+  const gen = viewGen;
   setNav('requests');
   document.title = 'Requests: Directory admin';
-  let data;
-  let allListings = [];
-  try {
-    const [reqData, listData] = await Promise.all([api('/requests'), api('/listings').catch(() => ({ listings: [] }))]);
-    data = reqData;
-    allListings = listData.listings || [];
-  } catch (err) {
-    if (err.status === 404) { show(pageHead('Requests'), emptyState('Not set up yet', 'The provider request form is not set up yet (Phase 5).')); return; }
-    throw err;
-  }
+  const [data, { listings: allListings }] = await Promise.all([
+    api(`/requests?limit=25&offset=${offset}`),
+    api('/listings').catch(() => ({ listings: [] })),
+    loadLists(),
+  ]);
+  if (gen !== viewGen) return;
   const byId = new Map(allListings.map((l) => [l.id, l]));
   const byName = new Map(allListings.map((l) => [l.name.trim().toLowerCase(), l]));
   const matchListing = (org) => {
@@ -1306,16 +1291,19 @@ async function viewRequests({ again = null } = {}) {
     const clean = correctionListingName(org).toLowerCase();
     return clean && byName.has(clean) ? byName.get(clean) : null;
   };
-  const { requests } = data;
+  const { requests, total, limit } = data;
+  const pager = () => el('nav', { class: 'row pager', 'aria-label': 'Request pages' },
+    offset ? el('a', { class: 'button secondary', href: `#/requests?offset=${Math.max(0, offset - limit)}` }, 'Previous page') : null,
+    requests.length ? `${offset + 1}–${offset + requests.length} of ${total} · New first` : '',
+    offset + limit < total ? el('a', { class: 'button secondary', href: `#/requests?offset=${offset + limit}` }, 'Next page') : null);
   const open = requests.filter((r) => r.status === 'New');
-  setNavCount('requests', open.length);
   const handled = requests.filter((r) => r.status !== 'New');
 
   const card = (r) => {
     const note = el('input', { type: 'text', id: `note-${r.id}`, placeholder: 'e.g. Declined: outside our area' });
     const isCorrection = r.fields.request_type === 'correction';
     const isNew = r.status === 'New';
-    const current = isCorrection ? matchListing(r.fields.organization) : null;
+    const current = r.listing_id ? byId.get(r.listing_id) : isCorrection ? matchListing(r.fields.organization) : null;
     const currentBox = current ? el('div', { class: 'current-listing-box' },
       el('p', { class: 'current-listing-title' }, 'What our listing shows right now'),
       el('dl', {}, [
@@ -1345,7 +1333,9 @@ async function viewRequests({ again = null } = {}) {
         return v ? [el('dt', {}, label), el('dd', {}, v)] : [];
       })),
       isNew ? el('div', { class: 'request-actions' },
-        isCorrection
+        r.listing_id ? el('a', { class: 'button', href: `#/edit/${encodeURIComponent(r.listing_id)}?handle_request_id=${r.id}`,
+          onclick: () => { linkedRequest = { id: r.id, correction: r.fields.correction || r.fields.services, note: note.value }; },
+        }, 'Edit listing & mark handled') : isCorrection
           ? el('p', { class: 'next-step' }, 'Next: ',
             correctionListingId(r.fields.organization)
               ? el('a', { href: `#/edit/${encodeURIComponent(correctionListingId(r.fields.organization))}` }, 'open the listing')
@@ -1358,42 +1348,73 @@ async function viewRequests({ again = null } = {}) {
             } }, 'Create listing from this', el('span', { class: 'visually-hidden' }, `: ${r.fields.organization || 'request'}`))),
         el('div', { class: 'toolbar handled-row' },
           el('div', { class: 'field' }, el('label', { for: `note-${r.id}` }, 'Short reason (optional)'), note),
-          el('button', { type: 'button', class: 'secondary', onclick: (e) => runAction(e.currentTarget, async () => {
+          el('button', { type: 'button', class: 'secondary', onclick: (e) => runPageAction(e.currentTarget, async () => {
             await api(`/requests/${encodeURIComponent(r.id)}/handled`, { method: 'POST', body: { note: note.value } });
+            if (gen !== viewGen) return;
             toast('Marked handled.');
-            await viewRequests({ again: next ? `#req-${next.id}` : '.handled summary' });
+            await viewRequests({ offset, again: next ? `#req-${next.id}` : '.handled summary' });
           }) }, 'Mark handled', el('span', { class: 'visually-hidden' }, `: ${r.fields.organization || 'request'}`)))) : null,
     );
   };
 
   const page = [
-    pageHead('Provider requests'),
-    open.length ? el('p', { class: 'lede' }, `${open.length} new. Call or email the provider to confirm details before creating a listing.`) : null,
-    open.length ? open.map(card) : emptyState('No new requests', 'When a provider fills in the request form, it shows here and in your email.'),
-    handled.length ? el('details', { class: 'handled' }, el('summary', {}, `Handled (${handled.length})`), ...handled.map(card)) : null,
+    pageHead('Provider requests'), pager(),
+    open.length ? el('p', { class: 'lede' }, `${open.length} new on this page. Call or email the provider to confirm details before creating a listing.`) : null,
+    open.length ? open.map(card) : offset ? null : emptyState('No new requests', 'When a provider fills in the request form, it shows here and in your email.'),
+    handled.length ? el('details', { class: 'handled', open: !open.length }, el('summary', {}, `Handled (${handled.length})`), ...handled.map(card)) : null,
+    total > limit ? pager() : null,
   ];
   if (again) showKeepingPlace({ focus: again }, ...page);
   else show(...page);
 }
 
 // ---------- router ----------
-// The address of the page on screen, so a cancelled "Leave without saving?"
-// puts the address (and the menu) back in step with it.
-let shownHash = location.hash || '#/listings';
+function hasUnsaved() {
+  return dirty || main.querySelector('[data-unsaved]') || main.querySelector('#f-verify-note')?.value;
+}
+
+function focusSection(target) {
+  const node = document.getElementById(target) || main;
+  node.focus({ preventScroll: true });
+  node.scrollIntoView({ block: 'start' });
+}
+
+document.querySelector('.skip-link').addEventListener('click', (event) => {
+  event.preventDefault();
+  focusSection('main');
+});
+// Keep the current route when skipping navigation or cancelling a page change.
+let shownHash = location.hash === '#main' ? '#/listings' : location.hash || '#/listings';
 async function route() {
-  const keptAsDraft = Boolean(document.querySelector('.listing-form'));
-  if (dirty && !confirm(`You have unsaved changes. Leave without saving?${keptAsDraft ? ' (They are kept on this device: open the listing again to put them back.)' : ''}`)) {
+  if (location.hash === '#main') {
     history.replaceState(null, '', shownHash);
+    if (!main.querySelector('.loading')) { focusSection('main'); return; }
+  }
+  if (main.querySelector('.call-form[aria-busy="true"]')) {
+    history.replaceState(null, '', shownHash);
+    toast('Please wait for the call to save.');
+    return;
+  }
+  if (hasUnsaved() && !confirm('You have unsaved changes. Leave without saving?')) {
+    history.replaceState(null, '', shownHash);
+    const filter = main.querySelector('.pills input');
+    if (filter) filter.checked = shownHash.includes('linked=no');
     return;
   }
   pendingDraft?.();
-  viewGen++;
+  const gen = beginView();
+  main.inert = false;
+  main.replaceChildren(el('p', { class: 'loading', role: 'status' }, 'Loading…'));
   dirty = false;
   const hash = location.hash || '#/listings';
   shownHash = hash;
   try {
-    if (hash.startsWith('#/edit/')) await viewEdit(decodeURIComponent(hash.slice(7)));
-    else if (hash.startsWith('#/new')) {
+    const [path, query] = hash.split('?');
+    const params = new URLSearchParams(query);
+    if (path.startsWith('#/edit/')) {
+      const handleRequest = Number(params.get('handle_request_id')) || null;
+      await viewEdit(decodeURIComponent(path.slice(7)), { handleRequest });
+    } else if (hash.startsWith('#/new')) {
       let prefill = null;
       let fromRequest = null;
       let okToPublish = false;
@@ -1404,17 +1425,31 @@ async function route() {
         } catch { /* ignore */ }
       }
       await viewEdit(null, { prefill, fromRequest, okToPublish });
-    } else if (hash === '#/recheck') await viewRecheck();
-    else if (hash === '#/lists') await viewLists();
-    else if (hash === '#/requests') await viewRequests();
+    } else if (path === '#/calls') {
+      await loadLists();
+      if (gen !== viewGen) return;
+      await viewCalls(lists.plans, gen);
+    } else if (path.startsWith('#/recheck')) {
+      const section = path.split('/')[2];
+      await viewRecheck({ openSoon: section === 'soon' });
+      if (gen !== viewGen) return;
+      if (section) focusSection(`${section}-h`);
+    } else if (hash === '#/lists') await viewLists();
+    else if (path === '#/requests') await viewRequests({ offset: Number(params.get('offset')) || 0 });
     else if (hash === '#/retired') await viewRetired();
     else if (hash === '#/barriers') await viewBarriers();
-    else if (hash === '#/suggestions') { location.replace('#/listings'); return; }
-    else if (hash === '#/review') { listFilters.questions = true; location.replace('#/listings'); return; }
+    else if (path === '#/automation' || path.startsWith('#/automation/')) {
+      const section = path.split('/')[2];
+      if (section === 'discoveries') await loadLists();
+      if (gen !== viewGen) return;
+      await viewAutomation(section, lists.categories, COUNTIES);
+    }
+    else if (path === '#/review') await viewReview(params);
+    else if (path === '#/notice/pause') { await viewNotice(); if (gen === viewGen) focusSection('pause-h'); }
     else if (hash === '#/notice') await viewNotice();
     else await viewListings();
   } catch (err) {
-    showError(err);
+    if (gen === viewGen) showError(err);
   }
 }
 
@@ -1424,6 +1459,7 @@ let exporting = false;
 document.querySelector('.util-export')?.addEventListener('click', async (e) => {
   e.preventDefault();
   if (exporting) return;
+  const gen = viewGen;
   exporting = true;
   const link = e.currentTarget;
   toast('Preparing the Excel file…', { long: true });
@@ -1440,27 +1476,32 @@ document.querySelector('.util-export')?.addEventListener('click', async (e) => {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    toast('Excel file downloaded.');
+    if (gen === viewGen) toast('Excel file downloaded.');
   } catch (err) {
-    toast(err.message, { long: true });
+    if (gen === viewGen) toast(err.message, { long: true });
   } finally {
     exporting = false;
   }
 });
 
-window.addEventListener('hashchange', route);
-window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', (e) => { if (hasUnsaved()) { e.preventDefault(); e.returnValue = ''; } });
 
 (async () => {
+  const gen = viewGen;
   try {
-    const [{ email }] = await Promise.all([api('/whoami'), loadLists()]);
+    const [{ email }, region] = await Promise.all([api('/whoami'), api('/region')]);
+    if (gen !== viewGen) return;
+    COUNTIES = region.counties;
+    setRegionTimezone(region.timezone);
+    // Route the latest hash only after the initial settings are ready.
+    window.addEventListener('hashchange', route);
     document.getElementById('who').textContent = `Logged in as ${email}`;
-    api('/pause').then((p) => updatePauseBanner(p.paused)).catch(() => { /* banner is a convenience */ });
-    // Waiting counts next to "Due for re-check" and "Requests".
-    refreshRecheckCount();
-    refreshRequestCount();
+    refreshHealth();
+    window.addEventListener('admin-write', refreshHealth);
+    window.setInterval(() => { if (!document.hidden) refreshHealth(); }, 60_000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshHealth(); });
     await route();
   } catch (err) {
-    showError(err);
+    if (gen === viewGen) showError(err);
   }
 })();

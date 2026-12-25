@@ -41,6 +41,7 @@ export async function getAdmin(request, env) {
       audience,
       algorithms: ['RS256'],
     });
+    if (typeof payload.exp !== 'number') return null;
     const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
     return email && email === adminEmail ? { email } : null;
   } catch {

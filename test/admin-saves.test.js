@@ -3,8 +3,9 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { env } from 'cloudflare:test';
-import { call, token, resetDb, validListing, countRows, OWNER } from './helpers.js';
-import { todayLocal, dueForRecheck, dueSoonForRecheck } from '../src/db/admin.js';
+import { call, token, resetDb, validListing, countRows, interceptListingWrite, OWNER } from './helpers.js';
+import { REGION } from '../src/region.js';
+import { exportSheets, todayLocal, dueForRecheck, dueSoonForRecheck } from '../src/db/admin.js';
 
 async function getListing(t, id) {
   return (await call(`/api/admin/listings/${id}`, { as: t })).json();
@@ -15,6 +16,86 @@ describe('Admin saves', () => {
   beforeEach(async () => {
     await resetDb();
     t = await token();
+  });
+
+  it('protects created fields and masks manually redacted history in both admin views', async () => {
+    const res = await call('/api/admin/listings', { as: t, method: 'POST', body: validListing() });
+    const { listing } = await res.json();
+    expect(await env.DB.prepare("SELECT protected_by FROM field_protections WHERE listing_id=? AND field='website'")
+      .bind(listing.id).first()).toMatchObject({ protected_by: OWNER });
+    await env.DB.prepare("UPDATE listing_history SET redacted=1, old_value='secret', new_value='secret'").run();
+    const { history } = await getListing(t, listing.id);
+    expect(history[0]).toMatchObject({ old_value: '[redacted]', new_value: '[redacted]', old_json: '', new_json: '' });
+    const sheet = (await exportSheets(env.DB)).find((s) => s.name === 'Change history');
+    expect(sheet.rows[1].slice(2, 4)).toEqual(['[redacted]', '[redacted]']);
+  });
+
+  it('blocks deletion when a listing starts using a plan during the request', async () => {
+    const DB = {
+      prepare: (sql) => env.DB.prepare(sql),
+      async batch(statements) {
+        await env.DB.prepare(`UPDATE listings SET medicaid_plans='["United Healthcare"]' WHERE id='sample-food-pantry'`).run();
+        return env.DB.batch(statements);
+      },
+    };
+    const res = await call('/api/admin/lists/plans/United%20Healthcare', { method: 'DELETE', as: t, envExtra: { DB } });
+    expect(res.status).toBe(409);
+    expect(await env.DB.prepare("SELECT name FROM medicaid_plans WHERE name='United Healthcare'").first()).toBeTruthy();
+    expect((await env.DB.prepare('SELECT public_revision FROM site_notice').first()).public_revision).toBe(1);
+  });
+
+  it('returns the region timezone and barrier totals across all pages', async () => {
+    expect((await (await call('/api/admin/region', { as: t })).json()).timezone).toBe(REGION.timezone);
+    await env.DB.prepare(`WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n WHERE x<501)
+      INSERT INTO barrier_reports (county, barriers) SELECT 'Warren', '["food","jobs"]' FROM n`).run();
+    const data = await (await call('/api/admin/barriers?limit=1', { as: t })).json();
+    expect(data.reports).toHaveLength(1);
+    expect(data.total).toBe(501);
+    expect(data.totals).toEqual(['food', 'jobs'].map((barrier) => ({ barrier, county: 'Warren', count: 501 })));
+  });
+
+  it('restores just one validated field and refuses redacted or incomplete history', async () => {
+    const path = '/api/admin/listings/sample-food-pantry';
+    await call(path, { as: t, method: 'PATCH', body: { expected_version: 1, tags: ['new'], hours: 'Monday' } });
+    const { history, total } = await (await call(path + '?limit=1&offset=1', { as: t })).json();
+    expect(total).toBe(2);
+    expect(history).toHaveLength(1);
+    const h = history[0];
+    expect(h).toMatchObject({ field: 'tags', proposal_id: null, redacted: 0 });
+    expect(h.operation_id).toBeTruthy();
+    const restore = (expected_version) => call(path + '/restore-field', { method: 'POST', as: t, body: { history_id: h.id, expected_version } });
+    expect((await restore(1)).status).toBe(409);
+    const restored = await (await restore(2)).json();
+    expect(restored.listing).toMatchObject({ hours: 'Monday', tags: ['food pantry', 'groceries'], version: 3 });
+    expect((await getListing(t, 'sample-food-pantry')).history[0]).toMatchObject({ old_json: h.new_json, new_json: h.old_json });
+    for (const [redacted, old] of [[1, h.new_json], [0, ''], [0, '{'], [0, '["Client SSN 123-45-6789"]']]) {
+      await env.DB.prepare('UPDATE listing_history SET redacted = ?, old_json = ? WHERE id = ?').bind(redacted, old, h.id).run();
+      expect((await restore(3)).status).toBe(422);
+    }
+    expect(await countRows('listing_history')).toBe(3);
+    expect((await env.DB.prepare('SELECT public_revision FROM site_notice').first()).public_revision).toBe(3);
+  });
+
+  it('rolls back the entire managed rename on a concurrent listing edit', async () => {
+    const DB = interceptListingWrite(async (statements) => {
+      await env.DB.prepare("UPDATE listings SET version = version + 1 WHERE id = 'sample-dental-clinic'").run();
+      return env.DB.batch(statements);
+    });
+    const res = await call('/api/admin/lists/plans/Fidelis', { method: 'PUT', as: t, body: { name: 'New Plan' }, envExtra: { DB } });
+    expect(res.status).toBe(409);
+    expect(await env.DB.prepare("SELECT name FROM medicaid_plans WHERE name = 'New Plan'").first()).toBeNull();
+    expect(await countRows('listing_history')).toBe(0);
+    expect((await getListing(t, 'sample-dental-clinic')).listing.medicaid_plans).toContain('Fidelis');
+  });
+
+  it('paginates requests with even the oldest open request first', async () => {
+    await env.DB.prepare("INSERT INTO provider_requests (fields) VALUES ('{}')").run();
+    await env.DB.prepare(`WITH RECURSIVE nums(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM nums WHERE n < 501)
+      INSERT INTO provider_requests (fields, status) SELECT '{}', 'Handled' FROM nums`).run();
+    const page = async (offset) => (await call('/api/admin/requests?limit=1&offset=' + offset, { as: t })).json();
+    expect(await page(0)).toMatchObject({ total: 502, requests: [{ status: 'New' }] });
+    expect(await page(1)).toMatchObject({ requests: [{ status: 'Handled' }] });
+    expect((await page(502)).requests).toEqual([]);
   });
 
   it('creates a listing with a link-friendly id and cleaned values', async () => {
@@ -306,5 +387,51 @@ describe('Admin saves', () => {
   it('won\'t add a duplicate category', async () => {
     const res = await call('/api/admin/lists/categories', { method: 'POST', as: t, body: { name: 'food' } });
     expect(res.status).toBe(409);
+  });
+
+  it('requires a version or timestamp and complete PUT visibility and status', async () => {
+    const path = '/api/admin/listings/sample-internal-contacts';
+    for (const method of ['PUT', 'PATCH']) {
+      const res = await call(path, { as: t, method, body: validListing({ expected_updated_at: undefined }) });
+      expect(res.status).toBe(400);
+    }
+    for (const field of ['status', 'visibility', 'private_notes']) {
+      const res = await call(path, { as: t, method: 'PUT', body: validListing({ [field]: undefined }) });
+      expect(res.status).toBe(422);
+    }
+    expect((await getListing(t, 'sample-internal-contacts')).listing.visibility).toBe('Internal');
+  });
+
+  it('validates partial changes, preserves unrelated fields and rejects stale no-ops and actions', async () => {
+    const id = 'sample-internal-contacts';
+    const path = '/api/admin/listings/' + id;
+    const patch = (body) => call(path, { method: 'PATCH', as: t, body: { expected_version: 1, ...body } });
+    expect((await patch({ phone: 988 })).status).toBe(422);
+    const { listing } = await (await patch({ tags: ['one, two'], phone: '988', retired: true, version: 99 })).json();
+    expect(listing).toMatchObject({ visibility: 'Internal', retired: false, phone: '988', version: 2 });
+    expect((await patch({ phone: '988' })).status).toBe(409);
+    expect((await call(path, { method: 'PUT', as: t, body: { ...listing, expected_version: 1 } })).status).toBe(409);
+    for (const action of ['verify', 'retire', 'restore']) {
+      expect((await call(path + '/' + action, { method: 'POST', as: t, body: { expected_version: 1 } })).status).toBe(409);
+    }
+    const { history } = await getListing(t, id);
+    expect(history).toHaveLength(2);
+    const tags = history.find((h) => h.field === 'tags');
+    expect(JSON.parse(tags.old_json)).toEqual(['internal']);
+    expect(JSON.parse(tags.new_json)).toEqual(['one, two']);
+    expect((await patch({ expected_version: 2, tags: ['one', 'two'] })).status).toBe(200);
+    expect((await getListing(t, id)).listing.version).toBe(3);
+  });
+
+  it('rejects future evidence, credentials, reserved IDs and numeric text fields', async () => {
+    const post = (extra) => call('/api/admin/listings', { method: 'POST', as: t, body: validListing(extra) });
+    for (const extra of [
+      { last_verified: '2999-01-01' }, { last_checked_online: '2999-01-01' },
+      { sources: [{ url: 'https://example.org', seen: '2999-01-01' }] },
+      { website: 'https://user:pass@example.org/' }, { phone: 988 }, { name: 42 }, { id: 'h-reserved' },
+    ]) expect((await post(extra)).status).toBe(422);
+    const plan = 'p'.repeat(80);
+    await call('/api/admin/lists/plans', { method: 'POST', as: t, body: { name: plan } });
+    expect((await post({ phone: '988', medicaid_plans: [plan] })).status).toBe(201);
   });
 });

@@ -31,13 +31,50 @@
     serves_counties: 0.8, medicaid_plans: 0.8, description: 0.7, eligibility: 0.5,
   };
   var DV = 'Domestic Violence';
-  // Longest search the page reads; the rest of a pasted paragraph is ignored.
-  // Long enough for a whole sentence ("…and he hits me"), so safety words at
-  // the end still count. The "we're not sure" guessing (when nothing matches)
-  // only looks at the first few words, since it is slow.
+  // Urgent phrases see the entire search box before ordinary ranking is bounded.
+  var MAX_CHARS = 400;
   var MAX_WORDS = 40;
   var MAX_FUZZY_TERMS = 3;
   var LOW_COST = ['Free', 'Sliding scale', 'Uninsured OK'];
+
+  // Compare New York calendar days, including day 90. UTC midnights
+  // keep the count independent of daylight saving changes.
+  var calendar = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+  });
+  function todayLocal() {
+    var fields = {};
+    calendar.formatToParts(new Date()).forEach(function (p) { fields[p.type] = p.value; });
+    return fields.year + '-' + fields.month + '-' + fields.day;
+  }
+
+  function acceptingStatus(l, today) {
+    var date = l.accepting_as_of;
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return 'unknown';
+    var stamp = Date.parse(date);
+    if (!isFinite(stamp) || new Date(stamp).toISOString().slice(0, 10) !== date) return 'unknown';
+    var age = Date.parse(today || todayLocal()) - stamp;
+    return age >= 0 && age <= 90 * 86400000 ? l.accepting_status : 'unknown';
+  }
+
+  // Quick filters require an explicit match, unlike cost words in free text.
+  function matchesAccess(l, filters, today) {
+    var intake = Array.isArray(l.intake_method) ? l.intake_method : [];
+    var modes = Array.isArray(l.service_modes) ? l.service_modes : [];
+    if (filters.walkIn && !intake.includes('walk_in') && !intake.includes('drop_in')) return false;
+    if (filters.phoneOnline && !modes.includes('telehealth') && !modes.includes('phone_only')
+        && !intake.includes('phone') && !intake.includes('online')) return false;
+    if (filters.accepting && acceptingStatus(l, today) !== 'accepting') return false;
+    if (filters.cost && !(l.cost || []).includes(filters.cost)) return false;
+    if (filters.plan && !(l.medicaid_plans || []).includes(filters.plan)) return false;
+    if (!filters.late) return true;
+    if (l.status === 'Temporarily closed') return false;
+    // Only published hours and curated tags, never guesses from a category.
+    return [l.hours].concat(l.tags || []).some(function (s) {
+      return s && !/\b(?:not|no|closed)\s+(?:open )?(?:24|after|evening|late|overnight)|\b(?:within|allow|up to) 24|\b24[ -]hours? (?:(?:in )?advance|ahead|notice|before|prior)/i.test(s)
+        && /\b(?:24\s*\/\s*7|24[ -]?(?:hours?|hrs?)|after[ -]hours|open late|overnight|evenings?|(?:[7-9]|1[01])(?::[0-5]\d)?\s*p\.?m|midnight)\b/i.test(s);
+    });
+  }
 
   function words(text) {
     var s = String(text == null ? '' : text).toLowerCase().replace(/['’]/g, '');
@@ -111,6 +148,10 @@
         categories: e.categories || [],
         also: (e.also || []).map(words).reduce(function (a, b) { return a.concat(b); }, []),
         note: e.note || '',
+        related_learn: e.related_learn,
+        noteLang: e.noteLang || e.lang || 'en',
+        urgent: e.urgent === true,
+        kind: e.kind || 'urgent',
         safety: e.safety === true,
         // by_word: a listing with these words in its name or tags counts as
         // the right kind of help even if it's filed in another category.
@@ -122,9 +163,31 @@
     // ("south glens falls" before "glens falls").
     var places = [];
     Object.keys(townCounty).forEach(function (t) { places.push({ phrase: norm(t), town: t, county: townCounty[t] }); });
-    (region.counties || []).forEach(function (c) { if (c !== 'Regional') places.push({ phrase: norm(c), town: '', county: c }); });
+    (region.counties || []).forEach(function (c) {
+      if (c === 'Regional') return;
+      places.push({ phrase: norm(c) + ' county', town: '', county: c });
+      places.push({ phrase: norm(c), town: '', county: c });
+    });
+    // Accept common abbreviations without adding misspellings to admin choices.
+    Object.keys(townCounty).forEach(function (t) {
+      var alias = norm(t).replace(/^fort /, 'ft ').replace(/^south /, 's ').replace(/^north /, 'n ').replace(/^lake /, 'lk ');
+      if (alias !== norm(t)) places.push({ phrase: alias, town: t, county: townCounty[t] });
+    });
     places.sort(function (a, b) { return b.phrase.length - a.phrase.length; });
 
+    function planKey(plan) {
+      return norm(plan).replace(/united healthcare/g, 'unitedhealthcare')
+        .replace(/fidelis care/g, 'fidelis').replace(/mvp health care/g, 'mvp');
+    }
+    var planNames = [];
+    listings.forEach(function (l) {
+      (l.medicaid_plans || []).forEach(function (plan) {
+        var name = norm(plan.split('(')[0]);
+        if (name && name !== 'medicaid' && !planNames.includes(name)) planNames.push(name);
+      });
+    });
+    var planPhrases = planNames.concat(['fidelis care', 'fidelis', 'mvp health care', 'mvp', 'cdphp', 'united healthcare', 'unitedhealthcare', 'straight medicaid'])
+      .sort(function (a, b) { return b.length - a.length; });
     var vocabulary = {};
     var index = listings.map(function (l) {
       var all = [];
@@ -139,7 +202,9 @@
       // Specialists (by name or search words) come after general help on ties.
       var own = ' ' + words(l.name).concat(words((l.tags || []).join(' '))).join(' ') + ' ';
       var specialty = specialistPhrases.filter(function (p) { return own.indexOf(' ' + p + ' ') !== -1; });
-      return { listing: l, fields: fields, all: all, away: away, specialty: specialty };
+      // Keep tag boundaries so separate tags cannot form a phrase.
+      var labels = [l.name].concat(l.tags || []).map(words);
+      return { listing: l, labels: labels, fields: fields, all: all, away: away, specialty: specialty };
     });
 
     // Best field weight for a word in a listing, or 0.
@@ -155,22 +220,34 @@
       return best;
     }
 
-    // Longest phrases win: "ride to doctor" is a ride, not a doctor. Once an
-    // entry matches, every query word in any of its phrases belongs to it.
+    function matchesLabel(entry, tokens) {
+      if (tokens.length === 1 && /^(care|doctors?|plan|help|centers?|programs?|support|services?)$/.test(tokens[0])) return false;
+      return entry.labels.some(function (label) {
+        return label.some(function (_, start) {
+          return start + tokens.length <= label.length && tokens.every(function (t, i) {
+            var w = label[start + i];
+            return w === t || samePlural(w, t);
+          });
+        });
+      });
+    }
+
+    // Longest phrases win: "ride to doctor" is a ride, not a doctor. Only the
+    // positions in a matched phrase belong to it.
     var candidates = [];
-    entries.forEach(function (e) { e.match.forEach(function (m) { candidates.push({ entry: e, phrase: m }); }); });
-    candidates.sort(function (a, b) { return b.phrase.split(' ').length - a.phrase.split(' ').length || b.phrase.length - a.phrase.length; });
+    entries.forEach(function (e) { e.match.forEach(function (m) { candidates.push({ entry: e, phrase: m, tokens: m.split(' ') }); }); });
+    candidates.sort(function (a, b) { return b.tokens.length - a.tokens.length || b.phrase.length - a.phrase.length; });
 
     // A plural of a word from the everyday-words list counts as that word, so
     // "urgent cares" is understood like "urgent care", and a singular counts
     // as the listed plural ("food stamp" is "food stamps").
     var dictWord = {};
-    candidates.forEach(function (c) { c.phrase.split(' ').forEach(function (w) { dictWord[w] = true; }); });
+    candidates.forEach(function (c) { c.tokens.forEach(function (w) { dictWord[w] = true; }); });
     costPhrases.forEach(function (p) { p.split(' ').forEach(function (w) { dictWord[w] = true; }); });
     // Words of safety entries (abuse, crisis) are never the result of a guess:
     // a typo must not switch on, or off, the safety handling.
     var safetyWord = {};
-    candidates.forEach(function (c) { if (c.entry.safety) c.phrase.split(' ').forEach(function (w) { safetyWord[w] = true; }); });
+    candidates.forEach(function (c) { if (c.entry.safety || c.entry.urgent) c.tokens.forEach(function (w) { safetyWord[w] = true; }); });
     var dictList = Object.keys(dictWord).filter(function (w) { return w.length >= 5 && !safetyWord[w]; });
     var vocabList = Object.keys(vocabulary);
     // A word some listing uses, or starts with ("glass" in "glasses",
@@ -248,19 +325,25 @@
       return { found: found, rest: tokens.filter(function (w, i) { return !taken[i]; }).join(' ') };
     }
 
-    function findEntries(q) {
-      var padded = ' ' + q + ' ';
-      var qWords = q.split(' ');
+    var determiners = /^(my|the|a|an|our|their|his|her)$/;
+    function findEntries(tokens, urgentOnly) {
       var hits = [];
-      var used = {};
+      var used = [];
       candidates.forEach(function (c) {
-        if (hits.some(function (h) { return h.entry === c.entry; })) return;
-        if (padded.indexOf(' ' + c.phrase + ' ') === -1) return;
-        if (c.phrase.split(' ').some(function (w) { return used[w]; })) return;
-        hits.push({ entry: c.entry, phrase: c.phrase });
-        c.entry.match.forEach(function (m) {
-          m.split(' ').forEach(function (w) { if (qWords.indexOf(w) !== -1) used[w] = true; });
-        });
+        if (urgentOnly && !c.entry.safety && !c.entry.urgent) return;
+        for (var start = 0; start < tokens.length; start++) {
+          if (used[start] || tokens[start] !== c.tokens[0]) continue;
+          var at = start + 1;
+          for (var j = 1; j < c.tokens.length; j++) {
+            // Skip only an intervening determiner. Keep negations and pronouns.
+            if (!used[at] && tokens[at] !== c.tokens[j] && determiners.test(tokens[at])) at++;
+            if (used[at] || tokens[at] !== c.tokens[j]) break;
+            at++;
+          }
+          if (j !== c.tokens.length) continue;
+          if (!hits.some(function (h) { return h.entry === c.entry; })) hits.push(c);
+          for (var pos = start; pos < at; pos++) used[pos] = true;
+        }
       });
       return { hits: hits, used: used };
     }
@@ -282,23 +365,39 @@
     }
 
     function search(query) {
-      var raw = norm(query).split(' ').slice(0, MAX_WORDS).join(' ');
-      if (!raw) return { results: listings.slice(), mode: 'all', notes: [], suggestions: [], safety: false };
+      var input = words(String(query || '').slice(0, MAX_CHARS)).map(toDictWord);
+      if (!input.length) return { results: listings.slice(), mode: 'all', notes: [], urgentNotes: [], noteDetails: [], suggestions: [], safety: false };
+      var urgent = findEntries(input, true);
       // A search in quotes ("mediation") is taken exactly as typed.
       var exact = /^\s*["“”]/.test(String(query));
-      var plain = raw.split(' ').map(toDictWord).join(' ');
+      var plain = input.slice(0, MAX_WORDS).join(' ');
       var q = exact ? plain : plain.split(' ').map(correctTypo).join(' ');
       var corrected = q !== plain ? q : '';
 
-      // Place and cost wishes come out first (no town name is also an
-      // everyday-words phrase today; check that when adding either).
-      var placeFind = takePhrases(q, places);
+      // Take place and cost wishes out before matching services.
+      // Day is also a town. Keep ordinary phrases such as “day care” intact.
+      var placeFind = takePhrases(q, /\bday (care|program|center|shelter)\b/.test(q)
+        ? places.filter(function (p) { return p.phrase !== 'day'; }) : places);
       var wanted = placeFind.found;
       var costFind = takePhrases(placeFind.rest, costPhrases);
       var rest = costFind.rest;
-      var found = findEntries(rest);
+      // For a service plus coverage, match plans against structured plan data.
+      // Recognize benefit and administrative phrases before extracting insurance.
+      var found = findEntries(rest.split(' '));
+      var protectedMedicaid = found.hits.some(function (h) {
+        return h.tokens.length > 1 && h.tokens.includes('medicaid');
+      });
+      var named = takePhrases(rest, planPhrases);
+      var service = named.rest.replace(/\b(?:medicaid|takes?|accepts?|that|plan)\b/g, ' ').replace(/\s+/g, ' ').trim();
+      var insurance = named.found.length || /\bmedicaid\b/.test(rest);
+      var intersection = insurance && !protectedMedicaid
+        && service.split(' ').some(function (w) { return w && !weak[w] && !filler[w]; });
+      if (intersection) {
+        rest = service;
+        found = findEntries(rest.split(' '));
+      }
       var termsOf = function (text) {
-        return text ? text.split(' ').filter(function (w, i, a) { return !filler[w] && !found.used[w] && a.indexOf(w) === i; }) : [];
+        return text ? text.split(' ').filter(function (w, i) { return !filler[w] && !found.used[i]; }).filter(function (w, i, a) { return a.indexOf(w) === i; }) : [];
       };
       var allTerms = termsOf(rest);
       var terms = allTerms.filter(function (w) { return !weak[w]; });
@@ -309,20 +408,36 @@
       // Only a cost word ("no insurance", "uninsured"): its everyday meaning
       // (clinics) still applies, with free and low-cost places first.
       if (wantsLowCost && !found.hits.length && !terms.length && !wanted.length) {
-        found = findEntries(q);
+        found = findEntries(q.split(' '));
         terms = termsOf(q).filter(function (w) { return !weak[w]; });
       }
-      var notes = [];
+      urgent.hits.forEach(function (hit) {
+        if (!found.hits.some(function (h) { return h.entry === hit.entry; })) found.hits.push(hit);
+      });
+      var urgentNotes = [];
+      var ordinary = [];
       var safety = false;
       found.hits.forEach(function (h) {
-        if (h.entry.note && notes.indexOf(h.entry.note) === -1) notes.push(h.entry.note);
-        if (h.entry.safety) safety = true;
+        var e = h.entry;
+        if (e.safety) safety = true;
+        var group = e.urgent ? urgentNotes : ordinary;
+        if (e.note && !group.some(function (n) { return n.text === e.note; })) {
+          var note = { text: e.note, lang: e.noteLang, kind: e.urgent ? e.kind : 'ordinary' };
+          if (e.related_learn) note.related_learn = e.related_learn;
+          group.push(note);
+        }
       });
-      var needs = found.hits.length + terms.length;
+      // Existing callers read strings. The renderer also needs language and urgency.
+      // Keep the ordinary note limit without losing links from other needs.
+      var guides = new Set();
+      urgentNotes.concat(ordinary).forEach(function (n) { if (n.related_learn) guides.add(n.related_learn); });
+      var noteDetails = urgentNotes.concat(ordinary.slice(0, 2));
+      var notes = noteDetails.map(function (n) { return n.text; });
+      var needs = found.hits.length + terms.length + (intersection ? 1 : 0);
       // Only a place ("hudson falls"): the place is the need.
       var placeOnly = !needs && wanted.length > 0;
       if (!needs && !placeOnly) {
-        return { results: wantsLowCost ? rankAll() : listings.slice(), mode: 'all', notes: notes, suggestions: [], safety: safety, lowCost: wantsLowCost, corrected: corrected, places: [] };
+        return { results: wantsLowCost ? rankAll() : listings.slice(), mode: 'all', notes: notes, urgentNotes: urgentNotes, noteDetails: noteDetails, suggestions: [], safety: safety, lowCost: wantsLowCost, corrected: corrected, places: [] };
       }
 
       function rankAll() {
@@ -337,6 +452,7 @@
           var met = 0;
           var byCategory = 0;
           var dvSafe = 0;
+          var direct = true;
           var score = 0;
           found.hits.forEach(function (h) {
             var e = h.entry;
@@ -344,8 +460,9 @@
             var dictWords = e.also.concat(h.phrase.split(' ')).filter(function (t) { return t.length > 2 && !filler[t] && !weak[t]; });
             // A dictionary word in the listing's name counts more than one in its description.
             var wordWeight = fuzzy ? 0 : dictWords.reduce(function (m, t) { return Math.max(m, weightFor(entry, t, false, true)); }, 0);
-            var byWord = e.byWord && wordWeight >= FIELD_WEIGHTS.tags;
+            var byWord = e.byWord && e.also.some(function (t) { return matchesLabel(entry, [t]); });
             if (catAt !== -1 || wordWeight) {
+              if (catAt !== 0 && !byWord && !matchesLabel(entry, h.tokens)) direct = false;
               met++;
               if (catAt !== -1 || byWord) byCategory++;
               if (e.safety && entry.listing.category === DV && catAt !== -1) dvSafe = 1;
@@ -365,19 +482,27 @@
             if (weightFor(entry, p.phrase.split(' ')[0], false, true) === FIELD_WEIGHTS.name) score += 0.5;
           });
           if (placeOnly) { if (place < 1) return; met = 1; }
+          // Coverage alone cannot make an unrelated service a result.
+          if (met && intersection && (entry.listing.medicaid_plans || []).some(function (plan) {
+            var value = planKey(plan);
+            if (!named.found.length) return !/\bmedicare\b/.test(value) || /\bmedicaid\b/.test(value);
+            return named.found.some(function (p) {
+              return (' ' + value + ' ').includes(' ' + planKey(p) + ' ');
+            });
+          })) met++;
           if (met) {
             var special = entry.specialty.length && !entry.specialty.some(function (p) {
               var first = p.split(' ')[0];
               return q.split(' ').some(function (w) { return w.length >= 4 && first.indexOf(w) === 0; });
             });
-            scored.push({ listing: entry.listing, met: met, byCategory: byCategory, dvSafe: dvSafe, place: place,
+            scored.push({ strong: !fuzzy && direct && met >= needs, listing: entry.listing, met: met, byCategory: byCategory, dvSafe: dvSafe, place: place,
               cost: wantsLowCost ? costScore(entry.listing) : 0, special: special ? 1 : 0, score: score, away: entry.away ? 1 : 0 });
           }
         });
         scored.sort(function (a, b) {
           // A search about domestic violence: DV help that meets it comes first.
           if (safety && a.dvSafe !== b.dvSafe) return b.dvSafe - a.dvSafe;
-          return b.met - a.met || b.byCategory - a.byCategory || b.place - a.place || a.special - b.special || b.cost - a.cost
+          return Number(b.strong) - Number(a.strong) || b.met - a.met || b.byCategory - a.byCategory || b.place - a.place || a.special - b.special || b.cost - a.cost
             || a.away - b.away || b.score - a.score || a.listing.name.localeCompare(b.listing.name);
         });
         return scored;
@@ -399,9 +524,15 @@
         scored.forEach(function (s) { var c = s.listing.category; if (c && suggestions.indexOf(c) === -1) suggestions.push(c); });
       }
       return {
+        strong: scored.filter(function (s) { return s.strong; }).map(function (s) { return s.listing; }),
+        related: scored.filter(function (s) { return !s.strong; }).map(function (s) { return s.listing; }),
+        intersection: Boolean(intersection),
         results: scored.map(function (s) { return s.listing; }),
         mode: mode,
-        notes: notes.slice(0, 2),
+        notes: notes,
+        urgentNotes: urgentNotes,
+        noteDetails: noteDetails,
+        related_learn: Array.from(guides),
         suggestions: suggestions.slice(0, 4),
         safety: safety,
         needs: needs,
@@ -416,7 +547,7 @@
     return { search: search, guess: function (w) { return correctTypo(toDictWord(w)); } };
   }
 
-  var api = { create: create, words: words };
+  var api = { create: create, words: words, matchesAccess: matchesAccess, acceptingStatus: acceptingStatus, todayLocal: todayLocal };
   if (typeof window !== 'undefined') window.SADKSearch = api;
   else root.SADKSearch = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

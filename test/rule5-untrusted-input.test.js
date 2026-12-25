@@ -1,6 +1,8 @@
 // Rule 5: provider form input is untrusted. The server checks type and
 // length, stops spam, saves a copy first, and only ever emails plain text.
 
+import { legacyNeutralId } from '../src/lib/neutral-id.js';
+import { rateHashes } from '../src/lib/form-guard.js';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { env } from 'cloudflare:test';
 import { call, token, resetDb, countRows, validRequest, fakeEmail, validListing } from './helpers.js';
@@ -207,5 +209,48 @@ describe('Rule 5: provider form input is untrusted', () => {
     expect((await call(`/api/admin/requests/${id}/handled`, { method: 'POST', as: t, body: { note: 'again' } })).status).toBe(409);
     const row = await env.DB.prepare('SELECT status, handled_note FROM provider_requests').first();
     expect(row).toEqual({ status: 'Handled', handled_note: 'Declined: outside our area' });
+  });
+
+  it('matches the exact JSON media type including parameters', async () => {
+    for (const [type, status] of [['application/jsonp', 415], ['application/json+xml', 415], ['Application/JSON; charset=utf-8', 201]]) {
+      const res = await call('/api/requests', { sitePublic: true, method: 'POST', headers: { 'Content-Type': type },
+        body: validRequest(), envExtra: { SEND_EMAIL: fakeEmail().binding } });
+      expect(res.status).toBe(status);
+    }
+  });
+
+  it('resolves public correction links and never accepts private or raw sensitive keys', async () => {
+    const { listing } = await (await call('/api/admin/listings', {
+      method: 'POST', as: await token(), body: validListing({ is_sensitive: true }),
+    })).json();
+    for (const listing_id of ['sample-internal-contacts', 'sample-retired-shelter', listing.id, 123]) {
+      expect((await send(validRequest({ listing_id }))).res.status).toBe(422);
+    }
+    for (const listing_id of [listing.public_id, legacyNeutralId(listing.id)]) {
+      expect((await send(validRequest({ listing_id }))).res.status).toBe(201);
+    }
+    const rows = await env.DB.prepare('SELECT listing_id FROM provider_requests').all();
+    expect(rows.results.map((r) => r.listing_id)).toEqual([listing.id, listing.id]);
+  });
+
+  it('separates form hashes and counts yesterday’s UTC hash during the rolling hour', async () => {
+    const ip = '203.0.113.7';
+    const [today, yesterday] = await rateHashes(env.IP_SALT, 'request', ip);
+    expect(today).not.toBe(yesterday);
+    expect(today).not.toBe((await rateHashes(env.IP_SALT, 'barrier', ip))[0]);
+    await env.DB.batch(Array.from({ length: 5 }, () => env.DB.prepare('INSERT INTO request_rate (ip_hash) VALUES (?)').bind(yesterday)));
+    expect((await send(validRequest(), { ip })).res.status).toBe(429);
+  });
+
+  it('maps a neutral visitor report to its listing and ignores raw sensitive slugs', async () => {
+    const { listing } = await (await call('/api/admin/listings', {
+      method: 'POST', as: await token(), body: validListing({ is_sensitive: true }),
+    })).json();
+    const report = (listing_id) => call('/api/listing-reports', {
+      method: 'POST', sitePublic: true, body: { listing_id, reason: 'closed', turnstile_token: 'pass-token:report' },
+    });
+    expect((await report(listing.id)).status).toBe(200);
+    expect((await report(listing.public_id)).status).toBe(201);
+    expect((await env.DB.prepare('SELECT listing_id FROM listing_reports').all()).results).toEqual([{ listing_id: listing.id }]);
   });
 });

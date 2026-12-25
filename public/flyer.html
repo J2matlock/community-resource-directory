@@ -20,7 +20,7 @@
       <ul class="crisis-list three">
         <li><a href="tel:988"><strong>988</strong> Call</a></li>
         <li><a href="sms:988"><strong>988</strong> Text</a></li>
-        <li class="wide-only"><a href="https://988lifeline.org/chat/"><strong>988</strong> Chat online</a></li>
+        <li><a href="https://988lifeline.org/chat/" rel="noopener noreferrer"><strong>988</strong> Chat</a></li>
         <li><a href="tel:911"><strong>911</strong> Emergency</a></li>
         <li class="wide-only crisis-note">Can't call from this computer? Dial 911 from any phone.</li>
       </ul>
@@ -37,6 +37,15 @@
   <main id="main" class="flyer-main" tabindex="-1">
     <div class="flyer-toolbar">
       <p class="flyer-toolbar-note"><strong>Print this flyer:</strong> use your browser's Print, US Letter.</p>
+      <div class="field">
+        <label for="flyer-layout">Layout</label>
+        <select id="flyer-layout">
+          <option value="standard">Standard</option>
+          <option value="compact">Compact</option>
+          <option value="large">Large Print</option>
+          <option value="discreet">Discreet</option>
+        </select>
+      </div>
       <div class="flyer-toolbar-actions">
         <button type="button" id="print-flyer" hidden>Print this flyer</button>
         <a class="flyer-back" href="/">Back to <span data-region="siteName">Southern ADK Help</span></a>

@@ -1,95 +1,63 @@
-# Setting up a directory for your community
+# Set up your directory
 
-This guide assumes no developer experience. It takes an afternoon. You'll need a computer with [Node.js](https://nodejs.org) (version 20 or newer) and a free [Cloudflare](https://dash.cloudflare.com/sign-up) account. A domain name costs about $10–20 a year.
+Choose one person to own the directory and a private inbox they control. Gather verified public agency phone numbers, the service area for each line, and a local referral service that answers around the clock. Have a second person compare the numbers with the agencies’ published information before launch.
 
-## 1. Get the code
+## 1. Try a local copy
 
+Install [Node.js](https://nodejs.org/) 22.22 or newer and Git. Download the project, open a terminal in the folder containing `package.json`, and follow the [local tour](README.md#five-minute-local-tour). Use `maintainer@your-community.example` as the local practice email. Run `npm run check` before adapting the example. Keep this original copy for comparison. Make changes in a separate working copy.
+
+## 2. Describe your community
+
+Run `npm run init-region`. It replaces `src/region.js`. Save any earlier work first. Supply an HTTPS site address without a path, an IANA timezone such as `America/Chicago`, a state code, the local word for County and the areas and towns served. You can use spaces, parentheses and hyphens in phone numbers, with an optional leading plus sign. It creates a starter Wrangler configuration or preserves one you already customized.
+
+Open the generated file in a text editor. Add all relevant emergency, text, chat and domestic violence services to the crisis groups. Use `kind` set to `dv` on a domestic violence group. Each link needs a label, displayed number and matching `tel:`, `sms:` or HTTPS address. Check the mobile team and 24-hour referral line separately. A general switchboard cannot substitute for a specialist hotline.
+
+For repeatable setup, pass a JSON file using the fields in the [fictional example](test-node/fictional-region.test.mjs). Use a town-to-area object called `townCounty` for multiple areas. A plain list of towns defaults to the first area. The output folder receives settings only.
+
+```sh
+npm run init-region -- --config community.json --out-dir ../practice
+npm run validate-region -- --file ../practice/src/region.js
 ```
-git clone https://github.com/J2matlock/community-resource-directory.git my-directory
-cd my-directory
-npm install
-```
 
-## 2. Describe your area
+In your working site, run the following after every settings change.
 
-Open `src/region.js` and change:
-
-- `siteName`, `domain`, `tagline`
-- `counties`: the counties people can filter by
-- `townCounty`: towns and the county each is in (used to fill in counties automatically)
-- `outOfAreaTowns` and `outOfAreaNote`: nearby cities outside your area
-- `fallback`: your local 211 (or other help line) and its website
-- `crisis`: the red crisis bar. Keep 988 and 911; replace the domestic violence hotlines with your local 24-hour lines.
-
-Then run:
-
-```
+```sh
 npm run apply-region
+npm run validate-region
 ```
 
-This updates every page and the home-screen app name. Also change these by hand:
+Open the home page, emergency page, printed flyer, and pause screen. Compare tap targets and printed digits. The validator checks format and page agreement. Only a person can confirm service area, opening hours and accuracy.
 
-- `public/about.html`: in your own words, including "Who gets listed" (your inclusion rules).
-- The `<meta name="description">` lines at the top of each page in `public/`.
-- `public/flyer.html`: the tagline, the list of what people can find, and the crisis numbers in the red box. The QR codes update themselves.
-- `public/og-image.png` (the picture shown when someone shares a link, 1200×630) and `public/icons/` (home-screen icons, 192 and 512 pixels): they show this site's name and tree.
+## 3. Replace the example content
 
-## 3. Try it on your computer
+Review every page, sharing image, icon, mail link, privacy statement, help topic, safety note, donation link and source in `public/content/`. Replace state-specific eligibility, benefits, numbers, insurance descriptions and search terms. Check browser labels and local examples in tests too. Some tests and connectors cover the original jurisdiction. Adapt those expectations to verified local facts while retaining the privacy assertions. Run `npm run check` and resolve failures. Keep all real listings out of Git.
 
-Create a file named `.dev.vars` (it is never uploaded) with:
+## 4. Connect the hosting account
 
-```
-ADMIN_EMAIL=you@example.org
-LOCAL_DEV_ADMIN=true
-TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
-TURNSTILE_SITE_KEY=1x00000000000000000000AA
-IP_SALT=any-long-random-text
-FORWARD_TO=you@example.org
-```
+1. Create a [Cloudflare account](https://dash.cloudflare.com/sign-up), start with Free, enable multi-factor login and connect a domain you control. Check DNS and existing mail service before enabling routing.
+2. Run `npx wrangler login` and approve the browser prompt for your account. Create an empty [D1 database](https://developers.cloudflare.com/d1/get-started/) with `npx wrangler d1 create resource-directory`. In your private working copy of `wrangler.jsonc`, replace the zero database ID with the returned ID. Keep one binding called `DB`. Confirm the route, sender and support domain.
+3. In Zero Trust, create a [self-hosted Access application](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/) with one Allow policy for just the owner's email. Protect the whole hostname during setup. Use the same application for both admin paths at launch. Copy the HTTPS team domain into `TEAM_DOMAIN` and the application audience tag into `POLICY_AUD`. Leave preview URLs and workers.dev disabled.
+4. Create a Turnstile widget for the hostname. Put the public key in `TURNSTILE_SITE_KEY`. Keep the secret key private. Configure Email Routing, verify the receiving inbox and route the public support alias there. Keep the owner address out of public settings.
 
-Then:
+## 5. Build the database and make a private first deployment
 
-```
-npm run seed:sample   # practice listings
-npm run dev
-```
+Confirm the account, empty database and domain again. The following [migrations](https://developers.cloudflare.com/d1/reference/migrations/) create the tables on Cloudflare. Leave `SITE_PUBLIC` set to `"false"`. Static files can be served independently of the Worker, so keep the whole-host Access rule in place.
 
-Open http://localhost:8787 for the directory and http://localhost:8787/admin/ for the admin panel. (`LOCAL_DEV_ADMIN` skips the login on your own computer only; it never works on a real address.)
-
-## 4. Cloudflare setup
-
-1. **Log in Wrangler:** `npx wrangler login`
-2. **Database:** `npx wrangler d1 create resource-directory`, then put the `database_id` it prints into `wrangler.jsonc`, and run `npx wrangler d1 migrations apply DB --remote`.
-3. **Domain:** buy or move your domain to Cloudflare, and put it in `wrangler.jsonc` (`routes`, `EMAIL_FROM`, `SUPPORT_EMAIL`).
-4. **Admin login (Cloudflare Access / Zero Trust):** create a self-hosted application covering `your-domain.org/admin*` and `your-domain.org/api/admin*` (and the whole workers.dev address while you're testing), with a policy allowing only your email. Put your team domain and the application's AUD tag into `TEAM_DOMAIN` and `POLICY_AUD`.
-5. **Spam check (Turnstile):** add a widget for your domain; put the site key in `TURNSTILE_SITE_KEY`.
-6. **Email (Email Routing):** turn it on for your domain, verify your personal inbox as a destination, and create `support@your-domain.org` forwarding to it.
-7. **Secrets:** run each and paste the value when asked:
-   ```
-   npx wrangler secret put ADMIN_EMAIL
-   npx wrangler secret put FORWARD_TO
-   npx wrangler secret put TURNSTILE_SECRET_KEY
-   npx wrangler secret put IP_SALT
-   ```
-
-## 5. Add your listings
-
-Use the admin panel's "Add a listing", or prepare a file of listings and load it with `node scripts/prepare-additions.mjs` and `node scripts/add-live.mjs` (see the comments at the top of each script). If you're in New York, `npm run medicaid:report` lists dentists and eye care providers enrolled in Straight Medicaid in your counties, from the state's open data.
-
-## 6. Go live
-
-```
-npm run check     # must pass
+```sh
+npx wrangler d1 migrations apply DB --remote
 npm run deploy
+npx wrangler secret put ADMIN_EMAIL
+npx wrangler secret put FORWARD_TO
+npx wrangler secret put TURNSTILE_SECRET_KEY
+npx wrangler secret put IP_SALT
 ```
 
-While `SITE_PUBLIC` is `"false"`, only you can see the site. When you're ready, set it to `"true"`, deploy again, and check every address while logged out (`npm run live-check -- https://your-domain.org --launched`). Turn off `workers_dev` once your domain works.
+Enter each value only at its prompt. Use the Access email, verified backup inbox, widget secret and a long random value from a password manager, respectively. Each [secret update](https://developers.cloudflare.com/workers/configuration/secrets/) can activate a new version. Keep the local bypass and test keys on your own machine.
 
-## Keeping it healthy
+Sign in at `/admin/`. Add categories and plans first, then verified listings. Check the public preview, a private entry, a correction and the Pause switch. Confirm the owner inbox receives notifications.
 
-- Run `npm run link-check -- --base https://your-domain.org` once a month: it lists listing websites and source links that no longer work.
-- The admin panel's **Site notice** puts a short message under the crisis bar on every page (for example a Code Blue night), and **Due for re-check** prints a call sheet for verification calls.
+## 6. Launch and verify
 
-- Every listing shows when it was last checked; the admin "Due for re-check" view lists anything past its re-check date (3 months after the last check for basic-needs and safety categories, 12 months for the rest).
-- A backup is emailed to you every Monday; use "Export to Excel" before big changes.
-- Run `npm run check` before every deploy.
+Set `SITE_PUBLIC` to `"true"`, run the checks, then `npm run deploy`. Narrow the Access application to `/admin`, `/admin/*`, `/api/admin` and `/api/admin/*`. Confirm both paths use the expected audience. In a signed-out browser check the home page and both emergency paths. Admin pages and API data must still be denied. Run `npm run live-check -- https://your-domain.org --launched` with your hostname. Review any failure before announcing the site. The example probe expects 988 on public pages.
+
+Schedule your first [backup and review](OPERATIONS.md).

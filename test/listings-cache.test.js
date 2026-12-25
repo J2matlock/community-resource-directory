@@ -64,4 +64,43 @@ describe('Public listings: not changed (304)', () => {
     spy.mockRestore();
     expect(listingReads).toBe(0);
   });
+
+  it('invalidates warm directory and sitemap entries immediately after a visibility change', async () => {
+    const on = { sitePublic: true, envExtra: { PUBLIC_CACHE: 'on' } };
+    const paths = ['/api/listings', '/sitemap.xml'];
+    for (const path of paths) expect(await (await call(path, on)).text()).toContain('sample-food-pantry');
+    const edit = await call('/api/admin/listings/sample-food-pantry', {
+      method: 'PATCH', as: await token(), body: { visibility: 'Internal', expected_version: 1 },
+    });
+    expect(edit.status).toBe(200);
+    for (const path of paths) expect(await (await call(path, on)).text()).not.toContain('sample-food-pantry');
+  });
+
+  it('changes cache namespace on restore and bypasses barrier cache when off', async () => {
+    const on = { sitePublic: true, envExtra: { PUBLIC_CACHE: 'on' } };
+    await (await call('/api/listings', on)).text();
+    await env.DB.prepare("UPDATE listings SET retired = 1 WHERE id = 'sample-food-pantry'").run();
+    await env.DB.prepare("UPDATE site_notice SET cache_generation = 'restored'").run();
+    expect(await (await call('/api/listings', on)).text()).not.toContain('sample-food-pantry');
+    await (await call('/api/barriers/summary', on)).text();
+    const spy = vi.spyOn(env.DB, 'prepare');
+    await call('/api/barriers/summary', { sitePublic: true, envExtra: { PUBLIC_CACHE: 'off' } });
+    const read = spy.mock.calls.some(([sql]) => /FROM barrier_reports/.test(sql));
+    spy.mockRestore();
+    expect(read).toBe(true);
+  });
+
+  it('still returns public content if a cache write fails', async () => {
+    const on = { sitePublic: true, envExtra: { PUBLIC_CACHE: 'on' } };
+    const spy = vi.spyOn(caches.default, 'put').mockRejectedValue(new Error('cache unavailable'));
+    try {
+      for (const path of ['/api/listings', '/sitemap.xml', '/api/barriers/summary']) {
+        const res = await call(path, on);
+        expect(res.status).toBe(200);
+        expect((await res.text()).length).toBeGreaterThan(0);
+      }
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

@@ -23,6 +23,24 @@
     });
   }
 
+  var layout = document.getElementById('flyer-layout');
+  var sheet = document.querySelector('.flyer');
+  var title = document.title;
+  function applyLayout() {
+    var discreet = layout.value === 'discreet';
+    document.body.dataset.layout = layout.value;
+    document.title = discreet ? 'Local information' : title;
+    document.getElementById('flyer-name').textContent = discreet ? 'Local information' : name;
+    sheet.querySelectorAll('.flyer-crisis, .flyer-find, .flyer-tagline').forEach(function (node) {
+      node.hidden = discreet;
+    });
+    sheet.querySelectorAll('.strip-text strong').forEach(function (node) {
+      node.textContent = discreet ? 'Local information' : name;
+    });
+  }
+  layout.addEventListener('change', applyLayout);
+  applyLayout();
+
   var button = document.getElementById('print-flyer');
   if (button && typeof window.print === 'function') {
     button.hidden = false;

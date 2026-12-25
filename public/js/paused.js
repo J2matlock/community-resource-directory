@@ -2,10 +2,18 @@
 // old saved directory doesn't keep showing while the site is paused.
 (function () {
   'use strict';
-  try {
-    if (window.caches && caches.keys) caches.keys().then(function (keys) { keys.forEach(function (k) { caches.delete(k); }); });
-    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
-      navigator.serviceWorker.getRegistrations().then(function (regs) { regs.forEach(function (r) { r.unregister(); }); });
-    }
-  } catch (e) { /* best effort */ }
+  if (window.caches) {
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (k) { return k.indexOf('sadk-') === 0 || k.indexOf('adk-help-') === 0; })
+        .map(function (k) { return caches.delete(k); }));
+    }).catch(function () { /* browser storage unavailable */ });
+  }
+  if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      return Promise.all(regs.map(function (r) {
+        var worker = r.installing || r.waiting || r.active;
+        if (r.scope === location.origin + '/' && worker && worker.scriptURL === location.origin + '/sw.js') return r.unregister();
+      }));
+    }).catch(function () { /* browser storage unavailable */ });
+  }
 })();

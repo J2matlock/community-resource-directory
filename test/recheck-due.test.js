@@ -9,6 +9,7 @@ describe('Re-check due date', () => {
   it('a normal date moves by whole months', () => {
     expect(recheckDueDate({ category: 'Dental', last_verified: '2026-03-15' })).toBe('2027-03-15');
     expect(recheckDueDate({ category: 'Food', last_verified: '2026-03-15' })).toBe('2026-06-15');
+    expect(recheckDueDate({ category: 'Substance Use and Recovery', last_verified: '2026-03-15' })).toBe('2026-06-15');
   });
 
   it('Jan 31 lands on Apr 30 (fast category), not May 1', () => {

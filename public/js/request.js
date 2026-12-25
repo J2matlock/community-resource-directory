@@ -81,14 +81,10 @@
   try {
     var params = new URLSearchParams(location.search);
     prefilled.name = (params.get('listing') || '').slice(0, 170);
-    prefilled.id = (params.get('id') || '').replace(/[^a-z0-9-]/g, '').slice(0, 80);
+    var id = params.get('id') || '';
+    if (/^[a-z0-9-]{1,80}$/.test(id)) prefilled.id = id;
     if (prefilled.name) form.elements.organization.value = prefilled.name;
   } catch (err) { /* old browser: the form still works */ }
-
-  function organizationToSend() {
-    var typed = value('organization');
-    return prefilled.id && typed.trim() === prefilled.name.trim() ? (typed + ' [listing: ' + prefilled.id + ']').slice(0, 200) : typed;
-  }
 
   // The "are you human" check can take a while to appear; it starts again
   // after a failed send, so the wait is counted from then.
@@ -100,11 +96,14 @@
     var tokenInput = form.querySelector('[name="cf-turnstile-response"]');
     var body = {
       request_type: 'correction',
-      organization: organizationToSend(),
+      organization: value('organization').trim(),
+      // The deployed validator also reads the original correction field.
+      changes: value('correction'),
       correction: value('correction'),
       nickname: value('nickname'),
       turnstile_token: tokenInput ? tokenInput.value : '',
     };
+    if (prefilled.id && body.organization === prefilled.name.trim()) body.listing_id = prefilled.id;
     // Quick checks here first, so people see helpful messages right away.
     // The server checks everything again.
     var missing = {};

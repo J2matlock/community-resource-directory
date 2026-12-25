@@ -1,5 +1,144 @@
 {
- "updated": "2026-12-01",
+ "as_of": "2026-12-18",
+ "disclaimer": "These numbers come from different years and places. They may miss people who could not ask for help. Anonymous reports show what visitors told us. They do not count everyone who needs help or show which programs have openings today.",
+ "barriers": {
+  "transportation": {
+   "related_categories": [
+    "Transportation"
+   ],
+   "related_learn": "medicaid-transportation"
+  },
+  "procedure_escort": {
+   "related_categories": [
+    "Transportation"
+   ],
+   "related_learn": "rides-without-a-car"
+  },
+  "housing_cost": {
+   "related_categories": [
+    "Housing and Shelter",
+    "Rent, Utility and Emergency Help"
+   ],
+   "related_learn": "eviction-lockout"
+  },
+  "homeless": {
+   "related_categories": [
+    "Housing and Shelter"
+   ],
+   "related_learn": "eviction-lockout"
+  },
+  "home_repair": {
+   "related_categories": [
+    "Home Repair"
+   ],
+   "related_learn": "housing-disability-accommodation"
+  },
+  "utilities": {
+   "related_categories": [
+    "Rent, Utility and Emergency Help"
+   ],
+   "related_learn": "winter-heat"
+  },
+  "food": {
+   "related_categories": [
+    "Food",
+    "Social Services"
+   ],
+   "related_learn": "benefits-cut-off"
+  },
+  "child_care": {
+   "related_categories": [
+    "Child Care"
+   ],
+   "related_learn": "child-care-assistance"
+  },
+  "dental": {
+   "related_categories": [
+    "Dental"
+   ],
+   "related_learn": "medicaid-dental-vision-hearing"
+  },
+  "medical": {
+   "related_categories": [
+    "Medical"
+   ],
+   "related_learn": "medical-bills",
+   "related_guides": [
+    "hospital-discharge"
+   ]
+  },
+  "mental_health": {
+   "related_categories": [
+    "Mental Health"
+   ],
+   "related_learn": "psychiatric-emergency-rights"
+  },
+  "substance_use": {
+   "related_categories": [
+    "Substance Use and Recovery"
+   ],
+   "related_learn": "overdose-treatment"
+  },
+  "home_care": {
+   "related_categories": [
+    "Home Care",
+    "Hospice and Caregiver Support"
+   ],
+   "related_learn": "family-caregiver"
+  },
+  "disability": {
+   "related_categories": [
+    "Disability Services"
+   ],
+   "related_learn": "opwdd-front-door"
+  },
+  "paperwork": {
+   "related_categories": [
+    "Navigation and Advocacy",
+    "IDs and Documents"
+   ],
+   "related_learn": "benefits-cut-off"
+  },
+  "internet_phone": {
+   "related_categories": [
+    "Libraries and Computers"
+   ],
+   "related_learn": "lifeline"
+  },
+  "legal": {
+   "related_categories": [
+    "Legal Help"
+   ],
+   "related_learn": "free-legal-help",
+   "related_guides": [
+    "safety-planning"
+   ]
+  },
+  "jobs": {
+   "related_categories": [
+    "Employment"
+   ],
+   "related_learn": "unemployment-insurance",
+   "related_guides": [
+    "returning-home"
+   ]
+  },
+  "isolation": {
+   "related_categories": [
+    "Senior Centers and Social",
+    "Navigation and Advocacy"
+   ],
+   "related_learn": "office-for-the-aging"
+  },
+  "other": {
+   "related_categories": [
+    "Navigation and Advocacy",
+    "Social Services"
+   ],
+   "related_learn": "where-to-start"
+  }
+ },
+ "updated": "2026-12-18",
  "intro": "This page shows where help is missing in Warren, Washington and Saratoga Counties. It is for funders, public officials and organizations who want to know where the biggest gaps are. Each section uses public reports, government data and local news, with links so you can check the facts. Money is tight for many families here. The 2026 ALICE report for New York found that in 2024, 48 percent of households in the state could not afford basic costs like housing, child care, food and transportation. In our area, about 43 percent of households in Warren and Washington Counties were below that line. In Saratoga County it was 29 percent, the lowest rate in the state. Numbers are the most recent we could find as of December 2026. Some cover a larger area than our three counties, and we say so when they do.",
  "intro_sources": [
   {
@@ -69,7 +208,11 @@
      "label": "NYS Comptroller, The Doctor is … Out: Shortages of Health Professionals in Rural Areas (Aug. 2025)",
      "url": "https://www.osc.ny.gov/files/reports/pdf/rural-health-shortages.pdf"
     }
-   ]
+   ],
+   "related_categories": [
+    "Transportation"
+   ],
+   "related_learn": "medicaid-transportation"
   },
   {
    "id": "procedure-escort",
@@ -77,7 +220,7 @@
    "summary": "People who live alone often cannot get a colonoscopy or other procedure because the clinic requires a responsible adult to take them home and stay with them, and we have not found a local program that fills that gap.",
    "paragraphs": [
     "Local clinics require an adult escort after sedation. Instructions for the GI Center at Glens Falls Hospital say you must have a responsible adult with you even if you take a taxi or use medical transport, and that adult must stay with you for 24 hours. At the Northern GI Endoscopy Center in Glens Falls, a nurse checks for these plans on the day of the procedure. If they are not in place, you are asked to reschedule. The Warren-Hamilton Counties Office for the Aging, which arranges volunteer rides to medical visits, says it cannot give rides for any kind of surgical procedure, including day surgery.",
-    "This is a real barrier for people who live alone. About 21,900 households in our three counties are a person 65 or older living alone (about 13,600 in Saratoga, 4,700 in Warren and 3,700 in Washington County), based on Census estimates for 2020–2024. Harvard Health notes that taxis and ride services usually do not count as an escort, and that some people skip needed screening or treatment because they have no one to take them. A 2023 review in the medical journal Gastrointestinal Endoscopy looked at these transportation and escort barriers and the legal questions they raise for endoscopy units.",
+    "This is a real barrier for people who live alone. About 21,900 households in our three counties are a person 65 or older living alone (about 13,600 in Saratoga, 4,700 in Warren and 3,700 in Washington County), based on Census estimates for 2020–2024. County estimates and the regional total were rounded independently, so the numbers may not add up exactly. Harvard Health notes that taxis and ride services usually do not count as an escort, and that some people skip needed screening or treatment because they have no one to take them. A 2023 review in the medical journal Gastrointestinal Endoscopy looked at these transportation and escort barriers and the legal questions they raise for endoscopy units.",
     "The stakes are high. Glens Falls Hospital's assessment reports that for 2015–2019, Washington County's rate of new colorectal cancer cases (40.8 per 100,000) was higher than the state rate (37.7). Colonoscopy can find this cancer early, but only if people can get one.",
     "Solutions exist elsewhere, but we have not found them here. Paid escort services operate in New York City, and some clinics there refer patients to them. Since 2012, Mayo Clinic has used a structured process that lets carefully chosen patients go home without an escort, and a study of more than 2,400 of these patients found no rise in unplanned readmissions or complications. In Seattle, UW Medicine and Fred Hutch tested free rideshare trips for colonoscopy patients, at about $20 to $25 per ride. New York's aging services already count \"escort service\" as a service type, but statewide only about 278 people a year were reported to get it through the state's Unmet Need funding."
    ],
@@ -133,7 +276,11 @@
      "label": "NYS Comptroller, New York's Support for Aging New Yorkers (Aug. 2025)",
      "url": "https://www.osc.ny.gov/files/reports/pdf/new-york-support-for-aging-new-yorkers.pdf"
     }
-   ]
+   ],
+   "related_categories": [
+    "Transportation"
+   ],
+   "related_learn": "rides-without-a-car"
   },
   {
    "id": "nonprofit-funding",
@@ -141,7 +288,7 @@
    "summary": "Many organizations on this list depend on yearly government grants that are being cut, delayed or put in doubt, while more people are asking them for help.",
    "paragraphs": [
     "Local government money is shaky. In November 2025, Saratoga Springs sent nonprofits a letter saying the city might stop funding them in 2026. The city council later restored the money in its 2026 budget, but funded the city's only 24/7 low-barrier shelter for just 10 months. That shelter, run by RISE on Adelphi Street, closed on November 1, 2026. A Continuum of Care leader said, \"The shelter isn't closing because it failed.\" In October 2026, the city's finance commissioner proposed a 2027 budget that would again suspend support for nonprofits the city has long funded, along with an 18 percent tax increase. On November 30, 2026, the city council passed a $68.5 million 2027 budget with an 18 percent property tax increase while avoiding city layoffs.",
-    "Federal money is also uncertain. A national Urban Institute survey found that in early 2025, about one in three nonprofits had government funding disrupted: 21 percent lost some funding and 27 percent had payments delayed or frozen. Those groups were more likely to cut staff and programs. The White House's 2027 budget request would end the Community Services Block Grant, which helps pay for programs like L.E.A.P.'s Community Services rides in Washington County. It would also end CDBG, HOME, home heating help (LIHEAP) and the Weatherization program. Members of both parties in Congress have spoken up for CDBG and HOME. As of October 2026, Congress had passed only a short-term funding law through December 11, 2026, and the House's 2027 housing bill would keep CDBG level but cut HOME by $750 million. Final funding is not settled.",
+    "Federal money is also uncertain. A national Urban Institute survey found that in early 2025, about one in three nonprofits had government funding disrupted: 21 percent lost some funding and 27 percent had payments delayed or frozen. Those groups were more likely to cut staff and programs. The White House's 2027 budget request would end the Community Services Block Grant, which helps pay for programs like L.E.A.P.'s Community Services rides in Washington County. It would also end CDBG, HOME, home heating help (LIHEAP) and the Weatherization program. Members of both parties in Congress have spoken up for CDBG and HOME. On December 12, 2026, Congress and the President passed a temporary funding law (H.R. 1520) that keeps HUD and most other federal programs running at 2026 levels through March 19, 2027, while leaving full-year 2027 funding undecided.",
     "At the same time, need is growing. The Regional Food Bank of Northeastern New York, which supplies pantries in our counties and many others, reported a 14 percent rise in demand across its service area since July 2025 and \"unprecedented demand\" at pantries. Starting October 1, 2026, the federal government pays only one quarter of the cost of running SNAP instead of half, and in New York counties carry most of the rest. County leaders said that money will likely come out of other local services."
    ],
    "what_would_help": [
@@ -210,17 +357,34 @@
     {
      "label": "Federal Register, SNAP: Changes in Federal-State Administrative Cost Sharing (proposed rule, June 24, 2026)",
      "url": "https://www.federalregister.gov/documents/2026/06/24/2026-12696/supplemental-nutrition-assistance-program-changes-in-federal-state-administrative-cost-sharing"
+    },
+    {
+     "label": "The White House, Congressional Bill H.R. 1520 Signed into Law (Dec. 12, 2026)",
+     "url": "https://www.whitehouse.gov/briefings-statements/2026/12/congressional-bill-h-r-1520-signed-into-law/"
+    },
+    {
+     "label": "NAHRO, CR Extends HUD Funding Through March as Court Pauses Eligibility Rule (Dec. 14, 2026)",
+     "url": "https://www.nahro.org/news/cr-extends-hud-funding-through-march-as-court-pauses-eligibility-rule/"
+    },
+    {
+     "label": "National Low Income Housing Coalition, Congress Passes Continuing Resolution Extending Federal Funding Through March 19 (Dec. 14, 2026)",
+     "url": "https://nlihc.org/resource/congress-passes-continuing-resolution-extending-federal-funding-through-march-19-and"
     }
-   ]
+   ],
+   "related_categories": [
+    "Navigation and Advocacy",
+    "Social Services"
+   ],
+   "related_learn": "where-to-start"
   },
   {
    "id": "home-repair",
    "title": "Money for home repairs and accessibility",
    "summary": "Our area has many older homes and many older homeowners, but state repair and ramp programs are small and spread across all of New York.",
    "paragraphs": [
-    "Homes here are old, and so are many of the people who own them. About 35 percent of homes in Washington County and 22 percent in Warren County were built before 1940. About 39 percent of homeowners in Warren County, 37 percent in Washington County and 33 percent in Saratoga County are 65 or older, based on Census estimates for 2020–2024. Warren County's housing study found a limited supply of senior-friendly homes, such as single-story units, for people who want to age in place.",
+    "Many local homes were built decades ago and may need repairs or changes so people can stay in them. About 35 percent of homes in Washington County and 22 percent in Warren County were built before 1940. About 39 percent of homeowners in Warren County, 37 percent in Washington County and 33 percent in Saratoga County are 65 or older, based on Census estimates for 2020–2024. Warren County's housing study found a limited supply of senior-friendly homes, such as single-story units, for people who want to age in place.",
     "State repair money is small compared to the need. In 2025, New York offered $4 million statewide for RESTORE, which pays for emergency repairs for low-income older homeowners, with a limit of $20,000 per building. It offered $5 million for Access to Home (ramps, lifts and accessible bathrooms), $5 million for veterans, and $1.5 million for people on Medicaid. In one year (2024–25), Access to Home finished work on 203 homes across the whole state, at an average cost of $15,354 per home.",
-    "Local groups do what they can. Rebuilding Together Saratoga County does free critical repairs and accessibility changes for low-income homeowners in Saratoga, Warren and Washington Counties, using grants, donations and volunteers. In 2022, Habitat for Humanity of Northern Saratoga, Warren and Washington Counties said it gets weekly calls from seniors who have owned their homes for decades and need help to stay in them. Federal programs that pay for home repairs, like CDBG, HOME and Weatherization, are proposed for elimination in the White House's 2027 budget request. Congress has not made final decisions."
+    "Local groups do what they can. Rebuilding Together Saratoga County does free critical repairs and accessibility changes for low-income homeowners in Saratoga, Warren and Washington Counties, using grants, donations and volunteers. In 2022, Habitat for Humanity of Northern Saratoga, Warren and Washington Counties said it gets weekly calls from seniors who have owned their homes for decades and need help to stay in them. The White House's 2027 budget request proposed ending CDBG, HOME and Weatherization. On December 12, 2026, a temporary federal funding law (H.R. 1520) extended funding for HUD and most other federal agencies through March 19, 2027, leaving full-year 2027 funding undecided. Check with local programs for updates after March 2027."
    ],
    "what_would_help": [
     "More money for RESTORE and Access to Home, with limits that match today's repair costs. In 2022, the state doubled the RESTORE amount because of rising labor and material costs.",
@@ -264,17 +428,29 @@
     {
      "label": "Warren County Public Health, Community Health Improvement Plan 2025–2030",
      "url": "https://www.warrencountyny.gov/sites/default/files/healthservices/docs/Community_Health_Assessment/2025-2030%20Community%20Health%20Improvement%20Plan.pdf"
+    },
+    {
+     "label": "The White House, Congressional Bill H.R. 1520 Signed into Law (Dec. 12, 2026)",
+     "url": "https://www.whitehouse.gov/briefings-statements/2026/12/congressional-bill-h-r-1520-signed-into-law/"
+    },
+    {
+     "label": "NAHRO, CR Extends HUD Funding Through March as Court Pauses Eligibility Rule (Dec. 14, 2026)",
+     "url": "https://www.nahro.org/news/cr-extends-hud-funding-through-march-as-court-pauses-eligibility-rule/"
     }
-   ]
+   ],
+   "related_categories": [
+    "Home Repair"
+   ],
+   "related_learn": "housing-disability-accommodation"
   },
   {
    "id": "housing",
    "title": "Affordable housing and homelessness",
-   "summary": "Rent takes too much of people's income, there are almost no open apartments, voucher waitlists are closed, and the number of people in shelters has grown fast.",
+   "summary": "High rents and few openings make housing hard to find. As of December 2026, Glens Falls and Saratoga Springs housing authorities had closed their voucher waitlists. Check directly for openings.",
    "paragraphs": [
     "Rent is too high for many renters. About half of renters in Washington County (51 percent) and Warren County (48 percent), and 41 percent in Saratoga County, pay 30 percent or more of their income on rent. About one in four renters in Warren and Washington Counties, and one in five in Saratoga County, pay half or more, based on Census estimates for 2020–2024. Warren County's 2023 housing study found a vacancy rate of just 0.4 percent at the rental properties it surveyed, waiting lists at all the affordable properties that shared waiting list information, and waits of up to five years at some complexes.",
-    "Help with rent is hard to get. As of October 2026, the Section 8 voucher waitlists at the Glens Falls Housing Authority and the Saratoga Springs Housing Authority were both closed. Waitlists open and close, so check with each housing authority. Warren County's health plan sets goals to bring more landlords into Section 8 and to lower the share of renters paying too much for rent.",
-    "Homelessness is rising. Federal counts for our four-county area (Warren, Washington, Saratoga and Hamilton) found 332 people homeless on one night in January 2023, 529 in 2024 and 545 in 2025. The 2025 count included 104 children in families. In Saratoga County alone, the number of people in emergency shelters on the January count night rose from 196 in 2025 to 348 in 2026, according to a leader of the local Continuum of Care (the group that plans homeless services for the four counties). She said people 55 and older are the fastest-growing group, and the Continuum counted 406 people that age who were homeless across its four counties from January to August 2026.",
+    "Help with rent is hard to get. As of December 2026, the Section 8 voucher waitlists at the Glens Falls Housing Authority and the Saratoga Springs Housing Authority were both closed. Waitlists open and close, so check with each housing authority. Warren County's health plan sets goals to bring more landlords into Section 8 and to lower the share of renters paying too much for rent.",
+    "Homelessness is rising. Federal counts for our four-county area (Warren, Washington, Saratoga and Hamilton) found 332 people homeless on one night in January 2023, 529 in 2024 and 545 in 2025 (including 104 children in families). In the Continuum of Care's January 2026 count submitted to HUD, the four-county total climbed to 690 people (687 in emergency or transitional shelter and 3 unsheltered), including 78 sheltered families totaling 227 people. In Saratoga County alone, the number of people in emergency shelters on the January count night rose from 196 in 2025 to 348 in 2026, according to a leader of the Continuum of Care (the group that plans homeless services for the four counties). She said people 55 and older are the fastest-growing group, and the Continuum counted 406 people that age who were homeless across its four counties from January to August 2026.",
     "Shelter space is shrinking in one place and growing slowly in another. The RISE shelter on Adelphi Street in Saratoga Springs, a 24/7 low-barrier shelter for about 30 people, closed on November 1, 2026. A new 75-bed Code Blue shelter on Ballston Avenue is being built, but it will only open on freezing nights from November to April and is not expected to open until fall 2027. Glens Falls Hospital also reports more patients who are homeless or about to lose housing while going through treatment."
    ],
    "what_would_help": [
@@ -343,16 +519,25 @@
     {
      "label": "Glens Falls Hospital, Community Health Needs Assessment 2025–2027",
      "url": "https://www.albanymed.org/wp-content/uploads/sites/2/2025/12/GFH_CHNA_2025-2027_FINAL-Web-Version.pdf"
+    },
+    {
+     "label": "CARES of NY, Inc., NY-523 Saratoga-North Country 2026 Housing Inventory and Point-in-Time Count Summary Memo (Apr. 29, 2026)",
+     "url": "https://caresny.org/wp-content/uploads/2026/04/NY-523-2026-HIC-PIT-Memo.pdf"
     }
-   ]
+   ],
+   "related_categories": [
+    "Housing and Shelter",
+    "Rent, Utility and Emergency Help"
+   ],
+   "related_learn": "eviction-lockout"
   },
   {
    "id": "dental",
    "title": "Dental care for people with Medicaid",
    "summary": "Medicaid now covers more adult dental care, but there are too few dentists who take it, especially in Washington County.",
    "paragraphs": [
-    "There are very few dentists in Washington County. The State Comptroller found it has 2.1 dentists for every 10,000 people (2023 data), compared with 8.3 statewide. In rural areas, people told the Comptroller there is a shortage of dentists who accept Medicaid, and \"extreme wait times\" at the ones that do. The state's Medicaid provider list, checked in October 2026, shows only two dentists with a Washington County office who are enrolled in regular (fee-for-service) Medicaid, at offices in Cambridge, Fort Edward and Granville. Many people with Medicaid are in a managed care plan, which keeps its own list of dentists, so the plan is the best place to check.",
-    "Federal records, checked in October 2026, show no county-wide dental shortage area in Warren, Washington or Saratoga County, even though Washington County has very few dentists. The only current federal dental shortage listing in our three counties is for one community health center network. (A shortage area for people with low incomes in all three counties was withdrawn in 2012.) In 2023, only about 3 in 10 people on Medicaid in each county had a dental visit (31 percent in Warren, 30 percent in Washington and 28 percent in Saratoga), close to the state rate. In a 2024 Capital Region survey, about half of residents on Medicaid (51 percent) said they had not had a routine dental visit in the past year, and about 1 in 4 people who skipped the dentist said nearby dentists do not take their insurance.",
+    "There are very few dentists in Washington County. The State Comptroller found it has 2.1 dentists for every 10,000 people (2023 data), compared with 8.3 statewide. In rural areas, people told the Comptroller there is a shortage of dentists who accept Medicaid, and \"extreme wait times\" at the ones that do. The state's Medicaid provider list, checked in December 2026, shows only two dentists with a Washington County office who are enrolled in regular (fee-for-service) Medicaid, at offices in Cambridge, Fort Edward and Granville. Many people with Medicaid are in a managed care plan, which keeps its own list of dentists, so the plan is the best place to check.",
+    "Federal records, checked in December 2026, show no county-wide dental shortage area in Warren, Washington or Saratoga County, even though Washington County has very few dentists. The only current federal dental shortage listing in our three counties is for one community health center network. (A shortage area for people with low incomes in all three counties was withdrawn in 2012.) In 2023, only about 3 in 10 people on Medicaid in each county had a dental visit (31 percent in Warren, 30 percent in Washington and 28 percent in Saratoga), close to the state rate. In a 2024 Capital Region survey, about half of residents on Medicaid (51 percent) said they had not had a routine dental visit in the past year, and about 1 in 4 people who skipped the dentist said nearby dentists do not take their insurance.",
     "Coverage is better than it used to be. Since January 31, 2024, New York Medicaid covers more root canals, crowns, replacement dentures and implants when medically needed. But coverage only helps if people can find a dentist who will see them."
    ],
    "what_would_help": [
@@ -366,7 +551,7 @@
      "url": "https://www.osc.ny.gov/files/reports/pdf/rural-health-shortages.pdf"
     },
     {
-     "label": "NYS Department of Health, Medicaid Enrolled Provider Listing (open data, updated Oct. 5, 2026; checked Oct. 2026)",
+     "label": "NYS Department of Health, Medicaid Enrolled Provider Listing (open data, updated Dec. 14, 2026; checked Dec. 18, 2026)",
      "url": "https://health.data.ny.gov/Health/Medicaid-Enrolled-Provider-Listing/keti-qx5t"
     },
     {
@@ -382,17 +567,21 @@
      "url": "https://www.health.ny.gov/health_care/medicaid/program/dental/provider/index.htm"
     },
     {
-     "label": "HRSA, Health workforce shortage areas: dental and mental health designations for Warren, Washington and Saratoga Counties (data checked Oct. 11, 2026)",
+     "label": "HRSA, Health workforce shortage areas: dental and mental health designations for Warren, Washington and Saratoga Counties (data checked Dec. 18, 2026)",
      "url": "https://data.hrsa.gov/topics/health-workforce/shortage-areas"
     }
-   ]
+   ],
+   "related_categories": [
+    "Dental"
+   ],
+   "related_learn": "medicaid-dental-vision-hearing"
   },
   {
    "id": "mental-health",
    "title": "Mental health care, especially for children",
-   "summary": "Mental health is the top health concern in all three counties, but there are not enough providers or beds, and children can wait in the emergency room for weeks.",
+   "summary": "In a regional survey, local organizations and agencies in all three counties ranked mental health as their top health concern. With too few providers and beds, children can wait in the emergency room for weeks.",
    "paragraphs": [
-    "Mental health tops the list. In the regional health survey of local organizations and agencies, those in every county named mental health conditions as the top priority. In Warren and Washington Counties, they named \"lack of mental health services\" as the second-biggest thing hurting health, after poverty. Warren County's health plan reports that 19.2 percent of adults have frequent mental distress (2021 survey data).",
+    "In the regional health survey of local organizations and agencies, those in every county named mental health conditions as the top priority. In Warren and Washington Counties, they named \"lack of mental health services\" as the second-biggest thing hurting health, after poverty. Warren County's health plan reports that 19.2 percent of adults have frequent mental distress (2021 survey data).",
     "There are not enough providers. Warren and Washington Counties share a federal mental health shortage area for people with Medicaid, which covers about 38,400 people. (Other federal listings cover one community health center network and one state prison.) The State Comptroller found that the 16 rural counties it studied, including Washington, have less than half as many mental health providers per person as the state.",
     "Children's crisis care is especially stretched. Hospital staff told CBS6 in 2025 that Glens Falls Hospital is the only pediatric psychiatric program between Saratoga and Plattsburgh, and that one child once waited 117 days in its emergency department for a residential treatment bed. Using federal pandemic relief money, the hospital expanded its crisis unit, which serves both adults and children, to 13 beds, and staff said even that is sometimes not enough. In Saratoga County, the rate of emergency visits for mental health was the second highest in the Capital Region in 2023."
    ],
@@ -424,7 +613,7 @@
      "url": "https://www.healthycapitaldistrict.org/content/sites/hcdi/CHNA2025/CHNA_HCDI_2025.pdf"
     },
     {
-     "label": "HRSA, Health workforce shortage areas: mental health designations for Warren and Washington Counties (data checked Oct. 11, 2026)",
+     "label": "HRSA, Health workforce shortage areas: mental health designations for Warren and Washington Counties (data checked Dec. 18, 2026)",
      "url": "https://data.hrsa.gov/topics/health-workforce/shortage-areas"
     },
     {
@@ -435,7 +624,11 @@
      "label": "WNYT, Glens Falls Hospital opens expanded mental health unit (13 beds)",
      "url": "https://wnyt.com/capital-region-news/glens-falls-hospital-opens-expanded-mental-health-unit/"
     }
-   ]
+   ],
+   "related_categories": [
+    "Mental Health"
+   ],
+   "related_learn": "psychiatric-emergency-rights"
   },
   {
    "id": "child-care",
@@ -444,7 +637,7 @@
    "paragraphs": [
     "Child care has been disappearing. Between 2019 and 2022, the number of regulated child care facilities fell 40 percent in Warren County (from 50 to 30) and 37 percent in Washington County, according to a 2023 needs assessment by the Southern Adirondack Child Care Network. A Warren County workforce official said child care is one of the top three barriers to work for job seekers. The Saratoga Regional YMCA's Malta center has a two-year waitlist for infant care. Statewide, the State Comptroller reported that 60 percent of census tracts were child care deserts in 2023, and rural areas tend to have the fewest slots per child.",
     "Many places have no programs at all. A 2024 report by Brightside Up found no child care programs in parts of Warren County, including Bolton Landing, Brant Lake/Horicon, Johnsburg and Thurman/Stoney Creek. In Washington County, the Hudson Falls and Fort Ann areas had none, and North Greenwich had 48 children for every licensed slot. In northern Saratoga County, Hadley, Edinburg/Day, Barkersville and Gates/Schuylerville had none.",
-    "Help paying for care has been on and off. In spring 2025, Saratoga, Warren and Washington Counties all closed enrollment in the Child Care Assistance Program because state funds ran short. In October 2026, the state said Warren and Washington were among 26 counties able to clear waitlists or reopen after new state money. Families who lost help in between had to pull children out of care, which also made it harder to recruit new home-based providers."
+    "Help paying for care has been on and off. In spring 2025, Saratoga, Warren and Washington Counties all closed enrollment in the Child Care Assistance Program because state funds ran short. In October 2026, the state said Warren and Washington were among 26 counties able to clear waitlists or reopen after new state money, and as of December 2026 Saratoga County's Department of Social Services also reports accepting applications, subject to available funding. Families who lost help in between had to pull children out of care, which also made it harder to recruit new home-based providers."
    ],
    "what_would_help": [
     "Start-up help for new home-based child care businesses, like the $205,000 federal grant Warren County obtained in 2022 to train people to open 20 home-based child care businesses in Warren and Saratoga Counties.",
@@ -476,8 +669,16 @@
     {
      "label": "NYS Comptroller, Lingering Challenges in the Child Care Sector (Feb. 2025)",
      "url": "https://www.osc.ny.gov/files/reports/pdf/child-care-challenges.pdf"
+    },
+    {
+     "label": "Saratoga County Department of Social Services, Child Care Assistance Program (checked Dec. 18, 2026)",
+     "url": "https://www.saratogacountyny.gov/departments/social-services/child-care/"
     }
-   ]
+   ],
+   "related_categories": [
+    "Child Care"
+   ],
+   "related_learn": "child-care-assistance"
   },
   {
    "id": "food",
@@ -518,7 +719,12 @@
      "label": "Federal Register, SNAP: Changes in Federal-State Administrative Cost Sharing (proposed rule, June 24, 2026)",
      "url": "https://www.federalregister.gov/documents/2026/06/24/2026-12696/supplemental-nutrition-assistance-program-changes-in-federal-state-administrative-cost-sharing"
     }
-   ]
+   ],
+   "related_categories": [
+    "Food",
+    "Social Services"
+   ],
+   "related_learn": "benefits-cut-off"
   },
   {
    "id": "older-adults",
@@ -556,7 +762,12 @@
      "label": "Tri-County United Way, ALICE report for Warren, Washington and Northern Saratoga",
      "url": "https://www.tricountyunitedway.org/what-we-do/alice-report/"
     }
-   ]
+   ],
+   "related_categories": [
+    "Home Care",
+    "Hospice and Caregiver Support"
+   ],
+   "related_learn": "family-caregiver"
   }
  ]
 }

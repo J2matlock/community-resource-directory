@@ -7,17 +7,20 @@
   "assets": {
     "directory": "./public/",
     "binding": "ASSETS",
-    // The Worker runs before every file is served, so the admin check
-    // can't be skipped by asking for a file directly.
-    "run_worker_first": true
+    // Keep every admin request behind the Worker. Serve both emergency
+    // paths directly so the static numbers survive a Worker outage.
+    "run_worker_first": [
+      "/*", "!/css/*", "!/js/*", "!/icons/*", "!/content/*",
+      "!/favicon.svg", "!/og-image.png", "!/manifest.webmanifest",
+      "!/sw.js", "!/emergency.html", "!/emergency"
+    ]
   },
-  // Turn off once your own domain works (or protect it with Cloudflare Access).
-  "workers_dev": true,
+  "workers_dev": false,
   // Your site's address. Cloudflare sets up the DNS and certificate.
   "routes": [{ "pattern": "your-domain.org", "custom_domain": true }],
   "preview_urls": false,
-  // Weekly backup email: Mondays at 11:00 UTC.
-  "triggers": { "crons": ["0 11 * * 1"] },
+  // Weekly backup Monday at 11:00 UTC and daily maintenance at 06:00 UTC.
+  "triggers": { "crons": ["0 11 * * 1", "0 6 * * *"] },
   "d1_databases": [
     {
       "binding": "DB",
@@ -38,7 +41,7 @@
     "TURNSTILE_SITE_KEY": "",
     // Sender for request and backup emails, on your domain (Email Routing on).
     "EMAIL_FROM": "website@your-domain.org",
-    // Public support address shown on the request form.
+    // Public support address shown on the corrections form.
     "SUPPORT_EMAIL": "support@your-domain.org"
   },
   // Email sending: an unrestricted binding can only send to your Cloudflare

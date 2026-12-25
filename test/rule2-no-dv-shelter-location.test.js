@@ -1,6 +1,9 @@
 // Rule 2: never store a domestic violence shelter's location. A DV program
 // may keep only an office address, and only when the owner confirms it.
 
+import { validateListing } from '../src/validate.js';
+import { env } from 'cloudflare:test';
+import { legacyNeutralId } from '../src/lib/neutral-id.js';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { call, token, resetDb, countRows, validListing, validRequest, fakeEmail } from './helpers.js';
 
@@ -19,6 +22,37 @@ describe('Rule 2: no domestic violence shelter locations', () => {
     expect(res.status).toBe(422);
     expect((await res.json()).errors.address).toMatch(/office address/);
     expect(await countRows('listings')).toBe(before);
+  });
+
+  it('screens location clues in every field even with a confirmed office', () => {
+    const lists = { categories: ['Housing and Shelter'], plans: [] };
+    for (const clue of ['43.3095, -73.6440', '43.31 -73.64', '12 2nd Street', '34 3rd Ave', '5 1st Rd',
+      'Shelter: Hudson Falls', 'shelter Queensbury', 'Town of Queensbury', 'https://maps.google.com', 'https://maps.apple.com',
+      'https://goo.gl/maps/xyz', 'https://openstreetmap.org', 'https://waze.com']) {
+      const text = Object.fromEntries(['description', 'private_notes', 'transit_access', 'what_to_bring', 'accessibility',
+        'hours', 'eligibility', 'medicaid_notes'].map((f) => [f, clue]));
+      const website = 'https://example.org/' + encodeURIComponent(clue);
+      const { errors } = validateListing(dv({ ...text, address: '12 2nd Street', confirm_office_address: true, website,
+        tags: [clue], languages: [clue], sources: [{ url: 'https://example.org', label: clue }] }), lists);
+      for (const field of [...Object.keys(text), 'website', 'tags', 'languages', 'sources']) {
+        expect(errors[field], field + ' ' + clue).toBeTruthy();
+      }
+    }
+    for (const address of ['Shelter: Lake George', '5 1st Rd (shelter)', '43.31,-73.64', 'https://maps.apple.com']) {
+      expect(validateListing(dv({ address, confirm_office_address: true }), lists).errors.address).toBeTruthy();
+    }
+  });
+
+  it('infers DV from access fields and screens isolated DV wording on ordinary programs', () => {
+    const lists = { categories: ['Food'], plans: [] };
+    for (const f of ['eligibility', 'transit_access', 'what_to_bring', 'accessibility', 'private_notes']) {
+      const { errors } = validateListing(validListing({ [f]: 'For survivors of domestic violence', hours: '5 1st Rd' }), lists);
+      expect(errors.hours, f).toBeTruthy();
+    }
+    for (const f of ['hours', 'private_notes', 'transit_access', 'medicaid_notes', 'organization_key']) {
+      const { errors } = validateListing(validListing({ [f]: 'DV shelter: 34 3rd Ave', confirm_office_address: true }), lists);
+      expect(errors[f], f).toBeTruthy();
+    }
   });
 
   it('allows a confirmed office address', async () => {
@@ -208,5 +242,45 @@ describe('Rule 2: DV source links can\'t carry a location in web-address form', 
       ] }),
     });
     expect(res.status).toBe(201);
+  });
+
+  it('screens towns, neighborhoods, landmarks and directions across DV fields', async () => {
+    const as = await token();
+    for (const extra of [
+      { tags: ['shelter in Queensbury'] }, { website: 'https://example.org/near-the-library' },
+      { private_notes: 'Located in Hudson Falls' }, { hours: 'Behind the church' },
+      { eligibility: 'Across from City Hall' }, { description: 'The shelter is in the East End neighborhood.' },
+    ]) expect((await call('/api/admin/listings', { method: 'POST', as, body: dv(extra) })).status).toBe(422);
+  });
+
+  it('keeps cross-category sensitivity and a stable ID until explicitly cleared', async () => {
+    const as = await token();
+    const body = validListing({ organization: 'DV Advocacy' });
+    const { listing } = await (await call('/api/admin/listings', { method: 'POST', as, body })).json();
+    expect(listing.public_id).toMatch(/^h-[0-9a-f]{16}$/);
+    const patch = async (body) => (await call('/api/admin/listings/' + listing.id, { method: 'PATCH', as, body })).json();
+    const changed = await patch({ organization: '', is_sensitive: false, expected_version: 1 });
+    expect(changed.listing).toMatchObject({ is_sensitive: 1, public_id: listing.public_id });
+    const alias = legacyNeutralId(listing.id);
+    expect((await env.DB.prepare('SELECT listing_id FROM listing_aliases WHERE alias_id = ?').bind(alias).first()).listing_id).toBe(listing.id);
+    for (const path of ['/api/listings', '/sitemap.xml', '/listing/' + alias]) {
+      const text = await (await call(path, { sitePublic: true })).text();
+      expect(text).toContain(listing.public_id);
+      expect(text).not.toContain(listing.id);
+    }
+    expect((await patch({ confirm_clear_sensitive: true, expected_version: 2 })).listing.is_sensitive).toBe(0);
+  });
+
+  it('repairs a missing alias on a no-op save and protects explicitly sensitive review items', async () => {
+    const as = await token();
+    const id = 'sample-legal-help';
+    await env.DB.prepare("UPDATE listings SET is_sensitive = 1, public_id = 'h-abcdef0123456789' WHERE id = ?").bind(id).run();
+    const saved = await call('/api/admin/listings/' + id, { method: 'PATCH', as, body: { expected_version: 1 } });
+    expect(saved.status).toBe(200);
+    expect((await env.DB.prepare('SELECT alias_id FROM listing_aliases').first()).alias_id).toBe(legacyNeutralId(id));
+    const item = await env.DB.prepare(`INSERT INTO review_items (key, kind, grp, title, listing_id)
+      VALUES ('check', 'call', 'Review', 'Confirm program', ?) RETURNING id`).bind(id).first();
+    const res = await call('/api/admin/review/' + item.id, { method: 'POST', as, body: { status: 'done', note: '12 Example Street' } });
+    expect(res.status).toBe(422);
   });
 });

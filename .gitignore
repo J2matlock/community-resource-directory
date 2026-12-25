@@ -13,6 +13,9 @@ dist/
 data/*
 !data/README.md
 backups/
+data/monitor/
+monitor-out/
+monitor-output/
 
 # Personal Claude Code files
 CLAUDE.local.md

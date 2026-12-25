@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-01",
+ "updated": "2026-12-18",
  "orgs": [
   {
    "name": "Comfort Food Community",
@@ -7,7 +7,17 @@
    "what_it_funds": "Gifts help fight rural hunger with food pantries, home food delivery for older adults, and food rescued from stores and farms.",
    "donate_url": "https://www.comfortfoodcommunity.org/donate-now",
    "volunteer_url": "https://www.comfortfoodcommunity.org/volunteer",
-   "wishlist_url": "https://www.comfortfoodcommunity.org/donate-food"
+   "wishlist_url": "https://www.comfortfoodcommunity.org/donate-food",
+   "id": "comfort-food-community",
+   "towns": [
+    "Greenwich"
+   ],
+   "county": [
+    "Washington"
+   ],
+   "topics": [
+    "Food"
+   ]
   },
   {
    "name": "Franklin Community Center",
@@ -15,7 +25,18 @@
    "what_it_funds": "Gifts support the food pantry, the Free Store, Project Lift and other help for families in Saratoga Springs.",
    "donate_url": "https://www.franklincommunitycenter.org/waystogive/donate/",
    "volunteer_url": "https://www.franklincommunitycenter.org/waystogive/volunteer/",
-   "wishlist_url": "https://www.franklincommunitycenter.org/waystogive/donation-wish-list/"
+   "wishlist_url": "https://www.franklincommunitycenter.org/waystogive/donation-wish-list/",
+   "id": "franklin-community-center",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Food",
+    "Families and community"
+   ]
   },
   {
    "name": "Open Door Mission",
@@ -23,7 +44,18 @@
    "what_it_funds": "Gifts pay for meals, shelter, the food pantry and other help for people who are homeless or struggling in the Glens Falls area.",
    "donate_url": "https://opendoor-ny.org/get-involved/ways-to-give",
    "volunteer_url": "https://opendoor-ny.org/get-involved/volunteer",
-   "wishlist_url": "https://opendoor-ny.org/get-involved/donation-needs"
+   "wishlist_url": "https://opendoor-ny.org/get-involved/donation-needs",
+   "id": "open-door-mission",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Food",
+    "Housing"
+   ]
   },
   {
    "name": "LifeWorks Community Action",
@@ -31,15 +63,36 @@
    "what_it_funds": "Gifts support LifeWorks programs for Saratoga County neighbors, including the food pantry and soup kitchen.",
    "donate_url": "https://www.lifeworksaction.org/donate",
    "volunteer_url": "https://www.lifeworksaction.org/volunteer",
-   "wishlist_url": "https://www.amazon.com/hz/wishlist/ls/2D6HVFD8PN5BU/ref=hz_ls_biz_ex"
+   "wishlist_url": "https://www.amazon.com/hz/wishlist/ls/2D6HVFD8PN5BU/ref=hz_ls_biz_ex",
+   "id": "lifeworks-community-action",
+   "towns": [
+    "Ballston Spa"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Food",
+    "Families and community"
+   ]
   },
   {
    "name": "Wellspring",
-   "listing_id": "wellspring",
-   "what_it_funds": "Gifts keep Wellspring's services free for survivors of domestic violence and sexual assault in Saratoga County, and of sexual assault in Washington County.",
+   "listing_id": "h-1gvmm8g",
+   "what_it_funds": "Gifts keep Wellspring's services free for survivors of domestic violence and sexual assault in Saratoga County, and of sexual assault in Washington County. Search Learn for “safety plan”.",
    "donate_url": "https://www.wellspringcares.org/ways-to-donate/",
    "volunteer_url": "https://www.wellspringcares.org/make-a-change/",
-   "wishlist_url": "https://www.wellspringcares.org/wishlist/"
+   "wishlist_url": "https://www.wellspringcares.org/wishlist/",
+   "id": "local-support",
+   "towns": [],
+   "county": [
+    "Saratoga",
+    "Washington"
+   ],
+   "topics": [
+    "Safety"
+   ],
+   "related_learn": "safety-planning"
   },
   {
    "name": "North Country Ministry",
@@ -47,7 +100,18 @@
    "what_it_funds": "Gifts support the food pantries, clothing center, furniture program and emergency help funds in Warrensburg and northern Warren County.",
    "donate_url": "https://www.northcountryministry.org/donate-to-us",
    "volunteer_url": "https://www.northcountryministry.org/volunteer",
-   "wishlist_url": "https://www.northcountryministry.org/donate-to-us"
+   "wishlist_url": "https://www.northcountryministry.org/donate-to-us",
+   "id": "north-country-ministry",
+   "towns": [
+    "Warrensburg"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Food",
+    "Families and community"
+   ]
   },
   {
    "name": "Family Service Association of Glens Falls",
@@ -55,15 +119,37 @@
    "what_it_funds": "Gifts support the food pantry, Feet First, Adopt a Family and the Special Needs program for families in crisis.",
    "donate_url": "https://www.fsaglensfalls.org/donation-information/",
    "volunteer_url": "",
-   "wishlist_url": "https://www.fsaglensfalls.org/homepage/wish-list-for-our-food-pantry/"
+   "wishlist_url": "https://www.fsaglensfalls.org/homepage/wish-list-for-our-food-pantry/",
+   "id": "family-service-association-of-glens-falls",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Food",
+    "Families and community"
+   ]
   },
   {
    "name": "Shelters of Saratoga",
    "listing_id": "shelters-of-saratoga",
-   "what_it_funds": "Gifts help meet the needs of shelter guests and help people move into supportive housing.",
+   "what_it_funds": "Gifts help meet the needs of shelter guests and help people move into supportive housing. Search Learn for “locked out”.",
    "donate_url": "https://sheltersofsaratoga.org/donate/",
    "volunteer_url": "https://sheltersofsaratoga.org/volunteer/",
-   "wishlist_url": "https://sheltersofsaratoga.org/donate/donate-goods/"
+   "wishlist_url": "https://sheltersofsaratoga.org/donate/donate-goods/",
+   "id": "shelters-of-saratoga",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Housing"
+   ],
+   "related_learn": "eviction-lockout"
   },
   {
    "name": "RISE Housing and Support Services",
@@ -71,7 +157,18 @@
    "what_it_funds": "Gifts help people living with mental health, substance use and other challenges stay safe and healthy in the community; you can pick a program.",
    "donate_url": "https://www.riseservices.org/about-us/donate-online/",
    "volunteer_url": "",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "rise-housing-and-support-services",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Housing",
+    "Health and recovery"
+   ]
   },
   {
    "name": "Moreau Community Center",
@@ -79,7 +176,18 @@
    "what_it_funds": "Gifts support the food pantry and other programs for neighbors in the South Glens Falls area.",
    "donate_url": "https://moreaucommunitycenter.org/donate/",
    "volunteer_url": "https://moreaucommunitycenter.org/volunteer/",
-   "wishlist_url": "https://moreaucommunitycenter.org/wp-content/uploads/2025/09/Donation-Guidelines.pdf"
+   "wishlist_url": "https://moreaucommunitycenter.org/wp-content/uploads/2025/09/Donation-Guidelines.pdf",
+   "id": "moreau-community-center",
+   "towns": [
+    "South Glens Falls"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Food",
+    "Families and community"
+   ]
   },
   {
    "name": "Habitat for Humanity of Northern Saratoga, Warren and Washington Counties",
@@ -87,15 +195,35 @@
    "what_it_funds": "Gifts help build affordable homes for local families working toward owning a home.",
    "donate_url": "https://glensfallshabitat.org/donate/",
    "volunteer_url": "https://glensfallshabitat.org/volunteer/",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "habitat-for-humanity-of-northern-saratoga-warren-and-washington-counties",
+   "towns": [],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Housing"
+   ]
   },
   {
    "name": "Warren-Hamilton Counties Community Action",
    "listing_id": "warren-hamilton-community-action-food-pantry",
-   "what_it_funds": "Gifts support community action programs in Warren County, including the food pantry and clothing help.",
+   "what_it_funds": "Gifts support community action programs in Warren County, including the food pantry and clothing help. Search Learn for “no heat”.",
    "donate_url": "https://wahacaa.org/donate/",
    "volunteer_url": "",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "warren-hamilton-counties-community-action",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Food",
+    "Families and community"
+   ],
+   "related_learn": "winter-heat"
   },
   {
    "name": "LEAP (Washington County)",
@@ -103,7 +231,18 @@
    "what_it_funds": "Gifts go where the need is greatest across LEAP's Washington County programs, such as Head Start, the food pantry and emergency help.",
    "donate_url": "https://www.leapservices.org/donate/",
    "volunteer_url": "https://www.leapservices.org/partnership/volunteers/",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "leap-washington-county",
+   "towns": [
+    "Hudson Falls"
+   ],
+   "county": [
+    "Washington"
+   ],
+   "topics": [
+    "Food",
+    "Families and community"
+   ]
   },
   {
    "name": "Catholic Charities of the Diocese of Albany (Saratoga, Warren and Washington Counties)",
@@ -111,7 +250,17 @@
    "what_it_funds": "Gifts support Catholic Charities services for people in need; you can give where the need is greatest or name a program.",
    "donate_url": "https://ccrcda.org/get-involved/ways-to-give",
    "volunteer_url": "https://ccrcda.org/get-involved/volunteer",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "catholic-charities-local",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Families and community"
+   ]
   },
   {
    "name": "Adirondack Save A Stray",
@@ -119,7 +268,17 @@
    "what_it_funds": "Gifts help this no-kill shelter care for rescued dogs and cats.",
    "donate_url": "https://www.adirondacksaveastray.org/donate",
    "volunteer_url": "https://www.adirondacksaveastray.org/volunteer",
-   "wishlist_url": "https://www.adirondacksaveastray.org/wish-list"
+   "wishlist_url": "https://www.adirondacksaveastray.org/wish-list",
+   "id": "adirondack-save-a-stray",
+   "towns": [
+    "Corinth"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Pets"
+   ]
   },
   {
    "name": "No Empty Bowls",
@@ -127,7 +286,18 @@
    "what_it_funds": "Gifts buy pet food for families who need help feeding their pets.",
    "donate_url": "https://noemptybowls.org/donations",
    "volunteer_url": "",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "no-empty-bowls",
+   "towns": [
+    "Granville"
+   ],
+   "county": [
+    "Washington",
+    "Warren"
+   ],
+   "topics": [
+    "Pets"
+   ]
   },
   {
    "name": "Woofs for Warriors",
@@ -135,23 +305,37 @@
    "what_it_funds": "Gifts help veterans adopt, train and care for their companion or support dogs.",
    "donate_url": "https://woofsforwarriors.org/donate/",
    "volunteer_url": "https://woofsforwarriors.org/about/volunteer",
-   "wishlist_url": ""
-  },
-  {
-   "name": "The SPCA of Upstate New York",
-   "listing_id": "the-spca-of-upstate-new-york",
-   "what_it_funds": "Gifts help care for shelter animals and stock the pet food pantry.",
-   "donate_url": "http://www.spcauny.org/donations-1.html",
-   "volunteer_url": "http://www.spcauny.org/volunteer.html",
-   "wishlist_url": "http://www.spcauny.org/donations-1.html"
+   "wishlist_url": "",
+   "id": "woofs-for-warriors",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Pets"
+   ]
   },
   {
    "name": "Council for Prevention (Hope & Healing Recovery Community Center)",
    "listing_id": "hope-and-healing-recovery-community-center",
-   "what_it_funds": "Gifts support prevention education and mental health and recovery programs in Warren, Washington and Hamilton Counties.",
+   "what_it_funds": "Gifts support prevention education and mental health and recovery programs in Warren, Washington and Hamilton Counties. Search Learn for “naloxone”.",
    "donate_url": "https://councilforprevention.org/donate/",
    "volunteer_url": "",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "council-for-prevention-hope-healing-recovery-community-center",
+   "towns": [
+    "Hudson Falls"
+   ],
+   "county": [
+    "Warren",
+    "Washington"
+   ],
+   "topics": [
+    "Health and recovery"
+   ],
+   "related_learn": "overdose-treatment"
   },
   {
    "name": "The Prevention Council of Saratoga County (Healing Springs Recovery Center)",
@@ -159,7 +343,17 @@
    "what_it_funds": "Gifts support Healing Springs Recovery Center and youth prevention programs in Saratoga County.",
    "donate_url": "https://preventioncouncil.org/donate/",
    "volunteer_url": "",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "the-prevention-council-of-saratoga-county-healing-springs-recovery-center",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Health and recovery"
+   ]
   },
   {
    "name": "Big Brothers Big Sisters of the Southern Adirondacks",
@@ -167,7 +361,17 @@
    "what_it_funds": "Gifts support one-to-one youth mentoring.",
    "donate_url": "https://bbbssadk.org/donate/",
    "volunteer_url": "https://bbbssadk.org/get-involved/",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "big-brothers-big-sisters-of-the-southern-adirondacks",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Families and community"
+   ]
   },
   {
    "name": "Saratoga Regional YMCA",
@@ -175,7 +379,17 @@
    "what_it_funds": "Annual Campaign gifts pay for financial help so families and children can use the Y no matter what they can afford.",
    "donate_url": "https://srymca.org/donate",
    "volunteer_url": "https://srymca.org/volunteer",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "saratoga-regional-ymca",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Families and community"
+   ]
   },
   {
    "name": "Wilton Food Pantry",
@@ -183,7 +397,17 @@
    "what_it_funds": "Gifts buy food for the Wilton Food Pantry.",
    "donate_url": "https://www.wiltonfoodpantry.org/donate",
    "volunteer_url": "https://www.wiltonfoodpantry.org/volunteer",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "wilton-food-pantry",
+   "towns": [
+    "Wilton"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Food"
+   ]
   },
   {
    "name": "Rebuilding Together Saratoga County",
@@ -191,7 +415,17 @@
    "what_it_funds": "Gifts pay for critical home repairs, accessibility changes and safety upgrades for low-income homeowners.",
    "donate_url": "https://rtsaratoga.org/donate-to-rts/",
    "volunteer_url": "https://rtsaratoga.org/volunteer/",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "rebuilding-together-saratoga-county",
+   "towns": [
+    "Ballston Spa"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Housing"
+   ]
   },
   {
    "name": "Southern Adirondack Independent Living (SAIL)",
@@ -199,7 +433,17 @@
    "what_it_funds": "Gifts help SAIL give free services to people with disabilities so they can live on their own.",
    "donate_url": "https://www.sailhelps.org/support",
    "volunteer_url": "",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "southern-adirondack-independent-living-sail",
+   "towns": [
+    "Queensbury"
+   ],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Seniors and disabilities"
+   ]
   },
   {
    "name": "The Conkling Center",
@@ -207,7 +451,18 @@
    "what_it_funds": "Gifts support programs and activities for seniors in Glens Falls, including On the Go rides.",
    "donate_url": "https://www.theconklingcenter.org/contact-donations",
    "volunteer_url": "",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "the-conkling-center",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Seniors and disabilities",
+    "Transportation"
+   ]
   },
   {
    "name": "Tri-County Literacy Center",
@@ -215,7 +470,17 @@
    "what_it_funds": "Gifts support free tutoring for adults learning to read and write.",
    "donate_url": "https://trilitcenter.org/donate",
    "volunteer_url": "https://trilitcenter.org/volunteer-tutors-needed",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "tri-county-literacy-center",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Literacy and libraries"
+   ]
   },
   {
    "name": "Warren Washington CARE Center",
@@ -223,7 +488,17 @@
    "what_it_funds": "Gifts help children who have been abused feel safe during interviews and keep the center running.",
    "donate_url": "https://www.wwcarecenter.org/support-our-work/",
    "volunteer_url": "",
-   "wishlist_url": "https://a.co/09SiIwdD"
+   "wishlist_url": "https://a.co/09SiIwdD",
+   "id": "warren-washington-care-center",
+   "towns": [],
+   "county": [
+    "Warren",
+    "Washington"
+   ],
+   "topics": [
+    "Families and community",
+    "Safety"
+   ]
   },
   {
    "name": "High Peaks Hospice",
@@ -231,7 +506,16 @@
    "what_it_funds": "Gifts help pay for hospice care and support for patients and their families.",
    "donate_url": "https://highpeakshospice.org/donate/",
    "volunteer_url": "https://highpeakshospice.org/volunteers/",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "high-peaks-hospice",
+   "towns": [],
+   "county": [
+    "Warren",
+    "Washington"
+   ],
+   "topics": [
+    "Health and recovery"
+   ]
   },
   {
    "name": "The Community Hospice",
@@ -239,7 +523,16 @@
    "what_it_funds": "Gifts pay for programs and special services insurance doesn't cover, so no one is turned away.",
    "donate_url": "https://www.communityhospice.org/donate",
    "volunteer_url": "https://www.communityhospice.org/volunteer",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "the-community-hospice",
+   "towns": [],
+   "county": [
+    "Saratoga",
+    "Washington"
+   ],
+   "topics": [
+    "Health and recovery"
+   ]
   },
   {
    "name": "Saratoga Senior Center",
@@ -247,7 +540,17 @@
    "what_it_funds": "Gifts support services and activities for older adults in Saratoga Springs.",
    "donate_url": "https://saratogaseniorcenter.org/donate/",
    "volunteer_url": "https://saratogaseniorcenter.org/volunteer/",
-   "wishlist_url": "https://saratogaseniorcenter.org/donate/"
+   "wishlist_url": "https://saratogaseniorcenter.org/donate/",
+   "id": "saratoga-senior-center",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Seniors and disabilities"
+   ]
   },
   {
    "name": "Greater Glens Falls Senior Center",
@@ -255,7 +558,17 @@
    "what_it_funds": "Gifts support programs for older adults in the Glens Falls area.",
    "donate_url": "https://gfseniors.com/get-involved/contributions",
    "volunteer_url": "https://gfseniors.com/get-involved/volunteer",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "greater-glens-falls-senior-center",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Seniors and disabilities"
+   ]
   },
   {
    "name": "Tri-County United Way",
@@ -263,23 +576,51 @@
    "what_it_funds": "Gifts support Tri-County United Way's work with local nonprofits in Warren, Washington and northern Saratoga Counties.",
    "donate_url": "https://givebutter.com/tcuw",
    "volunteer_url": "https://www.tricountyunitedway.org/volunteer/",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "tri-county-united-way",
+   "towns": [],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Families and community"
+   ]
   },
   {
    "name": "Legal Aid Society of Northeastern New York",
-   "listing_id": "legal-aid-society-of-northeastern-new-york-saratoga-office",
-   "what_it_funds": "Gifts help provide free civil legal help to people with low incomes.",
+   "listing_id": "h-1u67ye5",
+   "what_it_funds": "Gifts help provide free civil legal help to people with low incomes. Search Learn for “fair hearing”.",
    "donate_url": "https://www.lasnny.org/donate/",
    "volunteer_url": "https://www.lasnny.org/volunteer/",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "legal-aid-society-of-northeastern-new-york",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Legal help"
+   ],
+   "related_learn": "benefits-cut-off"
   },
   {
    "name": "Rural Law Center of New York",
    "listing_id": "rural-law-center-of-new-york",
-   "what_it_funds": "Gifts support free civil legal help for low-income people in rural New York.",
+   "what_it_funds": "Gifts support free civil legal help for low-income people in rural New York. Search Learn for “reentry”.",
    "donate_url": "https://rurallawcenter.org/donate/",
    "volunteer_url": "https://rurallawcenter.org/volunteer/",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "rural-law-center-of-new-york",
+   "towns": [],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Legal help"
+   ],
+   "related_learn": "returning-home"
   },
   {
    "name": "NAMI Capital Region NY",
@@ -287,7 +628,15 @@
    "what_it_funds": "Gifts support free mental health support groups and education for people and families.",
    "donate_url": "https://namicapitalregionny.org/get-involved/donate/",
    "volunteer_url": "https://namicapitalregionny.org/get-involved/volunteer/",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "nami-capital-region-ny",
+   "towns": [],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Health and recovery"
+   ]
   },
   {
    "name": "WWAARC (Warren, Washington & Albany Counties Arc)",
@@ -295,7 +644,16 @@
    "what_it_funds": "Gifts support services for people with developmental disabilities.",
    "donate_url": "https://wwaarc.org/donate-to-wwaarc/",
    "volunteer_url": "",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "wwaarc-warren-washington-albany-counties-arc",
+   "towns": [],
+   "county": [
+    "Warren",
+    "Washington"
+   ],
+   "topics": [
+    "Seniors and disabilities"
+   ]
   },
   {
    "name": "Center for Disability Services (Prospect Center)",
@@ -303,7 +661,17 @@
    "what_it_funds": "Gifts support services for children and adults with disabilities, including Prospect Center.",
    "donate_url": "https://cfdsny.org/giving/",
    "volunteer_url": "",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "center-for-disability-services-prospect-center",
+   "towns": [
+    "Queensbury"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Seniors and disabilities"
+   ]
   },
   {
    "name": "ASCEND Mental Wellness",
@@ -311,7 +679,17 @@
    "what_it_funds": "Gifts support ASCEND's mental wellness services and housing programs in Washington and Warren Counties.",
    "donate_url": "https://ascendmw.org/donate/",
    "volunteer_url": "https://ascendmw.org/volunteer/",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "ascend-mental-wellness",
+   "towns": [],
+   "county": [
+    "Warren",
+    "Washington"
+   ],
+   "topics": [
+    "Health and recovery",
+    "Housing"
+   ]
   },
   {
    "name": "Soul Saving Station Church (Mother Susan Anderson Women + Children Shelter)",
@@ -319,7 +697,18 @@
    "what_it_funds": "Church giving page says offerings pay for food and supplies for its shelter for homeless women and children, among other programs.",
    "donate_url": "https://soulsavingstationchurch.com/giving",
    "volunteer_url": "",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "soul-saving-station-church-mother-susan-anderson-women-children-shelter",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Housing",
+    "Families and community"
+   ]
   },
   {
    "name": "The Salvation Army, Glens Falls Corps",
@@ -327,7 +716,17 @@
    "what_it_funds": "Gifts support Salvation Army help such as the food pantry and emergency assistance.",
    "donate_url": "https://www.salvationarmyusa.org/ny/glens-falls/broad-street-corps/",
    "volunteer_url": "https://www.salvationarmyusa.org/usa-eastern-territory/volunteer/",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "the-salvation-army-glens-falls-corps",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Food"
+   ]
   },
   {
    "name": "The Salvation Army, Saratoga Springs Corps",
@@ -335,86 +734,223 @@
    "what_it_funds": "Gifts support Salvation Army help such as the food pantry.",
    "donate_url": "https://www.salvationarmyusa.org/ny/saratoga-springs/woodlawn-avenue-corps/",
    "volunteer_url": "https://www.salvationarmyusa.org/usa-eastern-territory/volunteer/",
-   "wishlist_url": ""
+   "wishlist_url": "",
+   "id": "the-salvation-army-saratoga-springs-corps",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Food"
+   ]
   },
   {
    "name": "WAIT House",
    "what_it_funds": "Gifts help WAIT House give shelter and support to homeless and at-risk youth in Warren, Washington and northern Saratoga Counties.",
    "donate_url": "https://hycwaithouse.org/individual-corporate-giving/",
    "wishlist_url": "https://hycwaithouse.org/wish-list/",
-   "listing_id": "wait-house"
+   "listing_id": "wait-house",
+   "id": "wait-house",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Housing",
+    "Families and community"
+   ]
   },
   {
    "name": "CAPTAIN Community Human Services",
    "what_it_funds": "Gifts support CAPTAIN's food pantry, youth shelter and other help for families in southern Saratoga County.",
    "donate_url": "https://captaincares.org/",
-   "listing_id": "captain-community-human-services"
+   "listing_id": "captain-community-human-services",
+   "id": "captain-community-human-services",
+   "towns": [
+    "Clifton Park"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Food",
+    "Housing",
+    "Families and community"
+   ]
   },
   {
    "name": "Regional Food Bank of Northeastern New York",
    "what_it_funds": "Gifts help the food bank supply food to local pantries and meal programs across 23 counties, including ours.",
-   "donate_url": "https://regionalfoodbank.net/"
+   "donate_url": "https://regionalfoodbank.net/",
+   "id": "regional-food-bank-of-northeastern-new-york",
+   "towns": [],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Food"
+   ]
   },
   {
    "name": "Saratoga Center for the Family",
    "what_it_funds": "Gifts help children and families heal from abuse and trauma through advocacy, education and counseling.",
    "donate_url": "https://saratogacff.org/donate",
-   "listing_id": "saratoga-center-for-the-family"
+   "listing_id": "saratoga-center-for-the-family",
+   "id": "saratoga-center-for-the-family",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Families and community",
+    "Safety"
+   ]
   },
   {
    "name": "Alliance for Positive Health",
    "what_it_funds": "Gifts support HIV prevention, testing and care, including emergency housing for clients.",
    "donate_url": "https://www.allianceforpositivehealth.org/get-involved/donate/",
-   "listing_id": "alliance-for-positive-health-glens-falls"
+   "listing_id": "alliance-for-positive-health-glens-falls",
+   "id": "alliance-for-positive-health",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Health and recovery",
+    "Housing"
+   ]
   },
   {
    "name": "The Legal Project",
    "what_it_funds": "Gifts help provide free civil legal help to low-income people, including crime victims, domestic violence survivors and immigrants.",
    "donate_url": "https://legalproject.org/donate/",
-   "listing_id": "the-legal-project"
+   "listing_id": "h-tp7n3w",
+   "id": "the-legal-project",
+   "towns": [],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Legal help",
+    "Safety"
+   ]
   },
   {
    "name": "Saratoga Bridges / The Arc Columbia-Saratoga",
    "what_it_funds": "Gifts support people with intellectual and developmental disabilities and their families in Saratoga County.",
    "donate_url": "https://give.arccs.org/",
-   "listing_id": "saratoga-bridges-the-arc-saratoga-county"
+   "listing_id": "saratoga-bridges-the-arc-saratoga-county",
+   "id": "saratoga-bridges-the-arc-columbia-saratoga",
+   "towns": [],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Seniors and disabilities"
+   ]
   },
   {
    "name": "CWI (Community, Work & Independence)",
    "what_it_funds": "Gifts support jobs and services for people with disabilities and other barriers in the Glens Falls area.",
    "donate_url": "https://cwinc.org/make-a-donation/",
-   "listing_id": "cwi-community-work-and-independence-employment-services"
+   "listing_id": "cwi-community-work-and-independence-employment-services",
+   "id": "cwi-community-work-independence",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Seniors and disabilities"
+   ]
   },
   {
    "name": "Sacred Heart (Lake George) Food Pantry",
    "what_it_funds": "Parish online giving; call the parish office to ask about giving to the food pantry.",
    "donate_url": "https://www.sacredheartlg.org/electronic-giving/",
-   "listing_id": "sacred-heart-food-pantry"
+   "listing_id": "sacred-heart-food-pantry",
+   "id": "sacred-heart-lake-george-food-pantry",
+   "towns": [
+    "Lake George"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Food"
+   ]
   },
   {
    "name": "Calvary Assemblies of God (Bread of Life Food Pantry)",
    "what_it_funds": "Pick 'Bread of Life Food Pantry' on the church's giving form to support the Tuesday food pantry.",
    "donate_url": "https://agcalvary.com/give",
-   "listing_id": "bread-of-life-food-pantry"
+   "listing_id": "bread-of-life-food-pantry",
+   "id": "calvary-assemblies-of-god-bread-of-life-food-pantry",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Food"
+   ]
   },
   {
    "name": "Saratoga Pride",
    "what_it_funds": "Gifts go to the Pride Center of the Capital Region, set aside for Saratoga Pride's LGBTQ+ events and support in Saratoga County.",
    "donate_url": "https://capitalpridecenter.app.neoncrm.com/forms/saratoga-pride-donation-form-2024",
-   "listing_id": "saratoga-pride-adult-lgbtq-support-group"
+   "listing_id": "saratoga-pride-adult-lgbtq-support-group",
+   "id": "saratoga-pride",
+   "towns": [],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Families and community"
+   ]
   },
   {
    "name": "Northern Rivers Family of Services",
    "what_it_funds": "Gifts support Northern Rivers' services for children, adults and families.",
    "donate_url": "https://www.northernrivers.org/giving/make-a-donation",
    "volunteer_url": "https://www.northernrivers.org/get-involved/volunteer",
-   "listing_id": "mobile-crisis-team-northern-rivers"
+   "listing_id": "mobile-crisis-team-northern-rivers",
+   "id": "northern-rivers-family-of-services",
+   "towns": [],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Health and recovery",
+    "Families and community"
+   ]
   },
   {
    "name": "Behavioral Health Services North (BHSN)",
    "what_it_funds": "Gifts support BHSN's counseling, addiction recovery, youth and family programs; you can name a program, such as STOP Domestic Violence.",
    "donate_url": "https://www.bhsn.org/donate",
-   "listing_id": "bhsn"
+   "listing_id": "bhsn",
+   "id": "behavioral-health-services-north-bhsn",
+   "towns": [],
+   "county": [
+    "Warren",
+    "Washington"
+   ],
+   "topics": [
+    "Health and recovery",
+    "Safety"
+   ]
   },
   {
    "name": "North Shore Animal League America, Adirondack Region Cat Adoption Center",
@@ -422,86 +958,374 @@
    "donate_url": "https://takeaction.animalleague.org/site/Donation2?df_id=7081&7081.donation=form1",
    "volunteer_url": "https://www.animalleague.org/adirondack-region-adoption-center/volunteer/",
    "wishlist_url": "https://a.co/6MUK8vL",
-   "listing_id": "north-shore-animal-league"
+   "listing_id": "north-shore-animal-league",
+   "id": "north-shore-animal-league-america-adirondack-region-cat-adoption-center",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Pets"
+   ]
   },
   {
    "name": "Glens Falls Hospital Foundation",
-   "what_it_funds": "Gifts support Glens Falls Hospital's patient care and programs.",
-   "donate_url": "https://www.albanymed.org/glensfalls/glens-falls-hospital-foundation-donations/"
+   "what_it_funds": "Gifts support Glens Falls Hospital's patient care and programs. Search Learn for “hospital discharge”.",
+   "donate_url": "https://www.albanymed.org/glensfalls/glens-falls-hospital-foundation-donations/",
+   "id": "glens-falls-hospital-foundation",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Health and recovery"
+   ],
+   "related_learn": "hospital-discharge"
   },
   {
    "name": "Saratoga Hospital Foundation",
-   "what_it_funds": "Gifts support Saratoga Hospital and its programs. To give to a certain fund, call the Foundation at (518) 583-8340.",
-   "donate_url": "https://saratogahospital.app.neoncrm.com/forms/default-donation-form-individual"
+   "what_it_funds": "Gifts support Saratoga Hospital and its programs. To give to a certain fund, call the Foundation at (518) 583-8340. Search Learn for “medical debt”.",
+   "donate_url": "https://saratogahospital.app.neoncrm.com/forms/default-donation-form-individual",
+   "id": "saratoga-hospital-foundation",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Health and recovery"
+   ],
+   "related_learn": "medical-bills"
   },
   {
    "name": "Hudson Headwaters Health Network",
    "what_it_funds": "Gifts support Hudson Headwaters' community health centers; you can name a program or health center, or give to dental care access.",
    "donate_url": "https://www.hhhn.org/support/",
-   "listing_id": "glens-falls-family-health-hhhn"
+   "listing_id": "glens-falls-family-health-hhhn",
+   "id": "hudson-headwaters-health-network",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Health and recovery"
+   ]
   },
   {
    "name": "Planned Parenthood of Greater New York",
    "what_it_funds": "Gifts support Planned Parenthood of Greater New York and its health centers. (Upper Hudson Planned Parenthood is taking over care in Saratoga County, announced August 2026.)",
    "donate_url": "https://www.plannedparenthood.org/planned-parenthood-greater-new-york/get-involved/donor-info",
-   "listing_id": "planned-parenthood-queensbury-health-center"
+   "listing_id": "planned-parenthood-queensbury-health-center",
+   "id": "planned-parenthood-of-greater-new-york",
+   "towns": [
+    "Queensbury"
+   ],
+   "county": [
+    "Warren",
+    "Saratoga"
+   ],
+   "topics": [
+    "Health and recovery"
+   ]
   },
   {
    "name": "Alzheimer's Association, Northeastern New York Chapter",
-   "what_it_funds": "Gifts support Alzheimer's research and free care and support for people with dementia and their caregivers.",
+   "what_it_funds": "Gifts support Alzheimer's research and free care and support for people with dementia and their caregivers. Search Learn for “caregiver”.",
    "donate_url": "https://www.alz.org/northeasternny",
    "volunteer_url": "https://www.alz.org/northeasternny/volunteers",
-   "listing_id": "alzheimer-s-association-helpline-and-caregiver-support"
+   "listing_id": "alzheimer-s-association-helpline-and-caregiver-support",
+   "id": "alzheimer-s-association-northeastern-new-york-chapter",
+   "towns": [],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Health and recovery",
+    "Seniors and disabilities"
+   ],
+   "related_learn": "family-caregiver"
   },
   {
    "name": "Friends of the Saratoga Springs Public Library",
    "what_it_funds": "Gifts help the Friends pay for library programs, reading events and the Saratoga Book Festival.",
    "donate_url": "https://secure.lglforms.com/form_engine/s/_iZQJlN6Vyx5JFpC1A1NgA",
    "volunteer_url": "https://friends.sspl.org/",
-   "listing_id": "saratoga-springs-public-library"
+   "listing_id": "saratoga-springs-public-library",
+   "id": "friends-of-the-saratoga-springs-public-library",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Literacy and libraries"
+   ]
   },
   {
    "name": "Queensbury United Methodist Church Food Pantry",
    "what_it_funds": "Pick 'Food Pantry' on the church's online giving page to support the pantry.",
    "donate_url": "https://secure.myvanco.com/L-ZENP/home",
-   "listing_id": "queensbury-umc-food-pantry"
+   "listing_id": "queensbury-umc-food-pantry",
+   "id": "queensbury-united-methodist-church-food-pantry",
+   "towns": [
+    "Queensbury"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Food"
+   ]
   },
   {
    "name": "Christ Episcopal Church Food Pantry (Ballston Spa)",
    "what_it_funds": "Pick 'Food Pantry' on the church's online giving form to support the pantry.",
    "donate_url": "https://christepiscopalballstonspa.com/pledge/",
-   "listing_id": "christ-episcopal-church-food-pantry-ballston-spa"
+   "listing_id": "christ-episcopal-church-food-pantry-ballston-spa",
+   "id": "christ-episcopal-church-food-pantry-ballston-spa",
+   "towns": [
+    "Ballston Spa"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Food"
+   ]
   },
   {
    "name": "Bikeatoga",
    "listing_id": "bikeatoga-community-bike-workshop",
    "what_it_funds": "Gifts support the volunteer bike workshop in Saratoga Springs, which fixes up donated bikes for people who need a way to get around, plus free kids' bike giveaways. You can also donate adult or kids' bikes and parts in working condition (not badly rusted or needing repair): text (518) 290-0746 or email first, then drop off during open hours. Volunteers of any skill level are welcome.",
    "donate_url": "https://www.bikeatoga.org/donate",
-   "volunteer_url": "https://www.bikeatoga.org/workshop"
+   "volunteer_url": "https://www.bikeatoga.org/workshop",
+   "id": "bikeatoga",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Transportation"
+   ]
   },
   {
    "name": "Mechanicville Area Community Services Center",
    "listing_id": "mechanicville-area-community-services-center",
    "what_it_funds": "Gifts support the center's food pantry and community programs in the Mechanicville area. You can also call or stop by to ask how to give food or goods.",
-   "donate_url": "https://www.mechanicvilleacsc.org/donate/"
+   "donate_url": "https://www.mechanicvilleacsc.org/donate/",
+   "id": "mechanicville-area-community-services-center",
+   "towns": [
+    "Mechanicville"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Food",
+    "Families and community"
+   ]
+  },
+  {
+   "name": "Belmont Child Care Association (Faith's House)",
+   "listing_id": "faith-s-house-belmont-child-care-association",
+   "what_it_funds": "Gifts help pay for child care and early learning for children of racing backstretch workers, including Faith's House at Saratoga Race Course.",
+   "donate_url": "https://www.belmontchildcare.org/donate",
+   "id": "belmont-child-care-association-faith-s-house",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Families and community"
+   ]
+  },
+  {
+   "name": "Capital District YMCA (Southern Saratoga YMCA)",
+   "listing_id": "southern-saratoga-ymca-child-care-and-financial-assistance-c",
+   "what_it_funds": "Annual Campaign gifts help families afford child care, summer camp and youth programs; pick 'Southern Saratoga' on the form to support the Clifton Park branch.",
+   "donate_url": "https://cdymca.org/donate",
+   "volunteer_url": "https://cdymca.volunteermatters.org/project-catalog",
+   "id": "capital-district-ymca-southern-saratoga-ymca",
+   "towns": [
+    "Clifton Park"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Families and community"
+   ]
+  },
+  {
+   "name": "Capital Roots",
+   "listing_id": "capital-roots-veggie-mobile-sprout-van-schoonhoven-square",
+   "what_it_funds": "Gifts help bring affordable fresh produce and healthy food to local neighborhoods through the Veggie Mobile, community gardens and hunger-relief programs.",
+   "donate_url": "https://www.capitalroots.org/donate/",
+   "volunteer_url": "https://www.capitalroots.org/volunteer/",
+   "wishlist_url": "https://www.amazon.com/hz/wishlist/ls/1VL4ILJCUZNRD",
+   "id": "capital-roots",
+   "towns": [
+    "Waterford"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Food"
+   ]
+  },
+  {
+   "name": "Battenkill Community Services, Inc.",
+   "listing_id": "battenkill-community-services-inc",
+   "what_it_funds": "Gifts support day programs and community activities that help adults with developmental disabilities build friendships and live more independently.",
+   "donate_url": "https://www.battenkill.org/donate",
+   "id": "battenkill-community-services",
+   "towns": [
+    "Greenwich"
+   ],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Seniors and disabilities"
+   ]
+  },
+  {
+   "name": "820 River St., Inc. / PYHIT (Baywood Center & Crandall House)",
+   "listing_id": "baywood-center-820-river-st-inc-pyhit",
+   "what_it_funds": "Gifts support addiction treatment, recovery residences and housing programs across PYHIT's network, including Baywood Center in Queensbury and Crandall House in Glens Falls; you can name a program on the form.",
+   "donate_url": "https://www.pyhit.org/donate",
+   "volunteer_url": "https://www.pyhit.org/get-involved",
+   "id": "pyhit-820-river-st-inc",
+   "towns": [
+    "Queensbury",
+    "Glens Falls"
+   ],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Health and recovery",
+    "Housing"
+   ]
+  },
+  {
+   "name": "Addictions Care Center of Albany (ACCA)",
+   "listing_id": "acca-men-s-stabilization-and-rehabilitation-residence-quaker",
+   "what_it_funds": "Gifts support addiction treatment, prevention and residential recovery programs, including ACCA's residences in Queensbury.",
+   "donate_url": "https://www.theacca.net/donate",
+   "id": "addictions-care-center-of-albany-acca",
+   "towns": [
+    "Queensbury"
+   ],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Health and recovery"
+   ]
+  },
+  {
+   "name": "Unity House of Troy (Northeast Career Planning)",
+   "listing_id": "northeast-career-planning-at-unity-house-glens-falls",
+   "what_it_funds": "Gifts support Unity House's human services programs, including Northeast Career Planning job support for people with disabilities in Glens Falls, as well as housing, food and family support programs; you can pick a fund on the form.",
+   "donate_url": "https://www.unityhouseny.org/how-to-help/donate/",
+   "volunteer_url": "https://www.unityhouseny.org/how-to-help/volunteer-opportunities/",
+   "id": "unity-house-of-troy",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Regional"
+   ],
+   "topics": [
+    "Families and community",
+    "Seniors and disabilities"
+   ]
   }
  ],
  "no_online_page": [
   {
    "name": "St. Mary's Food Pantry (Glens Falls)",
-   "how": "Drop off food just inside the entrance of St. Mary's Church any time the church is open, usually daily 9 AM–6 PM. All items welcome."
+   "how": "Drop off food just inside the entrance of St. Mary's Church any time the church is open, usually daily 9 AM–6 PM. All items welcome.",
+   "id": "st-mary-s-food-pantry-glens-falls",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Food"
+   ]
   },
   {
    "name": "St. Clement's Food Pantry (Saratoga Springs)",
-   "how": "See the 'Food Pantry Needs' and 'Current Volunteer Opportunities' sections on the parish Outreach page."
+   "how": "See the 'Food Pantry Needs' and 'Current Volunteer Opportunities' sections on the parish Outreach page.",
+   "id": "st-clement-s-food-pantry-saratoga-springs",
+   "towns": [
+    "Saratoga Springs"
+   ],
+   "county": [
+    "Saratoga"
+   ],
+   "topics": [
+    "Food"
+   ]
   },
   {
    "name": "Cambridge Valley Senior Center",
-   "how": "Donate goods to the center's Thrift Shop, Monday–Friday, 10 AM–2 PM."
+   "how": "Donate goods to the center's Thrift Shop, Monday–Friday, 10 AM–2 PM.",
+   "id": "cambridge-valley-senior-center",
+   "towns": [
+    "Cambridge"
+   ],
+   "county": [
+    "Washington"
+   ],
+   "topics": [
+    "Seniors and disabilities"
+   ]
   },
   {
    "name": "Friends of Crandall Public Library (Glens Falls)",
-   "how": "Mail a check to Friends of Crandall Public Library, P.O. Box 330, Glens Falls, NY 12801, or give gently used books for their book sales (up to 2 boxes or bags, in the bins inside the Glen Street lobby during library hours)."
+   "how": "Mail a check to Friends of Crandall Public Library, P.O. Box 330, Glens Falls, NY 12801, or give gently used books for their book sales (up to 2 boxes or bags, in the bins inside the Glen Street lobby during library hours).",
+   "id": "friends-of-crandall-public-library-glens-falls",
+   "towns": [
+    "Glens Falls"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Literacy and libraries"
+   ]
+  },
+  {
+   "name": "The SPCA of Upstate New York",
+   "how": "Their website's online donation and volunteer pages currently have a security-certificate issue. Call (518) 798-3500 to donate, volunteer, or arrange a pet food or shelter-supply drop-off at 588 Queensbury Ave, Queensbury (visits by appointment).",
+   "id": "the-spca-of-upstate-new-york",
+   "towns": [
+    "Queensbury"
+   ],
+   "county": [
+    "Warren"
+   ],
+   "topics": [
+    "Pets"
+   ]
   }
  ]
 }

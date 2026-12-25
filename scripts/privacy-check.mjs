@@ -8,12 +8,30 @@
 // - Hotline numbers outside the crisis bar match src/region.js.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, lstatSync } from 'node:fs';
 
 const failures = [];
-const tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
-  .split('\n').filter(Boolean).filter((f) => existsSync(f) && statSync(f).isFile());
-
+// In an unpacked export there is no Git index. Inspect the package directly.
+function unpacked(dir = '') {
+  return readdirSync(dir || '.', { withFileTypes: true }).flatMap(entry => {
+    const path = dir + entry.name;
+    if (entry.name === '.git' || entry.name === '.dev.vars' || path === '.claude/skills') return [];
+    if (entry.isDirectory()) return ['node_modules', '.wrangler', 'data', 'backups'].includes(entry.name)
+      ? [] : unpacked(path + '/');
+    return entry.isFile() ? [path] : [];
+  });
+}
+function filesToScan() {
+  if (!existsSync('.git')) return unpacked();
+  try {
+    return execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--exclude=/.claude/skills/*/'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).split('\0').filter(Boolean);
+  } catch (error) {
+    if (error.code !== 'ENOENT' && error.status !== 128) throw error;
+    return unpacked();
+  }
+}
+const tracked = filesToScan();
 // Rule 8: these must never be tracked.
 for (const f of tracked) {
   if (/^data\//.test(f) && f !== 'data/README.md') failures.push(`${f} is listing data and must not go to GitHub.`);
@@ -25,10 +43,11 @@ const adminEmail = existsSync('.dev.vars')
   ? (readFileSync('.dev.vars', 'utf8').match(/^ADMIN_EMAIL=(.+)$/m)?.[1] ?? '').trim().toLowerCase()
   : '';
 
-const textFiles = tracked.filter((f) => !/\.(png|jpe?g|gif|webp|ico|woff2?|xlsx|zip|pdf)$/i.test(f) && !f.endsWith('package-lock.json'));
+const textFiles = tracked.filter(f => !/^(data|backups)\//.test(f) && existsSync(f) && lstatSync(f).isFile())
+  .filter((f) => !/\.(png|jpe?g|gif|webp|ico|woff2?|xlsx|zip|pdf)$/i.test(f) && !f.endsWith('package-lock.json'));
 for (const f of textFiles) {
   const text = readFileSync(f, 'utf8');
-  if (adminEmail && text.toLowerCase().includes(adminEmail)) failures.push(`${f} contains the owner's email address.`);
+  if (adminEmail && adminEmail !== 'maintainer@your-community.example' && text.toLowerCase().includes(adminEmail)) failures.push(`${f} contains the owner's email address.`);
   if (/\b\d{3}-\d{2}-\d{4}\b/.test(text) && !/^(test|scripts|src\/validate|\.claude)/.test(f)) {
     failures.push(`${f} contains a number shaped like a Social Security number.`);
   }
@@ -48,7 +67,7 @@ for (const f of textFiles) {
 // Every public page carries the same crisis bar (so no page can drift out of date).
 const crisisOf = (f) => { const t = readFileSync(f, 'utf8'); const i = t.indexOf('<aside class="crisis"'); return i < 0 ? null : t.slice(i, t.indexOf('</aside>', i)); };
 const crisis = crisisOf('public/index.html');
-for (const f of tracked.filter((x) => /^public\/[^/]+\.html$/.test(x))) {
+for (const f of textFiles.filter((x) => /^public\/[^/]+\.html$/.test(x))) {
   if (crisisOf(f) !== crisis) failures.push(`${f} is missing the crisis bar, or it differs from public/index.html.`);
 }
 // ...and it is exactly the bar built from src/region.js, which the error
@@ -61,12 +80,14 @@ for (const f of tracked.filter((x) => /^public\/[^/]+\.html$/.test(x))) {
   }
 }
 
-// Hotline numbers written outside the crisis bar (the flyer's crisis box and
-// the domestic violence search note) are not rewritten by apply-region: they
-// must be the region's numbers, so a changed hotline can't stay wrong there.
+// Check generated pages and independently reviewed safety notes. A general
+// crisis or referral line is not necessarily a domestic violence hotline.
 {
   const { REGION } = await import('../src/region.js');
-  const numbers = REGION.crisis.flatMap((g) => g.items.filter((i) => i.number && /\(\d{3}\)/.test(i.number)).map((i) => i.number));
+  const { validatePages, validateRegion } = await import('./validate-region.mjs');
+  try { await validatePages(validateRegion(REGION), '.'); } catch (error) { failures.push(error.message); }
+  const numbers = REGION.crisis.filter(g => g.kind === 'dv' || /domestic violence/i.test(g.title))
+    .flatMap(g => g.items.filter(i => i.href?.startsWith('tel:')).map(i => i.number));
   const flyer = readFileSync('public/flyer.html', 'utf8');
   const box = flyer.slice(flyer.indexOf('class="flyer-crisis"'));
   for (const n of numbers) if (!box.includes(n)) failures.push(`public/flyer.html crisis box is missing the hotline ${n} from src/region.js.`);

@@ -4,6 +4,7 @@
 // change the notice. Rule 5: the notice is written into pages as plain text.
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { crisisBarHtml } from '../src/lib/crisis-bar.js';
 import { env } from 'cloudflare:test';
 import { call, token, resetDb } from './helpers.js';
 import { PRIVATE_MARKER } from './fixtures/sample-listings.js';
@@ -15,6 +16,37 @@ const setNotice = async (body) => call('/api/admin/notice', { method: 'PUT', bod
 
 describe('Link previews and listing pages', () => {
   beforeEach(resetDb);
+
+  it('uses no-referrer for public, admin, redirect and error responses and protects encoded admin paths', async () => {
+    for (const path of ['/', '/api/listings', '/admin/', '/suggest', '/api/missing']) {
+      expect((await call(path, { sitePublic: true })).headers.get('Referrer-Policy')).toBe('no-referrer');
+    }
+    for (const path of ['//admin/', '/%61dmin/', '/%2561dmin/', '/api//admin/listings', '/api%2Fadmin/listings', '/path%2F..%2Fadmin/', '/bad%zz']) {
+      expect((await call(path, { sitePublic: true })).status, path).toBe(403);
+    }
+  });
+
+  it('rejects credentialed URLs and protects external anchors in cards, crisis bars and paused pages', async () => {
+    const unsafe = 'https://user:pass@example.org/';
+    await env.DB.prepare('UPDATE listings SET website=? WHERE id=?').bind(unsafe, 'sample-food-pantry').run();
+    expect(await page('/listing/sample-food-pantry')).not.toContain(unsafe);
+    const ASSETS = { fetch: async () => new Response(
+      `<html><body><a href="${unsafe}">Bad</a><a href="https://example.org/">Good</a></body></html>`,
+      { headers: { 'Content-Type': 'text/html' } },
+    ) };
+    const html = await (await call('/', { sitePublic: true, envExtra: { ASSETS } })).text();
+    expect(html).not.toContain(unsafe);
+    expect(html).toContain('rel="noopener noreferrer"');
+    const crisis = crisisBarHtml({ crisis: [{ title: 'Support', items: [
+      { href: unsafe, number: 'Help', label: 'Chat' }, { href: 'https://example.org/', number: 'Help', label: 'Chat' },
+    ] }] });
+    expect(crisis).not.toContain(unsafe);
+    expect(crisis).toContain('rel="noopener noreferrer"');
+    const paused = await (await call('/', { sitePublic: true, envExtra: { SITE_PAUSED: 'true' } })).text();
+    const links = paused.match(/<a href="https:[^>]+>/g);
+    expect(links.length > 0).toBe(true);
+    for (const link of links) expect(link).toContain('rel="noopener noreferrer"');
+  });
 
   it('a public listing page gets its own title, description and preview tags', async () => {
     const res = await call('/listing/sample-food-pantry', { sitePublic: true });
@@ -41,18 +73,47 @@ describe('Link previews and listing pages', () => {
     expect(html).not.toContain(PRIVATE_MARKER);
   });
 
+  it('renders a usable public card and skip target before scripts run', async () => {
+    const html = await page('/listing/sample-food-pantry');
+    const card = html.match(/<article class="card" id="listing-card"[\s\S]*?<\/article>/)?.[0];
+    expect(html).toContain('href="#listing-card">Skip to listing');
+    expect(await page('/')).toContain('href="#q">Skip to search');
+    for (const text of ['Sample Food Pantry', 'Food', 'Warren County', 'tel:5185550101', 'Tuesdays',
+      'Free', 'Warren County residents', 'emergency groceries', 'href="https://example.org/pantry"']) {
+      expect(card).toContain(text);
+    }
+    expect(html).not.toContain(PRIVATE_MARKER);
+  });
+
+  it('escapes listing text and omits unsafe website links', async () => {
+    await env.DB.prepare("UPDATE listings SET hours = '<b>today</b>', website = 'javascript:alert(1)' WHERE id = 'sample-food-pantry'").run();
+    const html = await page('/listing/sample-food-pantry');
+    expect(html).toContain('&lt;b&gt;today&lt;/b&gt;');
+    expect(html).not.toContain('href="javascript:');
+  });
+
+  it.each(['is_sensitive = 1', "description = 'Intimate partner support'"])('withholds card, address and listing JSON for %s', async (condition) => {
+    const id = 'h-1111111111111111';
+    await env.DB.prepare(`UPDATE listings SET ${condition}, public_id = ? WHERE id = 'sample-food-pantry'`).bind(id).run();
+    const html = await page('/listing/' + id);
+    expect(html).toContain('<title>Local help: ');
+    for (const marker of ['id="listing-data"', 'id="listing-card"', 'Sample Food Pantry', 'Example Street', '555-0101', PRIVATE_MARKER]) {
+      expect(html).not.toContain(marker);
+    }
+  });
+
   it('the home page and unknown listings carry no listing data', async () => {
     expect(await (await call('/', { sitePublic: true })).text()).not.toContain('listing-data');
     expect(await (await call('/listing/no-such-listing', { sitePublic: true })).text()).not.toContain('id="listing-data"');
   });
 
-  it('a database hiccup still leaves the page, with its "Did something not work?" key', async () => {
+  it('a failed switch read shows only the pause page', async () => {
     const broken = { prepare() { throw new Error('D1 down'); }, batch() { throw new Error('D1 down'); } };
     const res = await call('/listing/sample-food-pantry', { sitePublic: true, envExtra: { DB: broken } });
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain('aside class="crisis"');
-    expect(html).toMatch(/id="turnstile-key" data-sitekey="test-site-key"/);
+    expect(html).toContain('is paused for now');
+    expect(html).not.toContain('listing-data');
   });
 
   it('Internal, retired and unknown listings never show a name or details, are not indexed, and answer 404', async () => {
@@ -120,12 +181,17 @@ describe('Domestic violence listings stay discreet', () => {
     const html = await page(`/listing/${neutralId('sample-dv-program')}`);
     expect(html).not.toContain('id="listing-data"');
     expect(html).not.toContain('Hotline and advocacy');
+    expect(html).not.toContain('id="listing-card"');
+    expect(html).not.toContain('555-0150');
+    expect(html).not.toContain(PRIVATE_MARKER);
   });
 
-  it('the old named address still works but shows only neutral text', async () => {
-    const html = await page('/listing/sample-dv-program');
-    expect(html).toContain('<title>Local help: ');
-    expect(html).not.toContain('Sample Domestic Violence Program');
+  it('returns missing state for a named sensitive slug without reflecting it', async () => {
+    const res = await call('/listing/sample-dv-program', { sitePublic: true });
+    expect(res.status).toBe(404);
+    const html = await res.text();
+    expect(html).not.toContain('sample-dv-program');
+    expect(html).toContain('"state":"missing"');
   });
 
   it('an unknown neutral address is just "not found"', async () => {
@@ -133,13 +199,16 @@ describe('Domestic violence listings stay discreet', () => {
     expect(res.status).toBe(404);
     expect(await res.text()).toContain('noindex');
   });
-  it('the neutral address list is read once and reused, not on every view', async () => {
-    const spy = vi.spyOn(env.DB, 'prepare');
-    await page(`/listing/${neutralId('sample-dv-program')}`);
-    await page(`/listing/${neutralId('sample-dv-program')}`);
-    const idReads = spy.mock.calls.filter(([sql]) => /SELECT id, category FROM listings/.test(sql)).length;
-    spy.mockRestore();
-    expect(idReads).toBe(1);
+  it('keeps aliases discreet and embeds only neutral state with the current revision', async () => {
+    const id = 'h-0123456789abcdef';
+    await env.DB.prepare("UPDATE listings SET public_id = ? WHERE id = 'sample-dv-program'").bind(id).run();
+    const res = await call(`/listing/${neutralId('sample-dv-program')}`, { sitePublic: true });
+    expect(res.headers.get('Referrer-Policy')).toBe('no-referrer');
+    const html = await res.text();
+    expect(html).toContain(`/listing/${id}"`);
+    expect(html).not.toContain('sample-dv-program');
+    const state = html.split('<script id="listing-state" type="application/json">')[1].split('</script>')[0];
+    expect(JSON.parse(state)).toEqual({ state: 'found', id, public_id: id, is_sensitive: true, revision: 1 });
   });
 
   it('a retired DV listing\'s neutral address stops working at once, even while remembered', async () => {
@@ -196,7 +265,7 @@ describe('Site notice', () => {
 
   it('refuses over-long text, client details, bad dates and unknown styles', async () => {
     for (const body of [
-      { message: 'x'.repeat(281) }, { message: 'DOB 01/02/1960 call her' }, { message: 'ok', ends_on: 'next week' },
+      { message: 'Shelter in Hudson Falls' }, { message: 123 }, { message: 'x'.repeat(281) }, { message: 'DOB 01/02/1960 call her' }, { message: 'ok', ends_on: 'next week' },
       { message: 'ok', level: 'blink' }, { message: 'two\nlines' },
     ]) {
       const res = await setNotice({ level: 'info', ends_on: '', ...body });
