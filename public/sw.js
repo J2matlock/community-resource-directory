@@ -15,7 +15,7 @@
 //   loaded (nav.js waits), re-using what the browser already downloaded.
 //   Other pages and their scripts are saved when someone opens them.
 
-const CACHE = 'adk-help-v12';
+const CACHE = 'adk-help-v13';
 const CORE = [
   '/emergency.html',
   '/', '/css/site.css', '/js/nav.js', '/js/directory.js',

@@ -119,13 +119,14 @@ test('url-state.js parses URLs cleanly, scrubs sensitive params and resists prot
   assert.equal(dvParam.cleanUrl, '/?county=Warren');
   assert.equal(dvParam.quickExit, true);
 
-  const legacy = parseDirectoryUrl('/', '?q=food&cat=Food&walkIn=1&phoneOnline=yes&start=constructor', '');
+  const legacy = parseDirectoryUrl('/', '?q=food&cat=Food&walkIn=1&phoneOnline=yes&accepting=1&start=constructor', '');
   assert.equal(legacy.state.q, 'food');
   assert.equal(legacy.state.category, 'Food');
-  assert.equal(legacy.state.walkIn, '1');
-  assert.equal(legacy.state.phoneOnline, '');
+  assert.equal(legacy.state.walkIn, undefined);
+  assert.equal(legacy.state.phoneOnline, undefined);
+  assert.equal(legacy.state.accepting, undefined);
   assert.equal(legacy.state.start, '');
-  assert.equal(legacy.cleanUrl, '/?walkIn=1&phoneOnline=yes&start=constructor');
+  assert.equal(legacy.cleanUrl, '/?start=constructor');
   assert.equal(legacy.quickExit, false);
 
   assert.equal(filterUrl({ ...initialState(), category: DV, county: 'Saratoga', q: 'secret' }), '/?county=Saratoga');
@@ -134,8 +135,7 @@ test('url-state.js parses URLs cleanly, scrubs sensitive params and resists prot
   assert.equal(singleListingId('/listing/h-abc123'), 'h-abc123');
   assert.equal(singleListingId('/listing/not valid'), null);
   assert.deepEqual(clearFilters({ q: 'keep', category: 'Food', county: 'Warren' }), {
-    q: 'keep', category: 'Food', county: '', plan: '', cost: '', age: '', start: '',
-    late: '', walkIn: '', phoneOnline: '', accepting: '',
+    q: 'keep', category: 'Food', county: '', plan: '', cost: '', age: '', start: '', late: '',
   });
 });
 
@@ -148,8 +148,7 @@ test('search-ui.js filter matching, prototype-key safety and urgent/ordinary not
   assert.equal(matchesFilters(sampleListing, { ...state, start: 'constructor' }, false, { matchesAccess: globalThis.SADKSearch.matchesAccess }), false);
   assert.equal(matchesFilters(sampleListing, { ...state, start: 'toString' }, false, { matchesAccess: globalThis.SADKSearch.matchesAccess }), false);
   assert.equal(matchesFilters(sampleListing, { ...state, start: 'food' }, false, { matchesAccess: globalThis.SADKSearch.matchesAccess }), true);
-  assert.equal(matchesFilters(sampleListing, { ...state, walkIn: '1' }, false, { matchesAccess: globalThis.SADKSearch.matchesAccess }), true);
-  assert.equal(matchesFilters(sampleListing, { ...state, walkIn: '1' }, false, { matchesAccess: null }), false);
+  assert.equal(matchesFilters(sampleListing, { ...state, late: '1' }, false, { matchesAccess: null }), false);
 
   assert.equal(filterValueLabel('category', DV), 'Local help');
   assert.equal(filterValueLabel('late', '1'), 'Evening or 24-hour help');
@@ -321,7 +320,7 @@ test('directory modules have zero circular imports, follow older-phone syntax an
   for (const file of files) walk(file);
 
   const sw = readFileSync('public/sw.js', 'utf8');
-  assert.match(sw, /const CACHE = 'adk-help-v12';/);
+  assert.match(sw, /const CACHE = 'adk-help-v13';/);
   for (const file of files.slice(1)) {
     const path = file.replace(/^public/, '');
     assert.ok(sw.includes(`'${path}'`), 'sw.js CORE missing ' + path);

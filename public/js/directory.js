@@ -338,8 +338,6 @@ function refreshAvailability() {
   if (today === accessDay) return;
   accessDay = today;
   cardsCtrl.refreshAvailability(today, earlyCard);
-  if (state.accepting) render();
-  else renderFilterControls(uiContext());
 }
 
 function fillSelect(id, values, labelFor) {
@@ -372,14 +370,6 @@ function wireControls() {
   Array.prototype.forEach.call(document.querySelectorAll('[data-start]'), function (btn) {
     btn.addEventListener('click', function () {
       setState({ category: '', start: state.start === btn.dataset.start ? '' : btn.dataset.start });
-    });
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-access]'), function (btn) {
-    btn.addEventListener('click', function () {
-      var key = btn.dataset.access;
-      var patch = {};
-      patch[key] = state[key] ? '' : '1';
-      setState(patch);
     });
   });
   $('after-hours').addEventListener('click', function () { setState({ late: state.late ? '' : '1' }); });

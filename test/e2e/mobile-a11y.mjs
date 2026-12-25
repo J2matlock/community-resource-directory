@@ -95,8 +95,8 @@ export async function runPublicMobileA11yTests(browser, base) {
       await assertMinTapHeight(page, '.choice-btn', `${vp.label} /`);
       await assertMinTapHeight(page, '.card .actions button', `${vp.label} /`);
 
-      // Activate a filter chip so .active-chip is rendered and measured.
-      await page.locator('.access-filters button[data-access="walkIn"]').click();
+      // Activate a topic filter so .active-chip is rendered and measured.
+      await page.locator('.starting-choices button[data-start="food"]').click();
       await page.locator('#result-clear .active-chip').first().waitFor({ state: 'visible' });
       await assertMinTapHeight(page, '.active-chip', `${vp.label} /`);
       await assertNoHorizontalOverflow(page, `${vp.label} / with active chip`);

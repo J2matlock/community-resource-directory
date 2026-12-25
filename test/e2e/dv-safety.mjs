@@ -189,8 +189,8 @@ export async function runDvSafetyTests(browser, base) {
       await page.goto('/', { waitUntil: 'networkidle' });
       await page.locator('#h-pantry').check();
       await page.evaluate(() => {
-        sessionStorage.setItem('last-list', '/?walkIn=1');
-        sessionStorage.setItem('from-list', '/?walkIn=1');
+        sessionStorage.setItem('last-list', '/?county=Warren');
+        sessionStorage.setItem('from-list', '/?county=Warren');
       });
       await page.locator('#q').fill('beat me');
       await page.locator('#quick-exit').waitFor({ state: 'visible' });
@@ -218,8 +218,8 @@ export async function runDvSafetyTests(browser, base) {
       await page.goto('/', { waitUntil: 'networkidle' });
       await page.locator('#h-pantry').check();
       await page.evaluate(() => {
-        sessionStorage.setItem('last-list', '/?walkIn=1');
-        sessionStorage.setItem('from-list', '/?walkIn=1');
+        sessionStorage.setItem('last-list', '/?county=Warren');
+        sessionStorage.setItem('from-list', '/?county=Warren');
       });
       await page.locator('#q').fill('beat me');
       await page.locator('#quick-exit').waitFor({ state: 'visible' });

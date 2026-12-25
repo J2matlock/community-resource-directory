@@ -27,29 +27,34 @@ export async function runPublicCoreTests(browser, base) {
     const cards = page.locator('#results article');
     assert.equal(await cards.count(), 4);
 
-    // Access filters (walkIn, phoneOnline, accepting) + active filter chip focus restore.
-    for (const [key, id] of [['walkIn', 'pantry'], ['phoneOnline', 'dental'], ['accepting', 'crisis']]) {
-      const button = page.locator(`.access-filters button[data-access="${key}"]`);
-      assert.equal(await button.getAttribute('aria-pressed'), 'false');
-      await button.click();
-      await cards.nth(1).waitFor({ state: 'detached' });
-      assert.equal(await button.getAttribute('aria-pressed'), 'true');
-      assert.equal(await cards.count(), 1);
-      assert.ok(await cards.locator(`#h-${id}`).isVisible());
-      if (key === 'walkIn') {
-        // Removing an active filter chip must move keyboard focus to #result-status.
-        const chip = page.locator(`#result-clear .active-chip[data-remove-filter="${key}"]`);
-        await chip.waitFor({ state: 'visible' });
-        await chip.click();
-        await cards.nth(3).waitFor();
-        assert.equal(await button.getAttribute('aria-pressed'), 'false');
-        assert.equal(await page.evaluate(() => document.activeElement?.id), 'result-status');
-      } else {
-        await button.click();
-        await cards.nth(3).waitFor();
-        assert.equal(await button.getAttribute('aria-pressed'), 'false');
-      }
-    }
+    // "Ways to get help" access filters are removed; topic & hours filters + active chip focus restore work.
+    assert.equal(await page.locator('.access-filters, [data-access]').count(), 0);
+
+    const foodBtn = page.locator('.starting-choices button[data-start="food"]');
+    assert.equal(await foodBtn.getAttribute('aria-pressed'), 'false');
+    await foodBtn.click();
+    await cards.nth(1).waitFor({ state: 'detached' });
+    assert.equal(await foodBtn.getAttribute('aria-pressed'), 'true');
+    assert.equal(await cards.count(), 1);
+    assert.ok(await cards.locator('#h-pantry').isVisible());
+    // Removing an active filter chip must move keyboard focus to #result-status.
+    const chip = page.locator('#result-clear .active-chip[data-remove-filter="start"]');
+    await chip.waitFor({ state: 'visible' });
+    await chip.click();
+    await cards.nth(3).waitFor();
+    assert.equal(await foodBtn.getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'result-status');
+
+    // Evening / 24-hour filter inside More filters filters to 24-hour crisis listings.
+    await page.locator('#filters > summary').click();
+    const afterHours = page.locator('#after-hours');
+    await afterHours.click();
+    await page.locator('#h-pantry').waitFor({ state: 'detached' });
+    assert.equal(await afterHours.getAttribute('aria-pressed'), 'true');
+    assert.ok(await cards.locator('#h-crisis').isVisible());
+    await afterHours.click();
+    await cards.nth(3).waitFor();
+    assert.equal(await afterHours.getAttribute('aria-pressed'), 'false');
 
     // Search + crisis notes (supporting both #search-alert and #search-note).
     const search = page.locator('#q');

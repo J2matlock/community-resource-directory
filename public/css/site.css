@@ -702,17 +702,11 @@ body.has-quick-exit.has-handout-bar { padding-bottom: 9rem; }
 .finder-search #local-events { margin: 0.65rem 0 0; }
 
 .finder-heading { font-family: var(--serif); font-size: 1.1rem; font-weight: 700; color: var(--accent-dark); margin: 0 0 0.45rem; }
-.finder-sublabel { display: block; font-size: 0.88rem; font-weight: 700; color: var(--muted); margin-bottom: 0.4rem; }
 
 .starting-choices {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: 1fr;
-  gap: 0.45rem;
-}
-.access-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
   gap: 0.45rem;
 }
 

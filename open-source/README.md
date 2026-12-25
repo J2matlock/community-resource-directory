@@ -27,7 +27,7 @@ Seeding replaces local practice listings. Use a fresh folder. Open [the director
 
 ## What visitors can use
 
-- **Search and filters**: a plain-language search bar, six guided starting choices (“What would help today?”), a main filter row for county, cost and insurance, and dynamic access filter chips (“Ways to get help”: Walk-in, Phone or online, Taking new people) that appear automatically when matching listings exist.
+- **Search and filters**: a plain-language search bar, six guided starting choices (“What would help today?”), a main filter row for county, cost and insurance, and an expandable “More filters” section for age group and evening/24-hour hours.
 - **Collapsible browse panels**: **All categories** and **More filters** (age group and evening or 24-hour help) stay tucked away until opened. Active filter chips make it easy to remove one filter or start over.
 - **Local pop-up events**: approved short-term clinics, food distributions and outreach events can appear right above the results until they expire.
 - **Printable handouts**: visitors can save listings into a temporary handout and choose from four layouts (**Standard**, **Compact**, **Large Print**, and **Discreet**, which leaves out names, links and QR codes).

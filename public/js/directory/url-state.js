@@ -11,9 +11,6 @@ export var PARAMS = {
   age: 'age',
   start: 'start',
   late: 'late',
-  walkIn: 'walkIn',
-  phoneOnline: 'phoneOnline',
-  accepting: 'accepting',
 };
 
 export var STARTS = {
@@ -27,7 +24,7 @@ export var STARTS = {
 
 export var FILTER_KEYS = Object.keys(PARAMS).filter(function (key) { return key !== 'category'; });
 export var MORE_FILTER_KEYS = ['age', 'late'];
-export var CHIP_KEYS = ['q', 'start', 'category', 'county', 'cost', 'plan', 'age', 'late', 'walkIn', 'phoneOnline', 'accepting'];
+export var CHIP_KEYS = ['q', 'start', 'category', 'county', 'cost', 'plan', 'age', 'late'];
 export var LAST_LIST_KEY = 'last-list';
 
 export function clearFilters(patch) {
@@ -57,9 +54,9 @@ export function parseDirectoryUrl(pathname, search, hash) {
   Object.keys(PARAMS).forEach(function (key) { next[key] = p.get(PARAMS[key]) || ''; });
   next.category = next.category || p.get('cat') || '';
   if (!Object.prototype.hasOwnProperty.call(STARTS, next.start)) next.start = '';
-  ['walkIn', 'phoneOnline', 'accepting'].forEach(function (key) {
-    if (next[key] !== '1') next[key] = '';
-  });
+  p.delete('walkIn');
+  p.delete('phoneOnline');
+  p.delete('accepting');
   p.delete('cat');
   p.delete('q');
   if (next.category === DV) p.delete('category');

@@ -9,9 +9,6 @@ import {
 import { CHIP_KEYS, FILTER_KEYS, MORE_FILTER_KEYS, STARTS, clearFilters } from './url-state.js';
 
 export var FILTER_LABELS = {
-  walkIn: 'Ways to get help',
-  phoneOnline: 'Ways to get help',
-  accepting: 'Availability',
   late: 'Hours',
   start: 'Topic',
   county: 'County',
@@ -42,7 +39,7 @@ export function matchesFilters(l, state, skipCategory, opts) {
     if (!matchesAccess(l, state, accessDay)) return false;
   } else if ((state.plan && !has(l.medicaid_plans, state.plan))
     || (state.cost && !has(l.cost, state.cost))
-    || state.late || state.walkIn || state.phoneOnline || state.accepting) {
+    || state.late) {
     return false;
   }
   if (state.age && l.age_groups && l.age_groups.length && !has(l.age_groups, state.age)) return false;
@@ -62,10 +59,6 @@ export function filterValueLabel(k, v) {
   if (k === 'start') {
     var startBtn = typeof document !== 'undefined' ? document.querySelector('[data-start="' + v + '"]') : null;
     return startBtn ? startBtn.textContent.trim() : v;
-  }
-  if (k === 'walkIn' || k === 'phoneOnline' || k === 'accepting') {
-    var accessBtn = typeof document !== 'undefined' ? document.querySelector('[data-access="' + k + '"]') : null;
-    return accessBtn ? accessBtn.textContent.trim() : k;
   }
   if (k === 'late') return 'Evening or 24-hour help';
   if (k === 'category' && v === DV) return 'Local help';
@@ -386,8 +379,6 @@ export function renderSearchHelp(count, ctx) {
 
 export function renderFilterControls(ctx) {
   var state = ctx.state;
-  var data = ctx.data;
-  var allInOrder = ctx.allInOrder;
   var selects = document.querySelectorAll('#finder select[data-key]');
   for (var i = 0; i < selects.length; i++) selects[i].value = state[selects[i].getAttribute('data-key')] || '';
   if ($('q').value !== state.q) $('q').value = state.q;
@@ -399,22 +390,6 @@ export function renderFilterControls(ctx) {
   Array.prototype.forEach.call(document.querySelectorAll('[data-start]'), function (btn) {
     btn.setAttribute('aria-pressed', String(state.start === btn.dataset.start));
   });
-  var accessGroup = document.querySelector('.access-filters');
-  var today = window.SADKSearch ? window.SADKSearch.todayLocal() : '';
-  var anyAccess = false;
-  Array.prototype.forEach.call(document.querySelectorAll('[data-access]'), function (btn) {
-    var key = btn.dataset.access;
-    var active = Boolean(state[key]);
-    var filter = {};
-    filter[key] = true;
-    var hasAny = active || Boolean(data && window.SADKSearch && allInOrder.some(function (l) {
-      return window.SADKSearch.matchesAccess(l, filter, today);
-    }));
-    btn.hidden = !hasAny;
-    btn.setAttribute('aria-pressed', String(active));
-    if (hasAny) anyAccess = true;
-  });
-  if (accessGroup) accessGroup.hidden = !anyAccess;
   $('after-hours').setAttribute('aria-pressed', String(Boolean(state.late)));
   $('late-note').hidden = !state.late;
 }
