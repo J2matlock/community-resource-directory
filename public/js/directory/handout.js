@@ -69,6 +69,10 @@ export function createHandoutController(ctx) {
     return Array.from(handout).map(ctx.findListing).filter(Boolean);
   }
 
+  function needsQr(chosen, layout) {
+    return layout !== 'discreet' && layout !== 'compact' && !chosen.some(sensitiveListing) && !ctx.isSensitive();
+  }
+
   function persist() {
     saveHandout(handout, Boolean(ctx.getData()));
   }
@@ -146,11 +150,11 @@ export function createHandoutController(ctx) {
       action('Remove', 0, false));
   }
 
-  function buildHandout(chosen, target) {
+  function buildHandout(chosen, target, forceDiscreet) {
     var review = Boolean(target);
     target = target || $('handout');
     var layout = $('handout-layout').value;
-    var discreet = layout === 'discreet';
+    var discreet = Boolean(forceDiscreet) || layout === 'discreet';
     var neutral = discreet || chosen.some(sensitiveListing) || ctx.isSensitive();
     if (!review && neutral && titleBeforePrint === null) {
       titleBeforePrint = document.title;
@@ -215,7 +219,7 @@ export function createHandoutController(ctx) {
       $('review-close').focus();
     }
     $('review').scrollTop = 0;
-    if (!selected().some(sensitiveListing) && !ctx.isSensitive()) loadQr().catch(function () { /* text still prints */ });
+    if (needsQr(selected(), $('handout-layout').value)) loadQr().catch(function () { /* text still prints */ });
   }
 
   function reviewKeys(e) {
@@ -251,7 +255,7 @@ export function createHandoutController(ctx) {
     if (!neutral) payload.url = location.origin + '/?list=' + chosen.map(linkId).join(',');
     if (navigator.share) {
       try { await navigator.share(payload); return; }
-      catch (err) { if (err.name === 'AbortError') return; }
+      catch (err) { if (err && err.name === 'AbortError') return; }
     }
     if (shareRev !== reviewRev || !$('review') || !$('review').hasAttribute('open')) return;
     await copyText(
@@ -264,11 +268,15 @@ export function createHandoutController(ctx) {
   }
 
   async function printHandout() {
-    if (!handout.size) return;
+    var chosen = selected();
+    if (!chosen.length) return;
+    var layout = $('handout-layout').value;
     var printRev = reviewRev;
-    try { await loadQr(); } catch (err) { /* Print text if the QR script is unavailable. */ }
+    if (needsQr(chosen, layout)) {
+      try { await loadQr(); } catch (err) { /* Print text if the QR script is unavailable. */ }
+    }
     if (printRev !== reviewRev || !$('review')) return;
-    buildHandout(selected());
+    buildHandout(chosen);
     closeReview({ restoreFocus: false });
     document.body.classList.add('print-handout');
     window.print();
@@ -287,6 +295,8 @@ export function createHandoutController(ctx) {
 
   function onReset(isForget) {
     closeReview({ restoreFocus: false });
+    titleBeforePrint = null;
+    document.body.classList.remove('print-handout');
     if (isForget) handout.clear();
     else handout = loadHandout();
     setChildren($('handout'), []);
@@ -304,6 +314,7 @@ export function createHandoutController(ctx) {
     $('handout-layout').addEventListener('change', function () {
       invalidateReview();
       preview();
+      if (needsQr(selected(), $('handout-layout').value)) loadQr().catch(function () { /* text still prints */ });
     });
     $('handout-print').addEventListener('click', printHandout);
     $('handout-share').addEventListener('click', shareHandout);
@@ -315,7 +326,8 @@ export function createHandoutController(ctx) {
       if (document.body.classList.contains('print-handout')) return;
       if (!$('handout')) return;
       if ($('review') && $('review').hasAttribute('open')) {
-        buildHandout(selected());
+        var chosen = selected();
+        buildHandout(chosen, null, ctx.isSensitive() || chosen.some(sensitiveListing));
         document.body.classList.add('print-handout');
         return;
       }
@@ -323,7 +335,7 @@ export function createHandoutController(ctx) {
       if (ctx.isSensitive() || items.some(sensitiveListing)) {
         // Use a separate print tree. Notes, suggestions and the page heading can
         // also identify a program even when the card itself is hidden.
-        buildHandout(items);
+        buildHandout(items, null, true);
         document.body.classList.add('print-handout');
         return;
       }

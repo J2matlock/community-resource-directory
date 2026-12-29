@@ -1,12 +1,12 @@
 // Service worker E2E checks using a dedicated context with serviceWorkers: 'allow'
-// and context.route(...) (never page.route()). Verifies adk-help-v13 precache of
-// all directory modules, v12->v13 cleanup, offline mode, 500/429/stall fallbacks,
+// and context.route(...) (never page.route()). Verifies adk-help-v14 precache of
+// all directory modules, v13->v14 cleanup, offline mode, 500/429/stall fallbacks,
 // /listing/pantry 404 invalidation, and Phase-B pause-wins via real PUT /api/admin/pause.
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { adminFetch, installRouteGuard, newGuardedContext } from './helpers.mjs';
 
-const SW_CACHE = 'adk-help-v13';
+const SW_CACHE = 'adk-help-v14';
 const EXPECTED_CORE_PATHS = [
   '/',
   '/emergency.html',
@@ -38,7 +38,7 @@ async function waitForSwCache(page, { requirePrevDropped = false } = {}) {
         return { ok: false, reason: 'not active/controlled', hasReg: !!reg, active: !!reg?.active, controlled: !!navigator.serviceWorker.controller, keys };
       }
       if (!keys.includes(cacheName)) return { ok: false, reason: 'missing cache', keys };
-      if (checkOld && keys.includes('adk-help-v12')) return { ok: false, reason: 'v12 still present', keys };
+      if (checkOld && keys.includes('adk-help-v13')) return { ok: false, reason: 'v13 still present', keys };
       const cache = await caches.open(cacheName);
       const paths = (await cache.keys()).map((req) => new URL(req.url).pathname);
       const missing = expectedPaths.filter((p) => !paths.includes(p));
@@ -78,11 +78,11 @@ export async function runServiceWorkerTests(browser, base) {
   }
 
   try {
-    // 1. Seed dummy adk-help-v12 on a scriptless same-origin page before visiting /,
-    //    then verify v12 -> v13 upgrade, full modular precache, and zero SyntaxErrors.
+    // 1. Seed dummy adk-help-v13 on a scriptless same-origin page before visiting /,
+    //    then verify v13 -> v14 upgrade, full modular precache, and zero SyntaxErrors.
     await page.goto('/robots.txt', { waitUntil: 'domcontentloaded' });
     await page.evaluate(async () => {
-      const legacy = await caches.open('adk-help-v12');
+      const legacy = await caches.open('adk-help-v13');
       await legacy.put('/api/listings', new Response(JSON.stringify({ listings: [] }), {
         headers: { 'Content-Type': 'application/json' },
       }));
@@ -90,7 +90,7 @@ export async function runServiceWorkerTests(browser, base) {
     await page.goto('/', { waitUntil: 'networkidle' });
     await page.locator('#h-pantry').waitFor({ state: 'visible' });
     await waitForSwCache(page, { requirePrevDropped: true });
-    collector.assertClean('sw precache and v12->v13 upgrade');
+    collector.assertClean('sw precache and v13->v14 upgrade');
 
     // 2. Offline reload renders cached listings with #offline-note visible and working search.
     expectFaultConsole = true;
@@ -268,7 +268,7 @@ export async function runPauseWinsTest(browser, base) {
       }
       await delay(150);
     }
-    assert.equal(cleaned, true, 'Pause did not delete adk-help-v13 cache and unregister SW within 10s');
+    assert.equal(cleaned, true, 'Pause did not delete adk-help-v14 cache and unregister SW within 10s');
     await page.locator('main.paused-page h1').waitFor({ state: 'visible' });
     assert.match(await page.locator('main.paused-page h1').textContent(), /paused for now/i);
     assert.equal(await page.locator('#h-pantry').count(), 0, 'Stale cached listings must never render while paused');

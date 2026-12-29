@@ -102,24 +102,205 @@ export async function runPublicCoreTests(browser, base) {
     await page.locator('#review[open]').waitFor({ state: 'detached' });
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'handout-review');
 
-    // Re-add pantry and verify Print handout builds the selected cards cleanly.
+    // Re-add pantry and crisis, then verify trimmed preview, Share list, Print handout,
+    // all four layouts, QR presence, and browser beforeprint from an open #review dialog.
     await page.locator('#h-pantry').check();
-    await page.locator('#handout-review').click();
-    await page.locator('#review[open] #preview li h2').nth(1).waitFor();
+    await page.locator('#h-crisis').check();
+
+    const expectedTrimmed = [
+      [
+        'Sample Dental',
+        'Phone: (518) 555-0102',
+        'Address: 202 Sample Ave, Hudson Falls, NY 12839',
+        'Hours: Tue-Thu 8 AM-4 PM',
+      ],
+      [
+        'Sample Pantry',
+        'Phone: (518) 555-0101',
+        'Address: 101 Sample St, Glens Falls, NY 12801',
+        'Hours: Mon-Fri 9 AM-3 PM',
+      ],
+      [
+        'Sample 988 Hotline',
+        'Phone: 988',
+        'Hours: 24 hours',
+      ],
+    ];
+    const expectedDiscreet = [
+      ['Contact 1', '(518) 555-0102'],
+      ['Contact 2', '(518) 555-0101'],
+      ['Contact 3', '988'],
+    ];
+    const forbiddenHandout = /Cost:|Who can get help:|Verified|Checked online|Not yet checked|example\.org/i;
+    const forbiddenDiscreet = /Sample Dental|Sample Pantry|Sample 988|202 Sample Ave|101 Sample St|Tue-Thu|Mon-Fri|24 hours|Phone:|Address:|Hours:|Cost:|Who can get help:|Verified|Checked online|Not yet checked|example\.org|https?:|\?list=/i;
+
+    async function readHandoutDom(selector) {
+      return page.evaluate((sel) => {
+        const root = document.querySelector(sel);
+        const items = [...root.querySelectorAll('ol li')].map((li) => [
+          li.querySelector('h2')?.textContent || '',
+          ...[...li.querySelectorAll(':scope > p')].map((p) => p.textContent),
+        ]);
+        return {
+          title: document.title,
+          h1: root.querySelector('h1')?.textContent || '',
+          text: root.innerText,
+          items,
+          svgs: root.querySelectorAll('svg').length,
+          hasSub: Boolean(root.querySelector('.sub')),
+          hasFoot: Boolean(root.querySelector('.foot')),
+          hasFootQr: Boolean(root.querySelector('.foot-qr')),
+        };
+      }, selector);
+    }
+
     await page.evaluate(() => {
-      window.printed = null;
+      window.__savedShareDesc = Object.getOwnPropertyDescriptor(navigator, 'share');
+      window.__savedClipboardDesc = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+      window.__savedPrint = window.print;
+      window.__copied = [];
+      window.__printCapture = null;
+      Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: (text) => { window.__copied.push(String(text)); return Promise.resolve(); } },
+        configurable: true,
+      });
       window.print = () => {
-        window.printed = [...document.querySelectorAll('#handout li h2')].map((el) => el.textContent);
+        const el = document.getElementById('handout');
+        const items = [...el.querySelectorAll('ol li')].map((li) => [
+          li.querySelector('h2')?.textContent || '',
+          ...[...li.querySelectorAll(':scope > p')].map((p) => p.textContent),
+        ]);
+        window.__printCapture = {
+          title: document.title,
+          h1: el.querySelector('h1')?.textContent || '',
+          text: el.innerText,
+          items,
+          svgs: el.querySelectorAll('svg').length,
+          hasSub: Boolean(el.querySelector('.sub')),
+          hasFoot: Boolean(el.querySelector('.foot')),
+          hasFootQr: Boolean(el.querySelector('.foot-qr')),
+        };
         window.dispatchEvent(new Event('afterprint'));
       };
     });
-    await page.locator('#handout-print').click();
-    await page.waitForFunction(() => Array.isArray(window.printed));
-    assert.deepEqual((await page.evaluate(() => window.printed)).sort(), ['Sample Dental', 'Sample Pantry']);
+
+    try {
+      const expectedShareUrl = `${base}/?list=dental,pantry,crisis`;
+      const expectedShareBody = expectedTrimmed.map((lines) => lines.join('\n')).join('\n\n');
+      let shareCount = 0;
+
+      for (const layout of ['standard', 'compact', 'large']) {
+        await page.locator('#handout-review').click();
+        await page.locator('#review[open] #preview li h2').nth(2).waitFor();
+        await page.locator('#handout-layout').selectOption(layout);
+
+        const previewDom = await readHandoutDom('#preview');
+        assert.equal(previewDom.h1, 'Local resources', `${layout} preview h1`);
+        assert.deepEqual(previewDom.items, expectedTrimmed, `${layout} preview items`);
+        assert.doesNotMatch(previewDom.text, forbiddenHandout, `${layout} preview extra fields`);
+
+        shareCount++;
+        await page.locator('#handout-share').click();
+        await page.waitForFunction((n) => window.__copied.length >= n, shareCount);
+        const sharedText = await page.evaluate((i) => window.__copied[i], shareCount - 1);
+        assert.equal(sharedText, `${expectedShareBody}\n${expectedShareUrl}`, `${layout} share text`);
+        const shareBodyOnly = sharedText.slice(0, sharedText.lastIndexOf('\n'));
+        assert.doesNotMatch(shareBodyOnly, forbiddenHandout, `${layout} share body extra fields`);
+
+        if (layout === 'standard') {
+          // Verify browser beforeprint from an open #review dialog builds trimmed print DOM with QR SVGs.
+          await page.waitForFunction(() => Boolean(window.QR));
+          await page.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); });
+          const hasPrintClass = await page.evaluate(() => document.body.classList.contains('print-handout'));
+          assert.equal(hasPrintClass, true, 'beforeprint from open #review should add .print-handout');
+          const beforePrintDom = await readHandoutDom('#handout');
+          assert.equal(beforePrintDom.h1, 'Local resources', 'beforeprint h1');
+          assert.deepEqual(beforePrintDom.items, expectedTrimmed, 'beforeprint items');
+          assert.ok(beforePrintDom.svgs > 0, 'standard beforeprint should include QR SVGs');
+          assert.doesNotMatch(beforePrintDom.text, forbiddenHandout, 'beforeprint extra fields');
+          await page.evaluate(() => { window.dispatchEvent(new Event('afterprint')); });
+          assert.equal(await page.evaluate(() => document.body.classList.contains('print-handout')), false);
+          assert.equal(await page.locator('#handout li').count(), 0);
+        }
+
+        await page.evaluate(() => { window.__printCapture = null; });
+        await page.locator('#handout-print').click();
+        await page.waitForFunction(() => Boolean(window.__printCapture));
+        const printed = await page.evaluate(() => window.__printCapture);
+        assert.equal(printed.h1, 'Local resources', `${layout} print h1`);
+        assert.deepEqual(printed.items, expectedTrimmed, `${layout} print items`);
+        assert.doesNotMatch(printed.text, forbiddenHandout, `${layout} print extra fields`);
+        assert.equal(printed.hasSub, true, `${layout} print .sub`);
+        assert.equal(printed.hasFoot, true, `${layout} print .foot`);
+        if (layout === 'compact') {
+          assert.equal(printed.svgs, 0, 'compact print must omit QR SVGs');
+          assert.equal(printed.hasFootQr, false, 'compact print must omit .foot-qr');
+        } else {
+          assert.ok(printed.svgs > 0, `${layout} print should include QR SVGs`);
+          assert.equal(printed.hasFootQr, true, `${layout} print .foot-qr`);
+        }
+      }
+
+      // Discreet layout on non-sensitive listings emits ONLY Contact N + phone.
+      await page.locator('#handout-review').click();
+      await page.locator('#review[open] #preview li h2').nth(2).waitFor();
+      await page.locator('#handout-layout').selectOption('discreet');
+
+      const discreetPreview = await readHandoutDom('#preview');
+      assert.equal(discreetPreview.h1, 'Contacts', 'discreet preview h1');
+      assert.deepEqual(discreetPreview.items, expectedDiscreet, 'discreet preview items');
+      assert.equal(discreetPreview.svgs, 0, 'discreet preview svgs');
+      assert.equal(discreetPreview.hasSub, false, 'discreet preview .sub');
+      assert.equal(discreetPreview.hasFoot, false, 'discreet preview .foot');
+      assert.equal(discreetPreview.hasFootQr, false, 'discreet preview .foot-qr');
+      assert.doesNotMatch(discreetPreview.text, forbiddenDiscreet, 'discreet preview leaked fields');
+
+      shareCount++;
+      await page.locator('#handout-share').click();
+      await page.waitForFunction((n) => window.__copied.length >= n, shareCount);
+      const discreetShare = await page.evaluate((i) => window.__copied[i], shareCount - 1);
+      assert.equal(
+        discreetShare,
+        'Contact 1\n(518) 555-0102\n\nContact 2\n(518) 555-0101\n\nContact 3\n988',
+        'discreet share text',
+      );
+      assert.doesNotMatch(discreetShare, forbiddenDiscreet, 'discreet share leaked fields');
+
+      const titleBeforeDiscreet = await page.title();
+      await page.evaluate(() => { window.__printCapture = null; });
+      await page.locator('#handout-print').click();
+      await page.waitForFunction(() => Boolean(window.__printCapture));
+      const discreetPrinted = await page.evaluate(() => window.__printCapture);
+      assert.equal(discreetPrinted.title, 'Contacts', 'discreet print title');
+      assert.equal(await page.title(), titleBeforeDiscreet, 'discreet afterprint must restore document.title');
+      assert.equal(discreetPrinted.h1, 'Contacts', 'discreet print h1');
+      assert.deepEqual(discreetPrinted.items, expectedDiscreet, 'discreet print items');
+      assert.equal(discreetPrinted.svgs, 0, 'discreet print svgs');
+      assert.equal(discreetPrinted.hasSub, false, 'discreet print .sub');
+      assert.equal(discreetPrinted.hasFoot, false, 'discreet print .foot');
+      assert.equal(discreetPrinted.hasFootQr, false, 'discreet print .foot-qr');
+      assert.doesNotMatch(discreetPrinted.text, forbiddenDiscreet, 'discreet print leaked fields');
+    } finally {
+      await page.evaluate(() => {
+        if (window.__savedShareDesc) Object.defineProperty(navigator, 'share', window.__savedShareDesc);
+        else delete navigator.share;
+        if (window.__savedClipboardDesc) Object.defineProperty(navigator, 'clipboard', window.__savedClipboardDesc);
+        else delete navigator.clipboard;
+        if (window.__savedPrint) window.print = window.__savedPrint;
+        delete window.__savedShareDesc;
+        delete window.__savedClipboardDesc;
+        delete window.__savedPrint;
+        delete window.__copied;
+        delete window.__printCapture;
+      });
+    }
 
     // Removing the last remaining item(s) closes dialog and focuses #result-status cleanly.
     await page.locator('#handout-review').click();
     await page.locator('#review[open] #preview li').first().waitFor();
+    await page.locator('#preview li').first().getByRole('button', { name: /Remove/ }).click();
+    await page.waitForFunction(() => document.querySelectorAll('#preview li').length === 2);
     await page.locator('#preview li').first().getByRole('button', { name: /Remove/ }).click();
     await page.waitForFunction(() => document.querySelectorAll('#preview li').length === 1);
     await page.locator('#preview li').first().getByRole('button', { name: /Remove/ }).click();

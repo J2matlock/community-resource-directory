@@ -30,7 +30,7 @@ Seeding replaces local practice listings. Use a fresh folder. Open [the director
 - **Search and filters**: a plain-language search bar, six guided starting choices (“What would help today?”), a main filter row for county, cost and insurance, and an expandable “More filters” section for age group and evening/24-hour hours.
 - **Collapsible browse panels**: **All categories** and **More filters** (age group and evening or 24-hour help) stay tucked away until opened. Active filter chips make it easy to remove one filter or start over.
 - **Local pop-up events**: approved short-term clinics, food distributions and outreach events can appear right above the results until they expire.
-- **Printable handouts**: visitors can save listings into a temporary handout and choose from four layouts (**Standard**, **Compact**, **Large Print**, and **Discreet**, which leaves out names, links and QR codes).
+- **Printable handouts**: visitors can save listings into a temporary handout in four layouts. **Standard**, **Compact** (no QR codes), and **Large Print** share program name, phone, address, and hours; **Discreet** shows contact numbers only, without names, addresses, hours, links, or QR codes.
 - **Offline public copy**: a service worker saves the public directory for poor reception and drops it automatically if the site is paused.
 
 ## How the parts fit

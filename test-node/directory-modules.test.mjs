@@ -8,7 +8,7 @@ import {
   COST_LABELS, DV, INTAKE_LABELS, MODE_LABELS, PLAN_UNLISTED_LABEL, UNSPECIFIED_PLAN,
   accessLabels, checkedLine, defaultOrder, entryLines, formatDate, linkId, listingUrl,
   mapsHref, plainText, safeContact, safeWebsite, sensitiveListing, shareText, telHref,
-  textMessage, verification, websiteLabel,
+  textMessage, websiteLabel,
 } from '../public/js/directory/format.js';
 import {
   clearFilters, drawnKey, filterUrl, initialState, parseDirectoryUrl,
@@ -77,7 +77,6 @@ test('format.js pure formatting, URL safety and DV redaction helpers', () => {
   assert.match(checkedLine(sampleListing), /^Confirmed with the program: October 15, 2026$/);
   assert.match(checkedLine({ last_checked_online: '2026-10-15' }), /^Checked online: October 15, 2026$/);
   assert.equal(checkedLine({}), 'Not yet checked');
-  assert.match(verification(sampleListing), /^Verified October 15, 2026$/);
 
   assert.equal(accessLabels(['walk_in', 'constructor', 'toString', 'phone'], INTAKE_LABELS), 'Walk-in \u00b7 Phone');
   assert.equal(accessLabels(['telehealth', '__proto__', 'in_person'], MODE_LABELS), 'Telehealth \u00b7 In person');
@@ -95,13 +94,86 @@ test('format.js pure formatting, URL safety and DV redaction helpers', () => {
   assert.equal(shareText(dvListing), 'Number to call: (518) 793-9496');
   assert.doesNotMatch(shareText(dvListing), /Safe Harbor|Office Ave|example\.org/);
 
-  const discreetLines = entryLines(sampleListing, 0, true);
-  assert.equal(discreetLines[0], 'Contact 1');
-  assert.ok(!discreetLines.join('\n').includes('River Food Pantry'));
+  assert.deepEqual(entryLines(sampleListing, 0, false), [
+    'River Food Pantry',
+    'Phone: (518) 555-0100',
+    'Address: 10 Main St, Glens Falls, NY 12801',
+    'Hours: Mon-Fri 9am-3pm',
+  ]);
+  assert.doesNotMatch(
+    entryLines(sampleListing, 0, false).join('\n'),
+    /Cost|Who can get help|Verified|Checked online|Not yet checked|example\.org/i,
+  );
+  assert.equal(
+    entryLines({ ...sampleListing, status: 'Temporarily closed' }, 0, false)[0],
+    'River Food Pantry (Temporarily closed)',
+  );
+  assert.equal(
+    entryLines({ ...sampleListing, status: 'Seasonal' }, 0, false)[0],
+    'River Food Pantry (Seasonal)',
+  );
+  assert.equal(
+    entryLines({ ...sampleListing, status: undefined }, 0, false)[0],
+    'River Food Pantry',
+  );
+  assert.equal(
+    entryLines({ ...sampleListing, status: '' }, 0, false)[0],
+    'River Food Pantry',
+  );
+  assert.deepEqual(
+    entryLines({
+      id: 'partial-1',
+      name: 'Phone Support Line',
+      status: 'Active',
+      phone: '(518) 555-0111',
+      address: '',
+      hours: 'Daily 8am-5pm',
+    }, 0, false),
+    ['Phone Support Line', 'Phone: (518) 555-0111', 'Hours: Daily 8am-5pm'],
+  );
+  assert.deepEqual(
+    entryLines({
+      id: 'name-only-1',
+      name: 'Name Only Program',
+      status: 'Active',
+      phone: '',
+      address: '',
+      hours: '',
+    }, 0, false),
+    ['Name Only Program'],
+  );
+  assert.deepEqual(
+    entryLines({ ...sampleListing, status: '   ', phone: '   ', address: '\t ', hours: ' \n ' }, 0, false),
+    ['River Food Pantry'],
+  );
+  assert.deepEqual(
+    entryLines({ name: '  Trimmed Clinic  ', status: 'Active', phone: ' (518) 555-0188 ', address: '', hours: '' }, 0, false),
+    ['Trimmed Clinic', 'Phone: (518) 555-0188'],
+  );
+  assert.deepEqual(
+    entryLines({ name: undefined, status: 'Active', phone: '(518) 555-0188', address: '', hours: '' }, 0, false),
+    ['Phone: (518) 555-0188'],
+  );
+  assert.deepEqual(
+    entryLines({ name: '', status: 'Temporarily closed', phone: '', address: '', hours: '' }, 0, false),
+    ['Temporarily closed'],
+  );
+  assert.deepEqual(entryLines(null, 0, false), []);
+  assert.deepEqual(entryLines(undefined, 0, true), []);
 
-  const dvLines = entryLines(dvListing, 1, false);
-  assert.equal(dvLines[0], 'Contact 2');
-  assert.ok(!dvLines.join('\n').includes('Safe Harbor'));
+  assert.deepEqual(entryLines(sampleListing, 0, true), ['Contact 1', '(518) 555-0100']);
+  assert.deepEqual(
+    entryLines({
+      ...dvListing,
+      hours: '24 hours',
+      eligibility: 'Survivors',
+      status: 'Temporarily closed',
+      website: 'javascript:alert(1)',
+    }, 1, false),
+    ['Contact 2', '(518) 793-9496'],
+  );
+  assert.deepEqual(entryLines({ ...sampleListing, phone: '' }, 0, true), ['Contact 1', 'Call 211 for a number']);
+  assert.deepEqual(entryLines({ ...dvListing, phone: '   ' }, 0, false), ['Contact 1', 'Call 211 for a number']);
 
   const ordered = defaultOrder([{ name: '211 Help' }, { name: 'Alpha' }, { name: '1115 Waiver' }]);
   assert.deepEqual(ordered.map(x => x.name), ['Alpha', '211 Help', '1115 Waiver']);
@@ -320,7 +392,7 @@ test('directory modules have zero circular imports, follow older-phone syntax an
   for (const file of files) walk(file);
 
   const sw = readFileSync('public/sw.js', 'utf8');
-  assert.match(sw, /const CACHE = 'adk-help-v13';/);
+  assert.match(sw, /const CACHE = 'adk-help-v14';/);
   for (const file of files.slice(1)) {
     const path = file.replace(/^public/, '');
     assert.ok(sw.includes(`'${path}'`), 'sw.js CORE missing ' + path);

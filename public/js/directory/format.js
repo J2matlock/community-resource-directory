@@ -97,11 +97,6 @@ export function checkedLine(l) {
   return 'Not yet checked';
 }
 
-export function verification(l) {
-  if (l.last_verified) return 'Verified ' + formatDate(l.last_verified);
-  return checkedLine(l);
-}
-
 export function accessLabels(values, labels) {
   return (values || []).map(function (v) {
     return Object.prototype.hasOwnProperty.call(labels, v) ? labels[v] : '';
@@ -150,20 +145,22 @@ export function shareText(l) {
 
 // In Discreet mode no free text, service names, sites or IDs leave the page.
 export function entryLines(l, index, discreet) {
-  var costs = Array.isArray(l.cost) ? l.cost : [];
+  if (!l) return [];
+  var phone = l.phone ? String(l.phone).trim() : '';
   if (discreet || sensitiveListing(l)) {
-    var cost = costs.length ? 'Cost: ' + costs.join(', ') + '. Call to check eligibility.' : 'Call for cost and eligibility.';
-    return ['Contact ' + (index + 1), l.phone || 'Call 211 for a number', verification(l), cost];
+    return ['Contact ' + (index + 1), phone || 'Call 211 for a number'];
   }
+  var name = l.name ? String(l.name).trim() : '';
+  var status = l.status ? String(l.status).trim() : '';
+  var address = l.address ? String(l.address).trim() : '';
+  var hours = l.hours ? String(l.hours).trim() : '';
+  var suffix = status && status !== 'Active' ? ' (' + status + ')' : '';
+  var heading = name ? name + suffix : (suffix ? status : '');
   return [
-    l.name + (l.status !== 'Active' ? ' (' + l.status + ')' : ''),
-    l.phone && 'Phone: ' + l.phone,
-    l.address && 'Address: ' + l.address,
-    l.hours && 'Hours: ' + l.hours,
-    'Cost: ' + (costs.join(', ') || 'Call to check'),
-    'Who can get help: ' + (l.eligibility || 'Call to check'),
-    verification(l),
-    safeWebsite(l.website) && websiteLabel(l.website),
+    heading,
+    phone && 'Phone: ' + phone,
+    address && 'Address: ' + address,
+    hours && 'Hours: ' + hours,
   ].filter(Boolean);
 }
 

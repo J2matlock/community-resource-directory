@@ -132,21 +132,39 @@ export async function runDvSafetyTests(browser, base) {
       assert.doesNotMatch(copiedDetails, new RegExp(`${DV_NAME}|Domestic Violence|http`, 'i'));
 
       // Add sensitive listing to handout and inspect Review preview, Share text, and Print DOM.
+      const dvForbidden = /24 hours|Cost:|Call for cost|eligibility|Anyone needing confidential support|Verified|Checked online|Not yet checked|Sample Safe Support Line|Domestic Violence|example\.org|https?:|\?list=/i;
       await page.locator(`#h-${DV_PUBLIC_ID}`).check();
       await page.locator('#handout-review').click();
       await page.locator('#review[open] #preview li h2').first().waitFor();
       await page.locator('#review-exit').waitFor({ state: 'visible' });
-      const previewText = await page.locator('#preview').innerText();
-      assert.match(previewText, /Contact 1/);
-      assert.match(previewText, /\(518\) 555-0199/);
-      assert.doesNotMatch(previewText, new RegExp(`${DV_NAME}|Domestic Violence|http`, 'i'));
-      assert.equal(await page.locator('#preview svg').count(), 0);
+      const previewDom = await page.evaluate(() => {
+        const el = document.getElementById('preview');
+        return {
+          h1: el.querySelector('h1')?.textContent || '',
+          text: el.innerText,
+          items: [...el.querySelectorAll('ol li')].map((li) => [
+            li.querySelector('h2')?.textContent || '',
+            ...[...li.querySelectorAll(':scope > p')].map((p) => p.textContent),
+          ]),
+          svgs: el.querySelectorAll('svg').length,
+          hasSub: Boolean(el.querySelector('.sub')),
+          hasFoot: Boolean(el.querySelector('.foot')),
+          hasFootQr: Boolean(el.querySelector('.foot-qr')),
+        };
+      });
+      assert.equal(previewDom.h1, 'Contacts');
+      assert.deepEqual(previewDom.items, [['Contact 1', '(518) 555-0199']]);
+      assert.equal(previewDom.svgs, 0);
+      assert.equal(previewDom.hasSub, false);
+      assert.equal(previewDom.hasFoot, false);
+      assert.equal(previewDom.hasFootQr, false);
+      assert.doesNotMatch(previewDom.text, dvForbidden);
 
       await page.locator('#handout-share').click();
       await page.waitForFunction(() => window.__copied.length >= 2);
       const sharedText = await page.evaluate(() => window.__copied[1]);
-      assert.match(sharedText, /^Contact 1\n\(518\) 555-0199/);
-      assert.doesNotMatch(sharedText, new RegExp(`${DV_NAME}|Domestic Violence|https?:|\\?list=`, 'i'));
+      assert.equal(sharedText, 'Contact 1\n(518) 555-0199');
+      assert.doesNotMatch(sharedText, dvForbidden);
 
       await page.evaluate(() => {
         window.__printCapture = null;
@@ -156,22 +174,173 @@ export async function runDvSafetyTests(browser, base) {
             title: document.title,
             h1: el.querySelector('h1')?.textContent || '',
             text: el.innerText,
+            items: [...el.querySelectorAll('ol li')].map((li) => [
+              li.querySelector('h2')?.textContent || '',
+              ...[...li.querySelectorAll(':scope > p')].map((p) => p.textContent),
+            ]),
             svgs: el.querySelectorAll('svg').length,
+            hasSub: Boolean(el.querySelector('.sub')),
+            hasFoot: Boolean(el.querySelector('.foot')),
+            hasFootQr: Boolean(el.querySelector('.foot-qr')),
           };
           window.dispatchEvent(new Event('afterprint'));
         };
       });
+      const titleBeforeSensitivePrint = await page.title();
       await page.locator('#handout-print').click();
       await page.waitForFunction(() => Boolean(window.__printCapture));
       const printed = await page.evaluate(() => window.__printCapture);
       assert.equal(printed.title, 'Contacts');
+      assert.equal(await page.title(), titleBeforeSensitivePrint, 'sensitive afterprint must restore document.title');
       assert.equal(printed.h1, 'Contacts');
+      assert.deepEqual(printed.items, [['Contact 1', '(518) 555-0199']]);
       assert.equal(printed.svgs, 0, 'Sensitive handout must never include QR SVGs');
-      assert.match(printed.text, /Contact 1/);
-      assert.match(printed.text, /\(518\) 555-0199/);
-      assert.doesNotMatch(printed.text, new RegExp(`${DV_NAME}|Domestic Violence|http`, 'i'));
+      assert.equal(printed.hasSub, false);
+      assert.equal(printed.hasFoot, false);
+      assert.equal(printed.hasFootQr, false);
+      assert.doesNotMatch(printed.text, dvForbidden);
+      const qrLoaded = await page.evaluate(() =>
+        performance.getEntriesByType('resource').some((r) => /\/js\/qr\.js\b/.test(r.name))
+      );
+      assert.equal(qrLoaded, false, 'Sensitive handout must never fetch /js/qr.js');
 
       collector.assertClean('dv-safety core');
+    } finally {
+      await context.close();
+    }
+  }
+
+  // 2b. Sensitive search ("beat me") active while a non-sensitive listing (pantry) is
+  //     selected: Share list gets neutral title/no URL/no QR, and browser beforeprint
+  //     forces discreet Contact N + phone output.
+  {
+    const { context, page, collector } = await newGuardedContext(browser, base, {
+      serviceWorkers: 'block',
+      allowQuickExit: true,
+    });
+    try {
+      await page.goto('/', { waitUntil: 'networkidle' });
+      await page.locator('#h-pantry').check();
+      await page.locator('#q').fill('beat me');
+      await page.locator('#quick-exit').waitFor({ state: 'visible' });
+      await page.locator('#h-pantry').waitFor({ state: 'detached' });
+
+      await page.evaluate(() => {
+        window.__copied = [];
+        Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+        Object.defineProperty(navigator, 'clipboard', {
+          value: { writeText: (text) => { window.__copied.push(String(text)); return Promise.resolve(); } },
+          configurable: true,
+        });
+      });
+
+      await page.locator('#handout-review').click();
+      await page.locator('#review[open] #preview li h2').first().waitFor();
+      const mixedPreview = await page.evaluate(() => {
+        const el = document.getElementById('preview');
+        return {
+          h1: el.querySelector('h1')?.textContent || '',
+          text: el.innerText,
+          items: [...el.querySelectorAll('ol li')].map((li) => [
+            li.querySelector('h2')?.textContent || '',
+            ...[...li.querySelectorAll(':scope > p')].map((p) => p.textContent),
+          ]),
+          svgs: el.querySelectorAll('svg').length,
+          hasSub: Boolean(el.querySelector('.sub')),
+          hasFoot: Boolean(el.querySelector('.foot')),
+          hasFootQr: Boolean(el.querySelector('.foot-qr')),
+        };
+      });
+      assert.equal(mixedPreview.h1, 'Contacts');
+      assert.deepEqual(mixedPreview.items, [[
+        'Sample Pantry',
+        'Phone: (518) 555-0101',
+        'Address: 101 Sample St, Glens Falls, NY 12801',
+        'Hours: Mon-Fri 9 AM-3 PM',
+      ]]);
+      assert.equal(mixedPreview.svgs, 0);
+      assert.equal(mixedPreview.hasSub, false);
+      assert.equal(mixedPreview.hasFoot, false);
+      assert.equal(mixedPreview.hasFootQr, false);
+      assert.doesNotMatch(mixedPreview.text, /Cost:|Who can get help:|Verified|Checked online|Not yet checked|example\.org|https?:|\?list=/i);
+
+      await page.locator('#handout-share').click();
+      await page.waitForFunction(() => window.__copied.length >= 1);
+      const mixedShare = await page.evaluate(() => window.__copied[0]);
+      assert.equal(
+        mixedShare,
+        'Sample Pantry\nPhone: (518) 555-0101\nAddress: 101 Sample St, Glens Falls, NY 12801\nHours: Mon-Fri 9 AM-3 PM',
+      );
+      assert.doesNotMatch(mixedShare, /Cost:|Who can get help:|Verified|Checked online|Not yet checked|example\.org|https?:|\?list=/i);
+
+      // Browser beforeprint while #review is OPEN under sensitive search must also force discreet Contact N + phone.
+      const titleBeforeOpenBp = await page.title();
+      await page.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); });
+      const openBp = await page.evaluate(() => {
+        const el = document.getElementById('handout');
+        return {
+          printClass: document.body.classList.contains('print-handout'),
+          title: document.title,
+          h1: el.querySelector('h1')?.textContent || '',
+          items: [...el.querySelectorAll('ol li')].map((li) => [
+            li.querySelector('h2')?.textContent || '',
+            ...[...li.querySelectorAll(':scope > p')].map((p) => p.textContent),
+          ]),
+          svgs: el.querySelectorAll('svg').length,
+        };
+      });
+      assert.equal(openBp.printClass, true);
+      assert.equal(openBp.title, 'Contacts');
+      assert.equal(openBp.h1, 'Contacts');
+      assert.equal(openBp.svgs, 0);
+      assert.deepEqual(openBp.items, [['Contact 1', '(518) 555-0101']]);
+      await page.evaluate(() => { window.dispatchEvent(new Event('afterprint')); });
+      assert.equal(await page.title(), titleBeforeOpenBp, 'open-dialog afterprint must restore document.title');
+      assert.equal(await page.evaluate(() => document.body.classList.contains('print-handout')), false);
+
+      await page.locator('#review-close').click();
+      await page.locator('#review[open]').waitFor({ state: 'detached' });
+
+      const titleBeforeClosedBp = await page.title();
+      await page.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); });
+      const bp = await page.evaluate(() => {
+        const el = document.getElementById('handout');
+        return {
+          printClass: document.body.classList.contains('print-handout'),
+          title: document.title,
+          h1: el.querySelector('h1')?.textContent || '',
+          text: el.innerText,
+          items: [...el.querySelectorAll('ol li')].map((li) => [
+            li.querySelector('h2')?.textContent || '',
+            ...[...li.querySelectorAll(':scope > p')].map((p) => p.textContent),
+          ]),
+          svgs: el.querySelectorAll('svg').length,
+          hasSub: Boolean(el.querySelector('.sub')),
+          hasFoot: Boolean(el.querySelector('.foot')),
+          hasFootQr: Boolean(el.querySelector('.foot-qr')),
+        };
+      });
+      assert.equal(bp.printClass, true);
+      assert.equal(bp.title, 'Contacts');
+      assert.equal(bp.h1, 'Contacts');
+      assert.equal(bp.svgs, 0);
+      assert.equal(bp.hasSub, false);
+      assert.equal(bp.hasFoot, false);
+      assert.equal(bp.hasFootQr, false);
+      assert.deepEqual(bp.items, [['Contact 1', DV_PHONE], ['Contact 2', '988']]);
+      assert.doesNotMatch(
+        bp.text,
+        /24 hours|Mon-Fri|101 Sample St|Sample Pantry|Sample 988 Hotline|Cost:|Call for cost|eligibility|Verified|Checked online|Not yet checked|Sample Safe Support Line|Domestic Violence|Crisis Help|example\.org|https?:|\?list=/i,
+      );
+      await page.evaluate(() => { window.dispatchEvent(new Event('afterprint')); });
+      assert.equal(await page.title(), titleBeforeClosedBp, 'closed-dialog afterprint must restore document.title');
+      assert.equal(await page.evaluate(() => document.body.classList.contains('print-handout')), false);
+      const mixedQrLoaded = await page.evaluate(() =>
+        performance.getEntriesByType('resource').some((r) => /\/js\/qr\.js\b/.test(r.name))
+      );
+      assert.equal(mixedQrLoaded, false, 'Sensitive-search handout flow must never fetch /js/qr.js');
+
+      collector.assertClean('dv-safety sensitive search with non-sensitive handout');
     } finally {
       await context.close();
     }

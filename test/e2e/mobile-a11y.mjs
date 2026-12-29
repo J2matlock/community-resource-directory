@@ -107,6 +107,22 @@ export async function runPublicMobileA11yTests(browser, base) {
       await page.locator('#handout-bar').waitFor({ state: 'visible' });
       await assertMinTapHeight(page, '#handout-bar button', `${vp.label} /`);
 
+      // Open #review with a checked listing and verify zero overflow and >=44px tap targets across layouts.
+      await page.locator('#handout-review').click();
+      await page.locator('#review[open] #preview li h2').first().waitFor({ state: 'visible' });
+      for (const layout of ['standard', 'compact', 'large', 'discreet']) {
+        await page.locator('#handout-layout').selectOption(layout);
+        await assertNoHorizontalOverflow(page, `${vp.label} / #review (${layout})`);
+      }
+      await page.locator('#handout-layout').selectOption('standard');
+      await assertMinTapHeight(page, '#review-close', `${vp.label} / #review`);
+      await assertMinTapHeight(page, '#handout-layout', `${vp.label} / #review`);
+      await assertMinTapHeight(page, '#preview .review-actions button', `${vp.label} / #review`);
+      await assertMinTapHeight(page, '#handout-print', `${vp.label} / #review`);
+      await assertMinTapHeight(page, '#handout-share', `${vp.label} / #review`);
+      await page.locator('#review-close').click();
+      await page.locator('#review[open]').waitFor({ state: 'detached' });
+
       await page.locator('#q').fill('beat me');
       await page.locator('#quick-exit').waitFor({ state: 'visible' });
       await page.locator('#search-alert a[href^="tel:"]').first().waitFor({ state: 'visible' });

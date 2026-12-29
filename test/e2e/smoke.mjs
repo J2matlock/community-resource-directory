@@ -26,12 +26,12 @@ const PUBLIC_SEED_SQL = [
     ('Dental', 'dental', '[]'),
     ('Crisis Help', 'crisis-help', '["crisis","fast_recheck"]'),
     ('Domestic Violence', 'domestic-violence', '["sensitive","fast_recheck"]');`,
-  `INSERT INTO listings (id, name, category, phone, hours, serves_counties, cost, description, intake_method, service_modes, accepting_status, accepting_as_of, is_sensitive, public_id, visibility) VALUES
-    ('pantry', 'Sample Pantry', 'Food', '(518) 555-0101', 'Mon-Fri 9 AM-3 PM', '["Regional"]', '["Free"]', 'Community pantry offering weekly groceries.', '["walk_in"]', '[]', 'unknown', '', 0, NULL, 'Public'),
-    ('dental', 'Sample Dental', 'Dental', '(518) 555-0102', 'Tue-Thu 8 AM-4 PM', '["Regional"]', '["Sliding scale"]', 'Community dental clinic.', '[]', '["telehealth"]', 'unknown', '', 0, NULL, 'Public'),
-    ('crisis', 'Sample 988 Hotline', 'Crisis Help', '988', '24 hours', '["Regional"]', '["Free"]', '24-hour crisis support.', '[]', '[]', 'accepting', date('now', '-1 day'), 0, NULL, 'Public'),
-    ('sample-dv-hotline', 'Sample Safe Support Line', 'Domestic Violence', '(518) 555-0199', '24 hours, 7 days', '["Regional"]', '["Free"]', 'Confidential 24-hour hotline and advocacy.', '[]', '[]', 'unknown', '', 1, 'h-dvtest1', 'Public'),
-    ('hidden', 'Internal fixture', 'Food', '', '', '["Regional"]', '[]', '', '[]', '[]', 'unknown', '', 0, NULL, 'Internal');`,
+  `INSERT INTO listings (id, name, category, phone, address, hours, serves_counties, cost, eligibility, website, last_verified, description, intake_method, service_modes, accepting_status, accepting_as_of, is_sensitive, public_id, visibility) VALUES
+    ('pantry', 'Sample Pantry', 'Food', '(518) 555-0101', '101 Sample St, Glens Falls, NY 12801', 'Mon-Fri 9 AM-3 PM', '["Regional"]', '["Free"]', 'Open to local residents', 'https://example.org/pantry', '2026-10-15', 'Community pantry offering weekly groceries.', '["walk_in"]', '[]', 'unknown', '', 0, NULL, 'Public'),
+    ('dental', 'Sample Dental', 'Dental', '(518) 555-0102', '202 Sample Ave, Hudson Falls, NY 12839', 'Tue-Thu 8 AM-4 PM', '["Regional"]', '["Sliding scale"]', 'Uninsured and Medicaid patients', 'https://example.org/dental', '2026-10-16', 'Community dental clinic.', '[]', '["telehealth"]', 'unknown', '', 0, NULL, 'Public'),
+    ('crisis', 'Sample 988 Hotline', 'Crisis Help', '988', '', '24 hours', '["Regional"]', '["Free"]', 'Anyone in crisis', 'https://example.org/crisis', '2026-10-17', '24-hour crisis support.', '[]', '[]', 'accepting', date('now', '-1 day'), 0, NULL, 'Public'),
+    ('sample-dv-hotline', 'Sample Safe Support Line', 'Domestic Violence', '(518) 555-0199', '', '24 hours, 7 days', '["Regional"]', '["Free"]', 'Anyone needing confidential support', 'https://example.org/safe-support', '2026-10-18', 'Confidential 24-hour hotline and advocacy.', '[]', '[]', 'unknown', '', 1, 'h-dvtest1', 'Public'),
+    ('hidden', 'Internal fixture', 'Food', '', '', '', '["Regional"]', '[]', '', '', '', '', '[]', '[]', 'unknown', '', 0, NULL, 'Internal');`,
 ].join('\n');
 
 // Phase B seed: admin workflows + pause-wins + admin mobile/a11y.
@@ -58,7 +58,7 @@ let browser;
 try {
   browser = await chromium.launch({ headless: true, executablePath });
 
-  // Phase A: Public directory, DV safety, SW offline/5xx/429/stall/404/v11->v12, and public mobile/a11y.
+  // Phase A: Public directory, DV safety, SW offline/5xx/429/stall/404/v13->v14, and public mobile/a11y.
   const publicServer = await startServer({
     localDevAdmin: false,
     seedSql: PUBLIC_SEED_SQL,
